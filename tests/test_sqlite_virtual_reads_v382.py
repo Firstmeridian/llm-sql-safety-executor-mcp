@@ -22,6 +22,90 @@ def fts_ddl(storage):
     )
 
 
+@pytest.mark.parametrize("source,ddl,ungranted", [
+    pytest.param("SELECT n FROM orders", "", ("orders",), id="ordinary-table"),
+    pytest.param("SELECT value AS n FROM json_each('[7,8]')", "", (), id="json-each"),
+    pytest.param("SELECT value AS n FROM json_tree('[7,8]')", "", (), id="json-tree"),
+    pytest.param("SELECT title AS n FROM docs_fts", fts_ddl("external"),
+                 ("docs_fts", "docs", "docs_fts_data"), id="fts5"),
+])
+async def test_view_only_grants_count_virtual_and_ordinary_sources(review_server, tmp_path, source, ddl, ungranted):
+    count_sql = "SELECT COUNT(*) AS n FROM approved"
+    server = review_server(count_sql, ddl=f"{ddl}CREATE VIEW approved AS {source};",
+                           read={"mode": "allowlist", "tables": ["approved"]})
+    queries = ("SELECT n FROM approved", "SELECT 1 AS n FROM approved", count_sql)
+    with sqlite3.connect(tmp_path / "db.sqlite") as native:
+        expected = [[{"n": value} for (value,) in native.execute(sql)] for sql in queries]
+
+    async with Client(server) as client:
+        for sql, rows in zip(queries, expected, strict=True):
+            result = await client.call_tool("query", {"sql": sql})
+            assert result.structured_content.get("data") == rows, result.structured_content
+        skill = await client.call_tool("execute_query_skill", {"skill_name": "review-probe", "params": {}})
+        assert skill.structured_content.get("data") == expected[-1], skill.structured_content
+        summary = await client.call_tool("get_table_summary", {"table_name": "approved", "exact_count": True})
+        assert summary.structured_content.get("row_count") == expected[-1][0]["n"], summary.structured_content
+
+    adapter = server.gateway_runtime.registry.get_adapter("demo")
+    policy = server.gateway_runtime.registry.get_config("demo").policy
+    for table in ungranted:
+        with pytest.raises(DatabaseQueryError) as denied:
+            adapter.execute_read(f"{count_sql} WHERE (SELECT COUNT(*) FROM {table}) > 0", policy=policy)
+        assert denied.value.error_code == "table_access_denied"
+
+
+@pytest.mark.parametrize("source,ddl,ungranted", [
+    pytest.param("SELECT n FROM orders", "INSERT INTO orders VALUES(8);", ("orders",), id="ordinary"),
+    pytest.param("SELECT value AS n FROM json_each('[7,8]')", "", (), id="json-each"),
+    pytest.param("SELECT value AS n FROM json_tree('[7,8]') WHERE atom IS NOT NULL", "", (), id="json-tree"),
+    pytest.param("SELECT title AS n FROM docs_fts", fts_ddl("external"),
+                 ("docs_fts", "docs", "docs_fts_data"), id="fts5"),
+])
+async def test_view_only_grant_counts_nested_union_views(review_server, tmp_path, source, ddl, ungranted):
+    count_sql = "SELECT COUNT(1) AS n FROM report"
+    server = review_server(count_sql, ddl=(
+        f"{ddl}CREATE TABLE extra(n); INSERT INTO extra VALUES(11),(12),(13);"
+        f"CREATE VIEW left_leaf AS {source};"
+        "CREATE VIEW left_branch AS WITH chosen AS (SELECT n FROM left_leaf) SELECT n FROM chosen;"
+        "CREATE VIEW right_branch AS SELECT n FROM extra;"
+        "CREATE VIEW report AS SELECT n FROM left_branch UNION ALL SELECT n FROM right_branch;"
+    ), read={"mode": "allowlist", "tables": ["report"], "allow_union": True})
+    queries = (
+        "SELECT n FROM report ORDER BY n",
+        "SELECT 1 AS n FROM report",
+        "SELECT COUNT(*) AS n FROM report",
+        count_sql,
+        "SELECT SUM(1) AS n FROM report",
+        "SELECT AVG(1) AS n FROM report",
+        "SELECT COUNT(DISTINCT 1) AS n FROM report",
+        "SELECT COUNT(NULL) AS n FROM report",
+        "SELECT 1 AS n FROM report GROUP BY 1",
+        "WITH selected AS (SELECT n FROM report) SELECT COUNT(1) AS n FROM selected",
+    )
+    with sqlite3.connect(tmp_path / "db.sqlite") as native:
+        expected = [[{"n": value} for (value,) in native.execute(sql)] for sql in queries]
+    assert expected[2] == expected[3] == expected[4] == [{"n": 5}]
+
+    async with Client(server) as client:
+        for sql, rows in zip(queries, expected, strict=True):
+            result = await client.call_tool("query", {"sql": sql})
+            assert result.structured_content.get("data") == rows, (sql, result.structured_content)
+        skill = await client.call_tool("execute_query_skill", {"skill_name": "review-probe", "params": {}})
+        assert skill.structured_content.get("data") == [{"n": 5}], skill.structured_content
+        summary = await client.call_tool("get_table_summary", {"table_name": "report", "exact_count": True})
+        assert summary.structured_content.get("row_count") == 5, summary.structured_content
+        for table in ("left_leaf", "left_branch", "right_branch", "extra", *ungranted):
+            result = await client.call_tool("query", {"sql": f"SELECT COUNT(1) FROM {table}"})
+            assert result.structured_content.get("error_code") == "table_access_denied", result.structured_content
+
+    adapter = server.gateway_runtime.registry.get_adapter("demo")
+    policy = server.gateway_runtime.registry.get_config("demo").policy
+    for table in ("left_leaf", "extra", *ungranted):
+        with pytest.raises(DatabaseQueryError) as denied:
+            adapter.execute_read(f"{count_sql} WHERE (SELECT COUNT(1) FROM {table}) > 0", policy=policy)
+        assert denied.value.error_code == "table_access_denied"
+
+
 @pytest.mark.parametrize("mode", ["auto", "legacy"])
 @pytest.mark.parametrize("storage", ["internal", "external", "contentless"])
 @pytest.mark.parametrize("prewarm", [False, True])
@@ -167,6 +251,8 @@ def test_json_module_inside_nondefault_view_uses_actual_main_binding(virtual_ada
         db.exec_driver_sql(f"CREATE VIEW {schema}.json_view AS SELECT value AS n FROM json_each('[7]')")
     policy = ConnectionPolicy(allowed_tables=frozenset({f"{schema}.json_view"}), default_schema="main")
     assert adapter.execute_read(f"SELECT n FROM {schema}.json_view", policy=policy) == [(7,)]
+    assert adapter.execute_read(f"SELECT COUNT(*) FROM {schema}.json_view", policy=policy) == [(1,)]
+    assert adapter.execute_read(f"SELECT 1 FROM {schema}.json_view", policy=policy) == [(1,)]
 
 
 @pytest.mark.parametrize("prefix", ["EXPLAIN", "EXPLAIN QUERY PLAN"])

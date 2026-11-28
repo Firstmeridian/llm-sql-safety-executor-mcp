@@ -121,6 +121,52 @@ def test_verified_trigger_cte_event_requires_exact_plan_and_source():
         assert guard.authorize(sqlite3.SQLITE_READ,table,column,database,source)==sqlite3.SQLITE_DENY
 
 
+@pytest.mark.parametrize(
+    "leaf_query",
+    ["SELECT n FROM hidden", "SELECT value AS n FROM json_each('[7, 8]')"],
+    ids=["physical", "json_each"],
+)
+def test_trigger_nested_union_view_count_keeps_independent_grants(bundle, tmp_path, leaf_query):
+    _, connections, _, save = bundle
+    connections["connections"]["demo"]["read"] = {
+        "mode": "allowlist",
+        "tables": ["orders", "nested_union"],
+    }
+    count = "SELECT COUNT(1), SUM(1) FROM nested_union"
+    sql = "EXPLAIN INSERT INTO orders VALUES(99)"
+    with sqlite3.connect(tmp_path / "db.sqlite") as native:
+        native.executescript(
+            BASE
+            + f"CREATE VIEW nested_leaf AS {leaf_query};"
+            + "CREATE VIEW nested_union AS SELECT n FROM nested_leaf UNION ALL SELECT n FROM nested_leaf;"
+            + trigger(count)
+        )
+    server = create_server(load_config(save()))
+    try:
+        adapter = server.gateway_runtime.registry.get_adapter("demo")
+        policy = server.gateway_runtime.registry.get_config("demo").policy
+        plan = adapter.execute_read(sql, policy=policy)
+
+        def without_virtual_table_addresses(rows):
+            # SQLite can instantiate the virtual module at a new address on
+            # preparation, even when both plans use the same connection.
+            return [(*row[:5], "vtab", *row[6:]) if row[1] == "VOpen" else row for row in rows]
+
+        assert plan and without_virtual_table_addresses(plan) == without_virtual_table_addresses(adapter.execute(sql))
+
+        with adapter._engine.begin() as connection:
+            connection.exec_driver_sql("DROP TRIGGER log_orders")
+            connection.exec_driver_sql(trigger(f"{count}; SELECT COUNT(1) FROM hidden"))
+
+        with pytest.raises(DatabaseQueryError) as denied:
+            adapter.execute_read(sql, policy=policy)
+        assert denied.value.error_code == "table_access_denied"
+        assert adapter.execute("SELECT n FROM orders") == [(7,)]
+        assert adapter._active_guard is None and adapter._read_request is None
+    finally:
+        server.gateway_runtime.close()
+
+
 def test_cte_preparation_deadline_and_catalog_budget_clean_up(bundle,tmp_path,monkeypatch):
     _,connections,_,save=bundle
     connections['connections']['demo']['read']={'mode':'allowlist','tables':['orders','audit_log']}

@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-29",
+  "baseline_commit": "da756c0d20470f6c3799134e1297ef0dc681976c",
+  "baseline_virtual_view_candidate_sha256": "44d64a56179a31fc63b60b0585f842633b6322a456b47e031ee1a323c06bdfd8",
+  "scope": "Local normal installation on disposable SQLite and MySQL. Supplemental source classification for nested SQLite view plans.",
+  "before_fix_focused_failures_per_runtime": {
+    "mcp_view_sources": 4,
+    "trigger_view_sources": 2
+  },
+  "cross_version_installed_related_tests": {
+    "3.45.1": 271,
+    "3.53.1": 271
+  },
+  "native_comparison_per_runtime": {
+    "baseline_pass": 156,
+    "baseline_deny": 60,
+    "candidate_pass": 216
+  },
+  "extended_scope_comparison": {
+    "3.45.1": {
+      "PASS_to_PASS": 382,
+      "DENY_to_PASS": 260,
+      "DENY_to_DENY": 258
+    },
+    "3.53.1": {
+      "PASS_to_PASS": 350,
+      "DENY_to_PASS": 260,
+      "DENY_to_DENY": 290
+    }
+  },
+  "installed_stdio_count": {
+    "3.45.1": {
+      "auto": 5,
+      "legacy": 5
+    },
+    "3.53.1": {
+      "auto": 5,
+      "legacy": 5
+    }
+  },
+  "installed_protocol": {
+    "wheel": "3.8.3",
+    "outside_repository": true,
+    "protocols": [
+      "2026-07-28",
+      "2025-11-25"
+    ],
+    "packaged_prompts": true,
+    "independent_mutation_descriptions": true,
+    "expiry_output_field_guidance": true,
+    "apps_on_and_off": true,
+    "packaged_ui_sha256": "a7ea8085e66e00af634b23147dceede419094e6a468e9fc500e52d3483373c0c",
+    "packaged_ui_bytes": 452540,
+    "resource_mime_and_csp": true,
+    "safe_integer_contract": true,
+    "node_available_at_runtime": false,
+    "gui_host_compatibility": "unverified"
+  },
+  "type_check_errors": 0,
+  "type_check_warnings": 0,
+  "release": {
+    "release_ready": true,
+    "scenarios": {
+      "fast": "passed",
+      "sqlite_semantics": "passed",
+      "sqlite_reads": "passed",
+      "sqlite_writes": "passed",
+      "mysql_writes": "passed",
+      "mysql_unknown": "passed",
+      "mysql_reads": "passed"
+    },
+    "pytest": {
+      "passed": 4231,
+      "failed": 0,
+      "skipped": 4
+    },
+    "original_hosted_failures_passing": 45,
+    "mysql_version": "8.0.46-0ubuntu0.24.04.5",
+    "explicit_mysql_integration_passed": 4,
+    "mysql_disposable_schema_count_after_gate": 0,
+    "mysql_disposable_instance_removed": true,
+    "report_sha256": "3b1b2c2ff15a9c7cd10b1062ac39ee3c6b363873fb33670a33f1b3aacba3f445",
+    "python": "3.12.14",
+    "sqlite": "3.53.1"
+  },
+  "package_files_compared": 86,
+  "changed_runtime_files": [
+    "database/authorizer.py"
+  ],
+  "wheel_sha256": "30595925aaff771055f082607a0e1278baff100f46009237f00f3c2a928ab79c",
+  "wheel_bytes": 392091
+}

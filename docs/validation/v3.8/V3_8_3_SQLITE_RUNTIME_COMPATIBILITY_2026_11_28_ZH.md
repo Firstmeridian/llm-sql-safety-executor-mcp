@@ -43,4 +43,81 @@
 | MySQL 发布矩阵 | 写入与故障、提交结果未知、读取三项均通过，分别覆盖 36、12、128 次客户端调用。 |
 | Apps 与打包 | Chromium **24/24**，包外 stdio 双协议与 Apps 双态通过，Pyright 零错误、零警告。86 个运行文件与源码和安装包逐字节一致。和 `631e0a57` 对应 wheel 比较，仅 SQLite 授权器与适配器两个运行文件改变。 |
 
-读快照加入前的首次本地发布运行已中止，未计入最终矩阵。当前结果归本地修订后的 wheel。GitHub Actions 的两条失败记录仍对应原提交，新修订尚无云端运行记录。归档 wheel 和原始日志位于 `local_archive/v383_review/sqlite_runtime_compat_20261128/`。
+读快照加入前的首次本地发布运行已中止，未计入最终矩阵。上述结果归本地修订后的 wheel。本地清单封存时，GitHub Actions 的两条失败记录对应原提交，新修订尚无云端运行记录。归档 wheel 和原始日志位于 `local_archive/v383_review/sqlite_runtime_compat_20261128/`。
+
+### 提交后的 GitHub Actions 复验（2026-11-28）
+
+推送 `da756c0` 后，两条工作流均通过。云端发布矩阵 **7/7**，`release_ready=true`。CPython 3.12.14／SQLite 3.53.1 的 Python 回归为 4211 通过、0 失败、4 跳过，逐项核对 JUnit 确认原失败的 45 项全部通过。跳过的 4 项可选 MySQL 测试在随后的独立实库阶段全部通过。[tests-and-wheel](https://github.com/Firstmeridian/llm-sql-safety-executor-mcp/actions/runs/46158056235) · [release-contracts](https://github.com/Firstmeridian/llm-sql-safety-executor-mcp/actions/runs/46158056237)
+
+<a id="virtual-view-count-followup"></a>
+
+### 后续复查：仅授权视图时的虚表计数误拒（2026-11-28）
+
+在隔离 SQLite 夹具中，只授予视图读取权限。固定数据、视图定义和授权，对照 SQLite 3.45.1 上的 `da756c0` 源码与 3.53.1 上的最终 wheel。两版读取视图的实际列均与原生 SQLite 一致。计数结果如下。
+
+| 视图的数据来源 | 原生 `COUNT(*)`（两版） | 受管计数 3.45.1 | 受管计数 3.53.1 |
+| --- | --- | --- | --- |
+| 普通表 | 2 | 2 | 2 |
+| `json_each('[1,2]')` | 2 | 2 | `table_access_denied` |
+| `json_tree('[1,2]')`（含数组根节点） | 3 | 3 | `table_access_denied` |
+| 含两行的 FTS5 表 | 2 | 2 | `table_access_denied` |
+
+对这三个虚表来源的视图执行 `SELECT 1 FROM 视图` 也出现同一版本差异。另用两行的 `json_each` 视图经进程内 MCP 客户端复验，`query` 计数、`execute_query_skill` 和 `get_table_summary(exact_count=true)` 在 3.45.1 上均返回 2，在 3.53.1 上均返回 `table_access_denied`。
+
+已有 JSON 视图用例验证读取实际列，FTS5 计数用例直接授权 FTS5 表，本次新增的视图计数用例使用普通底表。这些用例都能通过，同时遗漏“只授权虚表之上的视图且查询不取列值”的组合。带 schema 的补充回调只查普通视图依赖，内置 JSON 模块另行登记。FTS5 虽能命中视图依赖，其目录类型 `virtual` 仍被后续的 `table`／`view` 检查排除。[虚表读取测试](../../../tests/test_sqlite_virtual_reads_v382.py) · [视图计数测试](../../../tests/test_sqlite_cte_count_v382.py) · [授权器](../../../src/sql_safety_executor/database/authorizer.py)
+
+截至此次复查，虚表视图计数误拒仍开放。关闭条件是在 3.53.1 上用新增用例复现修复前的失败，补修后在两个运行时验证上述视图的列读取与计数均匹配原生结果，并确认直接读取未获授权的物理底表仍被拒绝。后续补修结果按实际提交和运行记录追加。[SQLite 授权兼容性回归约定](../../../scripts/validation/README.md#sqlite-authorizer-compatibility)
+
+<a id="virtual-view-count-fix"></a>
+
+### 虚表视图计数补修（2026-11-29）
+
+新增回归在 `da756c0` 的正常安装 wheel 上复现四项失败。除主库的 `json_each`、`json_tree`、FTS5 外，附加库中的持久 JSON 视图也会误拒。其普通模块列回调带 `main`，新版补充空列回调却可能带视图所在的 `aux`。普通表和临时 JSON 视图两项对照在原 wheel 上通过。之前带 `WHERE type='integer'` 的 JSON 用例会读取实际列，未覆盖这个回调形态。
+
+补修沿用原有来源条件、唯一关系绑定和读快照。内置 JSON 的计数证明使用已登记的模块依赖，核对回调 schema 和模块 schema 均无同名存储对象，再检查 `table_xinfo`。附加库映射只用于补充计数，普通列仍匹配原始模块授权边。FTS5 只有精确匹配已经验证的 FTS5 根对象时才允许进入 `virtual` 分支，列目录仍须排除真实空名列。[授权器](../../../src/sql_safety_executor/database/authorizer.py)
+
+SQLite 3.45.1 和 3.53.1 上的虚表、附加库及相邻读取回归均为 **213 项通过**。新增 MCP 用例只授予视图权限，对照原生数据验证列投影、`SELECT 1`、`COUNT(*)`、Query Skill 和精确表计数。直接读取未授权底表、FTS5 表或其影子表继续被拒绝。守卫用例另外覆盖真实空名 FTS5 列、未知 RTree 模块和同名临时实体表。[MCP 回归](../../../tests/test_sqlite_virtual_reads_v382.py) · [授权边界回归](../../../tests/test_sqlite_cte_count_v382.py)
+
+同一份新 wheel 在 SQLite 3.45.1 的正常安装环境通过所选 **6 项**视图用例。在 SQLite 3.53.1 上用正常安装 wheel 经包外真实 stdio 复验同一个两行 JSON 视图。`auto` 与 `legacy` 模式下，`query`、Query Skill 及精确表计数均返回 2。包外安装验证还通过了双协议及 Apps 双态，类型检查为零错误、零警告。
+
+SQLite 3.53.1 的正常安装 wheel 本地发布矩阵 **7/7 通过**。Python 回归 **4219 通过、0 失败、4 跳过**，原云端失败的 45 项仍全部通过。4 项可选 MySQL 用例在独立 MySQL 8.0.46 实库阶段 4/4 通过。临时 schema、实例、数据目录和凭据均已清理。新 wheel 的 86 个运行文件与源码、安装内容一致。相对 `da756c0` 的已验 wheel，运行时文件差异集中在 SQLite 授权器。该补修目前位于工作区，云端结果仍按各自提交归属。[本次验收清单](evidence/sqlite_virtual_view_count_20261129/manifest.json)
+
+<a id="nested-union-view-count-fix"></a>
+
+### 嵌套 UNION ALL 视图补充读取误拒（2026-11-29）
+
+维护者确认 WAL-reset 盘点和上节的 JSON／FTS5 视图计数事项可关闭。嵌套视图误拒作为独立 P2 跟踪。复现仅授予外层五行视图 `report`，允许 UNION。外层用 `UNION ALL` 合并两个内层视图。两版 SQLite 上，原生 `COUNT(*)`、`COUNT(1)`、`SUM(1)` 都返回 5。上节修订后的 wheel 能执行本夹具的 `COUNT(*)` 和精确表计数，`COUNT(1)` 及 `SUM(1)` 仍返回 `table_access_denied`。底层全为普通表时，`da756c0` 的已安装 wheel 在 3.53.1 上也复现这组差异。更深的带 CTE 变体还能在只投影常量时触发误拒。
+
+SQLite 记录了正常的内层列读取，也为未提取列值的关系发出空列名的补充 READ。该计划将部分补充 READ 归到外层 `report`，3.45.1 的 schema 缺失，3.53.1 报 `main`。授权器原先仅按同名来源的直接依赖匹配。补修从当前语句已核验的来源视图出发，沿目录中的准确关系身份与已分析的依赖逐层匹配，包括视图内部 CTE 所属的依赖。两种 schema 形态都要在同一读快照中核验列目录，排除真实空名列。普通列仍要求原授权，未授权对象、无关分支、同名对象和来源有歧义的候选仍受既有规则约束。触发器里的同类情况只涉及受管、非执行的 DML `EXPLAIN`，仍先验证触发器显式使用的关系。[SQLite 授权回调](https://sqlite.org/c3ref/set_authorizer.html) · [授权器](../../../src/sql_safety_executor/database/authorizer.py)
+
+回归从 MCP `query`、Query Skill 和精确表计数验证普通表、`json_each`、`json_tree` 与已验证的 FTS5 来源。扩展原生对照还覆盖 `AVG(1)`、`COUNT(DISTINCT 1)`、`COUNT(NULL)`、常量分组及 CTE 包装。两个运行时各 216 个独立探查案例在补修前各有 60 项与原生不符，补修后全部匹配。附加的主库、临时库和附加库矩阵各复查 900 项，每版各恢复 260 项，原先通过的用例保持通过。真实空名列和重名 CTE 在回调中无法确定身份时继续按既有策略拒绝。[MCP 回归](../../../tests/test_sqlite_virtual_reads_v382.py) · [授权边界回归](../../../tests/test_sqlite_cte_count_v382.py) · [触发器回归](../../../tests/test_sqlite_trigger_cte_v382.py)
+
+同一份安装 wheel 在 3.45.1 和 3.53.1 上各通过 271 项相邻回归。另经包外 `auto`／`legacy` stdio 验证，两版的三个聚合、Query Skill 和精确表计数均返回 5，混入直接底表读取仍返回 `table_access_denied`。包外安装的双协议、Apps 双态和 Pyright 检查均通过。
+
+本批安装 wheel 在 Python 3.12.14／SQLite 3.53.1 上通过全部 **7 个本地发布阶段**。完整 Python 回归为 **4231 通过、0 失败、4 跳过**，原云端失败的 45 项本地复验全部通过。4 项可选 MySQL 用例在独立 MySQL 8.0.46 阶段全部通过，临时 schema、进程、数据目录和凭据已清理。包内 86 个运行文件与源码、安装内容一致，相对上节的 wheel 仅 SQLite 授权器有运行时差异。本批改动位于工作区，云端结果仍归各自提交。[本批验收清单](evidence/sqlite_nested_union_view_20261129/manifest.json)
+
+<a id="sqlite-count-source-open"></a>
+
+#### 同类复查中确认的独立待办
+
+| 场景 | 复现与后续边界 |
+| --- | --- |
+| 同一个存储视图内，CTE `x` 从 CTE `q` 读取并计算 `COUNT(1)`，`q` 从内层视图读取 | 仅授权外层时，3.45.1 和 3.53.1 的上一份 wheel 与本批源码均报 `table_access_denied`。原生返回 4，内层去掉 UNION 的简化案例也可复现，原生返回 2。SQLite 将补充空列读取归到 `x`。独立补修需记录存储视图内 CTE 之间的词法引用并检查准确路径，避免把整个视图的依赖合并授予单个 CTE 来源。 |
+| SQLite 3.45.1 的非执行触发器 `EXPLAIN`，触发器从已授权 JSON 视图读取 `COUNT(*)` | `json_each` 和无列过滤的 `json_tree` 在上一份 wheel 与本批源码都报 `view_scope_unresolved`。该回调无 schema，来源是已验证触发器。3.53.1 的带 schema 回调通过。独立补修需确认从该触发器的显式授权视图到对应模块的依赖路径，并保留所有目录的同名遮蔽检查。普通表、FTS5 和直接在触发器中调用 JSON 模块的对照通过。 |
+| 只授权一个从 `main.sqlite_schema` 读取 `name` 的无过滤视图 | 用本批 wheel 经进程内 MCP `query` 复验。两版都能通过视图读出 `approved` 和 `orders`。原生 `COUNT(*)`、`COUNT(1)`、`SUM(1)` 均为 2。受管查询在 3.45.1 上均返回 2，在 3.53.1 上均误报 `table_access_denied`。已有目录视图用例带 `WHERE type='table'`，需要实际读取过滤列，未覆盖这个无过滤计划。[已有目录视图用例](../../../tests/test_external_read_review_v382.py) |
+
+<a id="sqlite-persistent-denial-audit"></a>
+
+#### 持续拒绝样本审计（2026-11-29）
+
+对上文的 900 个用例固定夹具和外层视图授权，使用同一份安装 wheel 在两个 SQLite 版本上逐项核对。下表按首个拒绝原因计数，每个用例在每版只计一次。[本批 wheel 清单](evidence/sqlite_nested_union_view_20261129/manifest.json)
+
+| 受管结果及授权预期 | SQLite 3.45.1 | SQLite 3.53.1 |
+| --- | ---: | ---: |
+| 按授权应允许，返回行与原生 SQLite 一致 | 642 | 610 |
+| 查询层与存储视图内的 CTE 同名，按来源歧义限制拒绝 | 120 | 120 |
+| 底表含真实空名列，按列身份歧义限制拒绝 | 138 | 170 |
+
+两版共同拒绝 258 项，仅 3.53.1 拒绝的 32 项均为有真实空名列时的 `COUNT(*)`。将同名的查询层 CTE 改名后，两版各恢复 90 项，其余 30 项仍触发空名列限制。对表中最后一组使用相同数据、没有空名列的配对夹具，两版分别恢复 138 项和 170 项。未授权物理依赖、无关视图分支和真实空名列另有边界对照，两版各 6 项通过。
+
+这 900 项中的拒绝均符合已记录的两项歧义限制。上表未涵盖的跨 CTE 聚合、触发器读取 JSON 视图、无过滤目录视图仍是三个独立的合法查询误拒，详见[待办记录](#sqlite-count-source-open)。[歧义处理约定](../../security/DESIGN_RISK_REGISTER_ZH.md) · [复查方法](../../../scripts/validation/README.md#sqlite-authorizer-compatibility)

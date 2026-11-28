@@ -108,6 +108,137 @@ def test_qualified_view_count_requires_catalog_proof_for_the_exact_dependency():
         assert denied.value.error_code == "table_access_denied"
 
 
+@pytest.mark.parametrize("schema", [None, "main"], ids=["schema-less", "qualified"])
+def test_named_supplemental_count_is_limited_to_its_view_branch(schema):
+    context = DialectContext("sqlite", "main")
+    policy = grant("main.left_report", "main.right_report")
+    analysis = analyze_sql(
+        "SELECT COUNT(1) FROM main.left_report UNION ALL SELECT COUNT(1) FROM main.right_report",
+        context,
+    )
+    left = RelationReference("left_base", "main")
+    right = RelationReference("right_base", "main")
+    event = (sqlite3.SQLITE_READ, left.name, "", schema, "left_report")
+    with sqlite3.connect(":memory:") as database:
+        database.executescript(
+            "CREATE TABLE main.left_base(n); CREATE TABLE main.right_base(n);"
+            "CREATE TEMP TABLE left_base(n);"
+            "CREATE VIEW left_leaf AS SELECT n FROM left_base;"
+            "CREATE VIEW left_mid AS SELECT n FROM left_leaf;"
+            "CREATE VIEW left_report AS SELECT n FROM left_mid UNION ALL SELECT n FROM left_mid;"
+            "CREATE VIEW right_leaf AS SELECT n FROM right_base;"
+            "CREATE VIEW right_report AS SELECT n FROM right_leaf UNION ALL SELECT n FROM right_leaf;"
+        )
+        first = build_read_guard(database, policy, context, analysis)
+        assert first.authorize(*event) == sqlite3.SQLITE_DENY
+        assert first.pending_count_reads == {left}
+
+        prepared = build_read_guard(database, policy, context, analysis,
+                                    count_reads=frozenset({left, right}))
+        assert prepared.authorize(*event) == sqlite3.SQLITE_OK
+        assert prepared.authorize(sqlite3.SQLITE_READ, right.name, "", schema, "right_report") == sqlite3.SQLITE_OK
+        assert prepared.authorize(sqlite3.SQLITE_READ, left.name, "n", "main", "left_leaf") == sqlite3.SQLITE_OK
+        for table, column, db_name, source in [
+            (left.name, "", schema, "right_report"),
+            (right.name, "", schema, "left_report"),
+            (left.name, "", schema, "unknown"),
+            (left.name, "", "temp", "left_report"),
+            (left.name, "n", schema, "left_report"),
+        ]:
+            assert prepared.authorize(sqlite3.SQLITE_READ, table, column, db_name, source) == sqlite3.SQLITE_DENY
+        assert not prepared.pending_count_reads
+
+
+@pytest.mark.parametrize("schema", [None, "main"], ids=["schema-less", "qualified"])
+def test_named_supplemental_count_keeps_real_empty_columns_ambiguous(schema):
+    context = DialectContext("sqlite", "main")
+    policy = grant("main.report")
+    analysis = analyze_sql("SELECT COUNT(1) FROM main.report", context)
+    target = RelationReference("hidden", "main")
+    with sqlite3.connect(":memory:") as database:
+        database.executescript(
+            'CREATE TABLE hidden("" TEXT);'
+            'CREATE VIEW leaf AS SELECT "" AS n FROM hidden;'
+            "CREATE VIEW report AS SELECT n FROM leaf UNION ALL SELECT n FROM leaf;"
+        )
+        prepared = build_read_guard(database, policy, context, analysis, count_reads=frozenset({target}))
+        assert prepared.authorize(sqlite3.SQLITE_READ, "hidden", "", "main", "leaf") == sqlite3.SQLITE_OK
+        assert prepared.authorize(sqlite3.SQLITE_READ, "hidden", "", schema, "report") == sqlite3.SQLITE_DENY
+        assert not prepared.pending_count_reads
+
+
+def test_named_supplemental_count_rejects_a_view_name_shared_by_its_cte():
+    context = DialectContext("sqlite", "main")
+    policy = grant("main.report")
+    analysis = analyze_sql("SELECT COUNT(1) FROM main.report", context)
+    target = RelationReference("hidden", "main")
+    with sqlite3.connect(":memory:") as database:
+        database.executescript(
+            "CREATE TABLE hidden(n); CREATE VIEW leaf AS SELECT n FROM hidden;"
+            "CREATE VIEW report AS WITH report AS (SELECT n FROM leaf) "
+            "SELECT n FROM report UNION ALL SELECT n FROM report;"
+        )
+        prepared = build_read_guard(database, policy, context, analysis, count_reads=frozenset({target}))
+        assert prepared.authorize(sqlite3.SQLITE_READ, "hidden", "n", "main", "leaf") == sqlite3.SQLITE_OK
+        for schema in (None, "main"):
+            assert prepared.authorize(sqlite3.SQLITE_READ, "hidden", "", schema, "report") == sqlite3.SQLITE_DENY
+        assert not prepared.pending_count_reads
+
+
+def test_named_json_count_alias_is_limited_to_the_reachable_attached_branch():
+    context = DialectContext("sqlite", "main")
+    policy = grant("main.main_report", "aux.aux_report")
+    analysis = analyze_sql(
+        "SELECT COUNT(1) FROM main.main_report UNION ALL SELECT COUNT(1) FROM aux.aux_report",
+        context,
+    )
+    targets = frozenset({RelationReference("json_each", "main"), RelationReference("json_each", "aux")})
+    with sqlite3.connect(":memory:") as database:
+        database.executescript(
+            "ATTACH ':memory:' AS aux;"
+            "CREATE VIEW main_leaf AS SELECT value AS n FROM json_each('[7]');"
+            "CREATE VIEW main_report AS SELECT n FROM main_leaf UNION ALL SELECT n FROM main_leaf;"
+            "CREATE VIEW aux.aux_leaf AS SELECT value AS n FROM json_each('[8]');"
+            "CREATE VIEW aux.aux_report AS SELECT n FROM aux_leaf UNION ALL SELECT n FROM aux_leaf;"
+        )
+        prepared = build_read_guard(database, policy, context, analysis, count_reads=targets)
+        assert prepared.authorize(sqlite3.SQLITE_READ, "json_each", "", "aux", "aux_report") == sqlite3.SQLITE_OK
+        assert prepared.authorize(sqlite3.SQLITE_READ, "json_each", "", None, "aux_report") == sqlite3.SQLITE_OK
+        assert prepared.authorize(sqlite3.SQLITE_READ, "json_each", "", "main", "main_report") == sqlite3.SQLITE_OK
+        assert prepared.authorize(sqlite3.SQLITE_READ, "json_each", "", "aux", "main_report") == sqlite3.SQLITE_DENY
+        assert not prepared.pending_count_reads
+
+
+def test_attached_json_count_alias_cannot_grant_column_or_shadow_reads():
+    context = DialectContext("sqlite", "main")
+    policy = grant("aux.report")
+    analysis = analyze_sql("SELECT COUNT(*) FROM aux.report", context)
+    alias = RelationReference("json_each", "aux")
+    shadow = RelationReference("json_each", "temp")
+    event = (sqlite3.SQLITE_READ, "json_each", "", "aux", None)
+    with sqlite3.connect(":memory:") as database:
+        database.executescript(
+            "ATTACH ':memory:' AS aux;"
+            "CREATE VIEW aux.report AS SELECT value FROM json_each('[7,8]');"
+            'CREATE TEMP TABLE json_each("" TEXT, value INTEGER);'
+        )
+        first = build_read_guard(database, policy, context, analysis)
+        assert first.authorize(*event) == sqlite3.SQLITE_DENY
+        assert first.pending_count_reads == {alias}
+
+        prepared = build_read_guard(database, policy, context, analysis,
+                                    count_reads=frozenset({alias, shadow}))
+        assert prepared.authorize(*event) == sqlite3.SQLITE_OK
+        assert prepared.authorize(sqlite3.SQLITE_READ, "json_each", "value", "main", "report") == sqlite3.SQLITE_OK
+        for schema, column, source in [
+            ("aux", "value", "report"),
+            ("temp", "value", "report"),
+            ("temp", "", None),
+        ]:
+            assert prepared.authorize(sqlite3.SQLITE_READ, "json_each", column, schema, source) == sqlite3.SQLITE_DENY
+        assert not prepared.pending_count_reads
+
+
 def test_qualified_count_proof_does_not_treat_a_real_empty_column_as_synthetic():
     context = DialectContext("sqlite", "main")
     policy = grant("main.report")
@@ -118,6 +249,27 @@ def test_qualified_count_proof_does_not_treat_a_real_empty_column_as_synthetic()
         guard = build_read_guard(database, policy, context, analysis, count_reads=frozenset({target}))
         assert guard.authorize(sqlite3.SQLITE_READ, "hidden", "", "main", "report") == sqlite3.SQLITE_OK
         assert guard.authorize(sqlite3.SQLITE_READ, "hidden", "", "main", None) == sqlite3.SQLITE_DENY
+        assert not guard.pending_count_reads
+
+
+@pytest.mark.parametrize("definition,column,expected", [
+    ("fts5(body)", "body", sqlite3.SQLITE_OK),
+    ('fts5("")', "", sqlite3.SQLITE_DENY),
+    ("rtree(id, minimum, maximum)", "id", sqlite3.SQLITE_DENY),
+], ids=["fts5", "fts5-empty-name", "unrecognized-module"])
+def test_qualified_virtual_view_count_requires_verified_module_and_columns(definition, column, expected):
+    context = DialectContext("sqlite", "main")
+    policy = grant("main.report")
+    analysis = analyze_sql("SELECT COUNT(*) FROM main.report", context)
+    target = RelationReference("indexed_rows", "main")
+    with sqlite3.connect(":memory:") as database:
+        database.executescript(
+            f"CREATE VIRTUAL TABLE indexed_rows USING {definition};"
+            f'CREATE VIEW report AS SELECT "{column}" FROM indexed_rows;'
+        )
+        guard = build_read_guard(database, policy, context, analysis, count_reads=frozenset({target}))
+        assert guard.authorize(sqlite3.SQLITE_READ, "indexed_rows", column, "main", "report") == sqlite3.SQLITE_OK
+        assert guard.authorize(sqlite3.SQLITE_READ, "indexed_rows", "", "main", None) == expected
         assert not guard.pending_count_reads
 
 

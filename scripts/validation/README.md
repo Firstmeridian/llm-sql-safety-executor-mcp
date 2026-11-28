@@ -56,6 +56,50 @@ retains JUnit skip details and writes `report.json` plus `summary.md`. Successfu
 fast regression has `release_ready=false`; the live scenarios are `not_run`
 (**UNVERIFIED**). It does not read private TOMLs or configured business databases.
 
+### SQLite authorizer compatibility
+
+When a SQLite upgrade changes an authorizer callback, or a patch adds a branch
+for a new callback shape, identify which dependency types the old branch
+supported. For each affected type, check an authorized read and a read the
+same policy must deny.
+
+Include queries denied before and after the change, even when the error code
+stays the same. Group them by cause and trace a representative of each group.
+Record which object the configuration grants access to,
+which source and schema SQLite reports for the read, and which object the
+catalog can identify in the same read snapshot. Classify the expected outcome
+from the grant and documented policy before interpreting the observed error.
+A query can be authorized, excluded by the grant, or subject to a documented
+limit because the source or column is ambiguous.
+
+Keep data and grants fixed across runtimes. For authorized queries, compare
+the returned rows with native SQLite. For exclusions, check a direct read
+of the ungranted object. For a documented ambiguity, vary only the ambiguous
+name or column and check whether the outcome changes as predicted. Report
+unexplained denials and the cases outside the matrix separately.
+
+For view counts, grant access only to the view. Use views over an ordinary
+table, the built-in `json_each` and `json_tree` modules, and a supported FTS5
+table. With the same data and grant, compare a column projection, `SELECT 1`
+and `COUNT(*)` through each view with native SQLite results. Use a JSON fixture
+without a filter that reads a module column. Verify that direct reads of the
+ungranted backing table, FTS5 table or its shadow tables still fail. The view
+count regression also covers Query Skill and `get_table_summary(exact_count=true)`.
+
+For compound views, grant only the outer view and combine nested branches
+with `UNION ALL`. Compare `COUNT(*)`, `COUNT(1)`, `SUM(1)`, constant-only
+projections and a view-local CTE with native SQLite. Check read tools and
+non-executing trigger plans. Require exact source-to-target dependency paths
+for supplemental events, and test denials for a sibling view's dependencies,
+unverified sources, same-named objects and ambiguous real empty-name columns.
+[Nested-view regression results](../../docs/validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#nested-union-view-count-fix)
+
+Run this focused comparison on runtimes exhibiting both callback shapes and
+record `sqlite3.sqlite_version` from each test interpreter. SQLite 3.45.1
+and 3.53.1 are the reference pair for the supplemental count callback.
+Current CI selects Python 3.12. A dedicated CI check for this SQLite pair is
+proposed. [Cross-version results for view counts](../../docs/validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#virtual-view-count-followup).
+
 ## Explicit release acceptance
 
 The configured test account must permit creating/dropping disposable databases,

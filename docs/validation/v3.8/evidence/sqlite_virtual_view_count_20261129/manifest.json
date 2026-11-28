@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-29",
+  "baseline_commit": "da756c0d20470f6c3799134e1297ef0dc681976c",
+  "scope": "Local installed wheel on disposable SQLite and MySQL. Baseline failure cases used the prior installed wheel.",
+  "before_fix_sqlite_3_53_1": {
+    "failed": 4,
+    "passed": 2
+  },
+  "cross_version_related_tests": {
+    "3.45.1": 213,
+    "3.53.1": 213
+  },
+  "focused_guard_tests": {
+    "3.45.1": 24,
+    "3.53.1": 28
+  },
+  "installed_sqlite_3_53_1_stdio_view_count": {
+    "auto": 2,
+    "legacy": 2,
+    "tools_per_mode": 3
+  },
+  "installed_protocol": {
+    "wheel": "3.8.3",
+    "outside_repository": true,
+    "protocols": [
+      "2026-07-28",
+      "2025-11-25"
+    ],
+    "packaged_prompts": true,
+    "independent_mutation_descriptions": true,
+    "expiry_output_field_guidance": true,
+    "apps_on_and_off": true,
+    "packaged_ui_sha256": "a7ea8085e66e00af634b23147dceede419094e6a468e9fc500e52d3483373c0c",
+    "packaged_ui_bytes": 452540,
+    "resource_mime_and_csp": true,
+    "safe_integer_contract": true,
+    "node_available_at_runtime": false,
+    "gui_host_compatibility": "unverified"
+  },
+  "type_check_errors": 0,
+  "type_check_warnings": 0,
+  "release": {
+    "release_ready": true,
+    "scenarios": {
+      "fast": "passed",
+      "sqlite_semantics": "passed",
+      "sqlite_reads": "passed",
+      "sqlite_writes": "passed",
+      "mysql_writes": "passed",
+      "mysql_unknown": "passed",
+      "mysql_reads": "passed"
+    },
+    "pytest": {
+      "passed": 4219,
+      "failed": 0,
+      "skipped": 4
+    },
+    "original_hosted_failures_passing": 45,
+    "mysql_version": "8.0.46-0ubuntu0.24.04.5",
+    "explicit_mysql_integration_passed": 4,
+    "report_sha256": "380651c58939e4864f40852334c9573ad8648aef5ba0d1e0d57e7fbda59671be",
+    "python": "3.12.14",
+    "sqlite": "3.53.1"
+  },
+  "package_files_compared": 86,
+  "changed_runtime_files": [
+    "database/authorizer.py"
+  ],
+  "wheel_sha256": "44d64a56179a31fc63b60b0585f842633b6322a456b47e031ee1a323c06bdfd8",
+  "wheel_bytes": 391705,
+  "installed_view_tests_sqlite_3_45_1": 6,
+  "isolated_mysql_cleanup_verified": true
+}

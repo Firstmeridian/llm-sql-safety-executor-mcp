@@ -85,6 +85,15 @@ reads. Direct table grants, verified trigger sources, and genuine empty-name
 column reads retain their authorization checks. Ambiguous supplemental events
 stay denied. [Runtime comparison and validation](../validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md)
 
+The November 29 follow-up extends supplemental count handling to views over
+built-in JSON modules and verified FTS5 tables. Both SQLite 3.45.1 and 3.53.1
+pass the view-only projection and count regressions. [Virtual-table view checks](../validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#virtual-view-count-fix)
+
+When SQLite attributes supplemental reads to a containing view, nested
+`UNION ALL` queries such as `COUNT(1)` and `SUM(1)` work with only an
+outer-view grant. The authorizer checks the verified dependency path and
+column metadata on both SQLite runtimes. [Nested-view compatibility checks](../validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#nested-union-view-count-fix)
+
 # v3.8.2 — Dialect/session semantics and execution authorization (October 16, 2026)
 
 ## Single managed-plan classifier (November 6, 2026)
