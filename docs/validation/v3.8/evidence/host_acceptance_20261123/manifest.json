@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-23",
+  "candidate_version": "3.8.3",
+  "baseline_commit": "d26c43914487a2edff87f4271c84ac5e3329a531",
+  "scope": "VS Code 1.147.0 / Copilot Chat 0.75.0 real-Host acceptance on disposable SQLite copy (sql-apps-qa).",
+  "files": {
+    "receipt.json": {
+      "bytes": 1997,
+      "sha256": "99ef9d821d6e88dfd3eb937a4c7684af241ebcf458ec48e4028645a0a9adf85f"
+    },
+    "tool-calls.jsonl.gz": {
+      "bytes": 856,
+      "sha256": "573d96b4e69a000d0882fa5d418caa006f84cd72bff372e5db9888c0ccaf728b"
+    }
+  }
+}

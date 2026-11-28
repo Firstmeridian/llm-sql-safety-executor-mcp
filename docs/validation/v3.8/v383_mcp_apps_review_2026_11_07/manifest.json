@@ -1,0 +1,26 @@
+{
+  "status": "review_preparation_only",
+  "date": "2026-11-07",
+  "local_product_head": "d26c43914487a2edff87f4271c84ac5e3329a531",
+  "resident_source_identity_verified": false,
+  "artifact": {
+    "file": "constant_query.json.gz",
+    "sha256": "e48f9360af76f6536bccf0fb4e85a5bdd1afb09d6169dc0b68204a2719599552",
+    "uncompressed_sha256": "1e36cde21cf5f1e1cc9c6e929cb85e090109a980ead7fda50bdf8d222037194a"
+  },
+  "coverage": "One native read-only constant query; no GUI, no Apps implementation, no release profile.",
+  "baseline_tests": {
+    "command": ".venv-v38/bin/python -m pytest -q tests/test_query_skills.py tests/test_query_skill_reload.py tests/test_read_results_v382.py tests/test_v38_config.py tests/test_v38_stdio.py",
+    "execution": "outside sandbox, bounded by timeout 180s",
+    "passed": 149,
+    "warnings": 16,
+    "seconds": 46.85,
+    "exit_code": 0,
+    "prior_attempts": [
+      "Initial sandbox run manually interrupted after sustained wait; not counted as passed.",
+      "Sandbox reload-only diagnostic used timeout 45s and faulthandler_timeout=20; exited 124 while first asynchronous case waited; not counted as passed."
+    ],
+    "warning": "MCPDeprecationWarning: logging capability deprecated as of 2026-07-28",
+    "raw_log": "Not retained as an independent full pytest log; summary transcribed from tool output."
+  }
+}

@@ -7,7 +7,6 @@ from __future__ import annotations
 import argparse
 import asyncio
 import gzip
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -15,6 +14,11 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+
+if __package__:
+    from .input_identity import runtime_identity
+else:
+    from input_identity import runtime_identity
 
 
 async def check(output: Path, source: Path | None = None):
@@ -134,7 +138,7 @@ async def check(output: Path, source: Path | None = None):
                     assert result['success'] and result['data'] == expected
         result = {"version": sql_safety_executor.__version__, "calls": len(records), "records": records,
             "source_mode": str(source) if source else "installed wheel",
-            "installed_source_sha256": {str(p.relative_to(Path(sql_safety_executor.__file__).parent)): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(Path(sql_safety_executor.__file__).parent.rglob("*")) if p.is_file() and p.suffix in {".py", ".md"}},
+            "installed_source_sha256": runtime_identity(Path(sql_safety_executor.__file__).resolve().parent),
             "recording_profile": "Real child stdio; decoded application content/structured results. Full frames/notifications not captured. Private temporary fixtures only."}
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_bytes(gzip.compress((json.dumps(result, ensure_ascii=False, indent=2) + "\n").encode(), mtime=0))

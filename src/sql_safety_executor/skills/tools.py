@@ -1,14 +1,16 @@
 from __future__ import annotations
 import logging
 import time
+from copy import deepcopy
 from typing import Annotated, Any
 from pydantic import Field
 from sql_safety_executor.core.types import (
     OperationError as ToolError,
     OperationContext as Context,
     OperationResult as ToolResult,
+    QueryExecutionContext,
 )
-from sql_safety_executor.skills.catalog import validate_name, validate_params
+from sql_safety_executor.skills.catalog import skill_signature, validate_name, validate_params
 
 logger = logging.getLogger(__name__)
 
@@ -370,6 +372,19 @@ async def execute_query_skill(
             raise
         raise ToolError(str(e)) from e
 
+    query_context = None
+    if runtime.config.server.apps.enabled:
+        query_context = QueryExecutionContext(
+            skill_name=meta.name,
+            skill_version=meta.version,
+            definition_signature=skill_signature(meta),
+            parameter_schema=deepcopy(param_schema),
+            parameters=deepcopy(validated_params),
+            ui=deepcopy(meta.ui),
+            connection_id=connection.connection_id,
+            db_type=connection.db_type,
+        )
+
     await ctx.info(
         f"Executing query skill on connection "
         f"'{connection.connection_id}': {skill_name}"
@@ -407,12 +422,14 @@ async def execute_query_skill(
                 result=failure, client_id=client_id,
                 connection_id=connection.connection_id, db_type=connection.db_type,
             )
-        return _tool_result(
+        failure_result = _tool_result(
             runtime, {**failure, "skill_name": skill_name,
                       "connection_id": connection.connection_id, "db_type": connection.db_type},
             tool_name="execute_query_skill", start_time=start_time,
             connection=connection, success=False,
         )
+        failure_result.query_context = query_context
+        return failure_result
 
     assert prepared is not None
     if prepared["truncated"]:
@@ -444,7 +461,7 @@ async def execute_query_skill(
         "db_type": connection.db_type,
         **prepared,
     }
-    return _skill_tool_result(
+    query_result = _skill_tool_result(
         payload,
         meta,
         mode="query",
@@ -455,3 +472,5 @@ async def execute_query_skill(
         truncated=prepared["truncated"],
         audit_logged=audit_logged,
     )
+    query_result.query_context = query_context
+    return query_result

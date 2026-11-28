@@ -22,6 +22,11 @@ import sys
 import tempfile
 import xml.etree.ElementTree as ET
 
+if __package__:
+    from .input_identity import runtime_identity, validation_identity
+else:
+    from input_identity import runtime_identity, validation_identity
+
 
 ROOT = Path(__file__).resolve().parents[2]
 OPTIONAL_MYSQL = {
@@ -47,31 +52,6 @@ def fingerprint(root=ROOT):
         if name:
             key = name.lower().replace('_', '-').replace('.', '-')
             distributions.setdefault(key, set()).add(dist.version)
-    # The installed product is only part of the test input: repository demos
-    # and static Skill fixtures are loaded by the regular regression suite.
-    validation_inputs = (
-        ('tests', {'.py', '.yml', '.yaml'}),
-        ('tests/fixtures', {'.sql', '.md'}),
-        ('skills', {'.py', '.sql', '.md'}),
-        ('scripts/validation', {'.py', '.yml', '.yaml'}),
-        ('.github/workflows', {'.py', '.yml', '.yaml'}),
-    )
-    validation = {}
-    for directory, suffixes in validation_inputs:
-        base = root/directory
-        for path in (base, *sorted(base.rglob('*'))):
-            relative = str(path.relative_to(root))
-            # rglob does not follow directory links. Record their routing as
-            # well as the regular contained deployment files it already sees.
-            if path.is_symlink() and not path.is_file():
-                validation[relative] = hashlib.sha256(
-                    b'link\0' + os.fsencode(path.readlink())).hexdigest()
-            elif path.is_file() and path.suffix in suffixes:
-                if path.is_symlink():
-                    validation[relative] = hashlib.sha256(
-                        b'file-link\0' + os.fsencode(path.readlink()) + b'\0' + path.read_bytes()).hexdigest()
-                else:
-                    validation[relative] = file_hash(path)
     return {
         'python': {'implementation': platform.python_implementation(),
                    'version': platform.python_version(), 'system': platform.system(),
@@ -79,9 +59,8 @@ def fingerprint(root=ROOT):
         'sqlite': {'version': sqlite3.sqlite_version, 'threadsafety': sqlite3.threadsafety,
                    'compile_options': options},
         'distributions': {key: sorted(value) for key, value in sorted(distributions.items())},
-        'runtime': {str(p.relative_to(package)): file_hash(p) for p in sorted(package.rglob('*'))
-                    if p.is_file() and p.suffix in {'.py', '.md'}},
-        'validation': validation,
+        'runtime': runtime_identity(package),
+        'validation': validation_identity(root),
         'dependency_files': {name: file_hash(root/name) for name in ('pyproject.toml', 'uv.lock')
                              if (root/name).is_file()},
     }

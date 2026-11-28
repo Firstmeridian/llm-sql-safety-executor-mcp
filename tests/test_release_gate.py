@@ -49,6 +49,10 @@ def test_matching_identity_still_does_not_authorize_automatic_reuse():
     'skills/sample/mutation.py', 'skills/sample/query.sql',
     'skills/sample/skill_def.md', 'skills/sample/references/transitions.md',
     'tests/fixtures/scoped/query.sql', 'tests/fixtures/scoped/skill_def.md',
+    'tests/fixtures/apps/read-results.json', 'tests/fixtures/apps/export.csv',
+    'frontend/src/main.ts', 'frontend/package.json', 'frontend/package-lock.json',
+    'frontend/vite.config.ts', 'frontend/tests/viewer.spec.ts',
+    'scripts/verify_installed.py',
 ])
 @pytest.mark.parametrize('operation', ['modify', 'add', 'remove'])
 def test_skill_and_fixture_inputs_invalidate_real_fingerprint(tmp_path, relative, operation):
@@ -76,6 +80,8 @@ def test_skill_and_fixture_inputs_invalidate_real_fingerprint(tmp_path, relative
 @pytest.mark.parametrize('relative', [
     'skills/sample/__pycache__/mutation.cpython-313.pyc',
     'skills/sample/audit.jsonl', 'config/connections.toml',
+    'frontend/node_modules/library/index.js', 'frontend/dist/index.html',
+    'frontend/test-results/viewer/error-context.md', 'frontend/playwright-report/index.html',
 ])
 def test_generated_outputs_and_private_config_are_not_validation_inputs(tmp_path, relative):
     before = gate.fingerprint(tmp_path)
@@ -115,6 +121,77 @@ def test_selected_file_link_still_tracks_target_content(tmp_path):
     before = gate.fingerprint(tmp_path)
     target.write_text('SELECT 2')
     assert gate.fingerprint(tmp_path) != before
+
+
+def test_nested_broken_link_without_suffix_still_binds_routing(tmp_path):
+    from scripts.validation.input_identity import validation_identity
+    base = tmp_path / 'skills/sample'
+    base.mkdir(parents=True)
+    active = base / 'active'
+    active.symlink_to('missingA', target_is_directory=True)
+    before = validation_identity(tmp_path)
+    assert 'skills/sample/active' in before
+    active.unlink()
+    active.symlink_to('missingB', target_is_directory=True)
+    after = validation_identity(tmp_path)
+    assert before != after
+    assert set(before) == set(after) == {'skills/sample/active'}
+
+
+@pytest.mark.parametrize('relative', ['.gitignore', 'frontend/.gitignore'])
+def test_packaging_ignore_rules_are_release_inputs(tmp_path, relative):
+    target = tmp_path / relative
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text('node_modules/\n')
+    before = gate.fingerprint(tmp_path)
+    target.write_text('dist/\n')
+    after = gate.fingerprint(tmp_path)
+    assert relative in before['validation']
+    assert before['validation'][relative] != after['validation'][relative]
+    change = gate.dependency_changes(before, after)
+    assert change['changed_components'] == ['validation']
+    assert set(change['required_scenarios']) == set(gate.SCENARIOS)
+
+
+@pytest.mark.parametrize('relative', [
+    'mcp/apps/assets/result_viewer.html', 'mcp/apps/assets/manifest.json',
+    'mcp/apps/assets/THIRD_PARTY_LICENSES.txt',
+])
+@pytest.mark.parametrize('operation', ['modify', 'add', 'remove'])
+def test_packaged_ui_drift_changes_runtime_identity(tmp_path, monkeypatch, relative, operation):
+    import sql_safety_executor
+    package = tmp_path / 'package'
+    package.mkdir()
+    monkeypatch.setattr(sql_safety_executor, '__file__', str(package / '__init__.py'))
+    target = package / relative
+    target.parent.mkdir(parents=True)
+    if operation != 'add':
+        target.write_text('original packaged resource')
+    before = gate.fingerprint(tmp_path)
+    if operation == 'remove':
+        target.unlink()
+    else:
+        target.write_text('changed packaged resource')
+    after = gate.fingerprint(tmp_path)
+    change = gate.dependency_changes(before, after)
+    assert change['changed_components'] == ['runtime']
+    assert set(change['required_scenarios']) == set(gate.SCENARIOS)
+    assert change['reuse_permitted'] is False
+
+
+def test_frontend_directory_link_is_bound_without_following_target(tmp_path):
+    from scripts.validation.input_identity import validation_identity
+    source = tmp_path / 'frontend'
+    source.mkdir()
+    target = tmp_path / 'outside'
+    target.mkdir()
+    (target / 'secret.json').write_text('not an input')
+    (source / 'linked').symlink_to(target, target_is_directory=True)
+    result = validation_identity(tmp_path)
+    assert 'frontend/linked' in result
+    assert 'frontend/linked/secret.json' not in result
+    (target / 'secret.json').write_text('changed outside input')
+    assert validation_identity(tmp_path) == result
 
 
 def test_junit_counts_actual_cases_including_skips_and_failures(tmp_path):
@@ -385,6 +462,7 @@ def test_dependency_and_source_changes_trigger_explicit_live_workflow(event):
     workflow = yaml.load((gate.ROOT/'.github/workflows/release-contracts.yml').read_text(), Loader=yaml.BaseLoader)
     assert 'workflow_dispatch' in workflow['on']
     assert {'pyproject.toml', 'uv.lock', '.python-version', '.github/workflows/ci.yml',
-            'src/**', 'skills/**', 'tests/fixtures/**'} <= set(workflow['on'][event]['paths'])
+            'src/**', 'skills/**', 'tests/fixtures/**', 'frontend/**',
+            'scripts/verify_installed.py', '.gitignore'} <= set(workflow['on'][event]['paths'])
     steps = workflow['jobs']['release-contracts']['steps']
     assert any('--profile release --mysql-env' in step.get('run', '') for step in steps)

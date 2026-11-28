@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "resource": "result_viewer.html",
+  "sha256": "a7ea8085e66e00af634b23147dceede419094e6a468e9fc500e52d3483373c0c",
+  "bytes": 452540,
+  "dependencies": {
+    "@modelcontextprotocol/ext-apps": "2.0.4",
+    "chart.js": "4.6.1"
+  },
+  "build_dependencies": {
+    "@playwright/test": "1.65.0",
+    "@types/node": "24.10.1",
+    "typescript": "7.0.2",
+    "vite": "8.3.6",
+    "vite-plugin-singlefile": "2.3.4"
+  }
+}

@@ -68,6 +68,7 @@ if TYPE_CHECKING:
 from sql_safety_executor.core.sql import classify_sql_statement
 from sql_safety_executor.core.decisions import PolicyDecision
 from sql_safety_executor.database.relations import RelationReference
+from sql_safety_executor.skills.ui import validate_ui
 
 logger = logging.getLogger(__name__)
 
@@ -120,6 +121,7 @@ _SUPPORTED_FRONTMATTER_FIELDS = {
     "profiles",
     "tables",
     "relations",
+    "ui",
 }
 
 
@@ -197,6 +199,7 @@ class SkillMetadata:
     # fields so existing positional construction does not silently change.
     connection_ids: list[str] | None = None
     relations: list[RelationReference] = field(default_factory=list)
+    ui: dict[str, Any] | None = None
     # -- Internal fields (populated by discover(), not from YAML) --
     _sql_template: str | None = field(default=None, repr=False)
     _inferred_analysis: dict[tuple, SQLAnalysis] = field(default_factory=dict, repr=False)
@@ -728,13 +731,17 @@ def _parse_skill_md(path: Path, dir_name: str) -> SkillMetadata:
             raise ValueError(f"Invalid structured relation declaration in {path}") from exc
         relations.append(RelationReference(grant.name, grant.schema_name))
 
+    params = _validate_param_schema(front.get("params", {}), path)
+    if "ui" in front and skill_type != "query":
+        raise ValueError(f"'ui' is only supported for query Skills in {path}")
+
     return SkillMetadata(
         name=skill_name,
         type=skill_type,
         source=source,
         risk=risk,
         description=front.get("description", "").strip(),
-        params=_validate_param_schema(front.get("params", {}), path),
+        params=params,
         triggers=_parse_string_list(
             front["triggers"] if "triggers" in front else [],
             "triggers",
@@ -776,6 +783,7 @@ def _parse_skill_md(path: Path, dir_name: str) -> SkillMetadata:
             preserve_whitespace=True,
         ),
         relations=relations,
+        ui=validate_ui(front["ui"], params, path) if "ui" in front else None,
     )
 
 

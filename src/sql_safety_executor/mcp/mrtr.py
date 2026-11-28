@@ -232,8 +232,11 @@ async def request_approval(runtime, skill_name, params, ctx, connection_id=None)
 
 
 def register_mrtr(server, runtime):
+    from .apps import tool_app
+
     @server.tool(
         name="request_mutation_approval",
+        app=tool_app("request_mutation_approval", runtime.config.server.apps.enabled),
         timeout=runtime.tool_timeout,
         description=tool_description("request_mutation_approval"),
         annotations=ToolAnnotations(

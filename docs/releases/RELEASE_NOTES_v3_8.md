@@ -1,6 +1,86 @@
+# v3.8.3 — Optional MCP Apps read-only analysis (November 7, 2026)
+
+Current uncommitted candidate; not a formal release. Add a disabled-by-default
+fixed Viewer for tables, local sorting/filtering/pagination, line/bar/scatter
+charts, CSV/JSON exports and Query Skill parameter reruns through the existing
+query execution service. Raw query remains display-only. No database write UI,
+SQL editor or new authorization service is introduced.
+
+Configure `[apps] enabled=true` in `server.toml` and restart the intended consumer.
+Text/JSON clients keep working. With Apps enabled, only `execute_query_skill` is App-callable; all
+other tools, including MRTR, are explicitly model-only. Compliant hosts enforce
+that routing declaration; server policy and approval remain authoritative.
+Skill UI metadata is optional pure data, validated and published with the
+Catalog; actual parameters and presentation use the execution snapshot.
+
+**Read-cell migration:** `query`, Query Skills and `sample` encode integers outside
+±9007199254740991 as `{"$type":"integer","value":"…"}`, even with Apps disabled.
+Small integers and booleans keep their existing representation. Adapt consumers
+that previously assumed every integer-valued cell was a JSON number.
+Disabled Apps retains Skill UI validation and shared reload definition identity.
+The November 16 follow-up skips Viewer-only Query context construction, its
+signature calculation and deep copies when disabled. This update includes backend
+contracts as well as the Viewer. See the linked report for scope and costs.
+
+Viewer cleanup now handles Host teardown, page exit and bridge closure: release
+charts, managed resize work and local pending waits; prevent late callbacks from
+restoring disposed results. Bridge closure retains returned rows for local use.
+Local cancellation does not confirm database interruption or close shared pools.
+
+MySQL aliases now support independent optional idle pool reclamation through
+`connections.<alias>.lifecycle`: disabled by default, with configurable
+`idle_timeout_seconds=1200`. Protect complete synchronous operations and transaction
+cleanup; dispose returned pool connections while retaining Engine/session contracts.
+Apply to all callers, including text clients, independently of Apps. SQLite opt-in
+is rejected. The next connection incurs a cold-start cost. Read-only
+verification on MySQL 8.0.25 on November 19 passed for physical connection
+closure, lazy reconnect, warm reuse, and session mode parity. [Lifecycle report](../validation/v3.8/V3_8_3_IDLE_RECLAMATION_2026_11_16_ZH.md#mysql-live-20261119)
+
+The November 20 Engine repair serializes first construction in both idle modes
+and registers the session listener before publishing the Engine. The repair
+has targeted source verification. [Engine regression](../validation/v3.8/V3_8_3_IDLE_RECLAMATION_2026_11_16_ZH.md#mysql-engine-20261120)
+
+The repository includes three copyable TOML templates under
+`config/examples/reference/`. The active settings run the bundled SQLite demo.
+Comments document optional settings, defaults, path rules and secret sources.
+[Template guide](../../config/examples/README.md#read-and-copy-the-reference-templates)
+
+The frontend is rebuilt from frozen dependencies and ships with resource
+manifest/licenses in the Python package; installed runtime needs no Node or CDN.
+Exports cover returned or filtered data across local pages. CSV protection
+can change text representation. [Apps guide](../guides/MCP_APPS.md) ·
+[Layered validation report](../validation/v3.8/V3_8_3_MCP_APPS_2026_11_07_ZH.md)
+The refreshed Viewer uses Host themes, a compact results-first layout, typed
+previews and exact decimal sorting. Query Skills can set
+`ui.table.priority_columns` and opt in to opening their preset chart with
+`ui.chart.initially_open = true`. Column visibility controls the table while
+exports retain returned fields. The refreshed November 22 installed wheel
+passed all 19 Chromium scenarios. [Viewer verification](../validation/v3.8/V3_8_3_MCP_APPS_2026_11_07_ZH.md#viewer-refresh-20261120)
+On November 23, VS Code `1.147.0` with Copilot Chat `0.75.0` rendered the
+refreshed Query Skill Viewer using editor-managed stdio. The isolated SQLite
+session verified local interactions with zero extra tool calls and five
+successful in-card reruns after the Agent reply. The acceptance record lists
+the remaining client-specific checks. [Host acceptance](../validation/v3.8/V3_8_3_MCP_APPS_2026_11_07_ZH.md#host-acceptance-20261123)
+The November 28 export fix keeps feedback and copyable text tied to the
+current export and applies the size limit to the full serialized CSV or JSON.
+The updated wheel passed 23 Chromium scenarios and installed stdio checks
+with Apps both enabled and disabled. [Export follow-up](../validation/v3.8/V3_8_3_MCP_APPS_2026_11_07_ZH.md#export-fix-20261128)
+A separate fix keeps an empty column name distinct from the all-column filter
+and preserves the original key in exports. The resulting wheel passed 24
+Chromium scenarios. [Filter follow-up](../validation/v3.8/V3_8_3_MCP_APPS_2026_11_07_ZH.md#empty-column-filter-20261128)
+The November 7 frozen wheel passed full regression and all seven local
+release stages; its source-browser results remain separate. Its additional
+installed-browser interruption and recovery failures stay recorded. The November
+16 disabled-path/cleanup revision has separate results in the linked report.
+The subsequent lifecycle candidate also passed 16 installed-wheel browser
+scenarios.
+[Lifecycle candidate evidence](../validation/v3.8/V3_8_3_IDLE_RECLAMATION_2026_11_16_ZH.md)
+
 # v3.8.2 — Dialect/session semantics and execution authorization (October 16, 2026)
 
 ## Single managed-plan classifier (November 6, 2026)
+
+**Recorded in:** `d26c439` (confirmed November 7, 2026), including the release-input identity repair and complete-Agent evidence. This commit does not constitute a formal release or a new validation run.
 
 [Maintenance] End the temporary sqlparse observation window after checkpoint `bbdf322`. Remove its managed-plan branch, configuration/Python selector and dependency; retain the existing SQLGlot version/adaptations, original SQL/binds, actual-session checks, authorization, one-use tokens, SQLite authorizer and transaction evidence.
 

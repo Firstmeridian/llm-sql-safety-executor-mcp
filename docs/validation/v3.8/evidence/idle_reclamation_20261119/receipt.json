@@ -1,0 +1,38 @@
+{
+  "timestamp_utc": "2026-11-19T08:30:02.482352+00:00",
+  "alias": "trade_analysis_mysql",
+  "runtime_matches_nov16_frozen_candidate": true,
+  "runtime_files": 86,
+  "project_version": "3.8.3",
+  "sqlalchemy_version": "2.1.1",
+  "pymysql_version": "1.2.3",
+  "disk_idle_reclaim_enabled": false,
+  "disk_idle_timeout_seconds": 1200,
+  "threshold": {
+    "server_version": "8.0.25",
+    "before_cutoff_seconds": 1199,
+    "cutoff_seconds": 1200,
+    "test_clock": "controlled monotonic clock",
+    "kept_physical_connection_before_cutoff": true,
+    "closed_pymysql_connection_at_cutoff": true,
+    "engine_and_analysis_context_retained": true,
+    "new_mysql_connection_id_after_reclaim": true,
+    "subsequent_read_reused_connection": true,
+    "sql_modes": [
+      "NO_ENGINE_SUBSTITUTION",
+      "STRICT_TRANS_TABLES"
+    ]
+  },
+  "background": {
+    "timeout_seconds_in_test_runtime": 2,
+    "wait_for_close_seconds": 2.005,
+    "real_monotonic_clock": true,
+    "automatic_physical_connection_close": true,
+    "next_read_reconnected": true,
+    "session_mode_preserved": true,
+    "worker_stopped_at_registry_close": true
+  },
+  "status": "passed",
+  "runtime_inputs_stable": true,
+  "deployment_toml_unchanged": true
+}

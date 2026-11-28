@@ -1,0 +1,336 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-16",
+  "baseline_commit": "d26c43914487a2edff87f4271c84ac5e3329a531",
+  "candidate_version": "3.8.3",
+  "git_state": "uncommitted; no staging, publication or resident restart",
+  "status": "Disabled-path and lifecycle follow-up verified; current-wheel installation/browser combination passed; real GUI and new live MySQL profile not run.",
+  "verified": {
+    "full_source_regression": {
+      "passed": 4169,
+      "skipped_optional_mysql": 4,
+      "warnings": 584,
+      "seconds": 721.08,
+      "exit_code": 0
+    },
+    "apps_disabled_isolation": {
+      "tests": 4,
+      "protocols": [
+        "2026-07-28",
+        "2025-11-25"
+      ],
+      "cases_compared_per_protocol": 13,
+      "audit_scope": "response metadata only; not disk-record field equivalence"
+    },
+    "policy_stub_repair": {
+      "passed": 26,
+      "before_reproduction_failed": 4,
+      "only_fixture_changed": true
+    },
+    "frontend_unit_and_typescript": {
+      "unit_tests": 14,
+      "tsc": "passed",
+      "evidence_scope": "delegated frontend review executed these checks; no standalone raw log retained"
+    },
+    "source_browser": {
+      "startTime": "2026-11-16T08:10:00.762Z",
+      "duration": 94653.149,
+      "expected": 15,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "installed_browser": {
+      "startTime": "2026-11-16T08:23:38.269Z",
+      "duration": 126674.686,
+      "expected": 15,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "installed_protocol_reads": 16,
+    "pyright": {
+      "files_checked": 61,
+      "errors": 0,
+      "warnings": 0,
+      "rules": "basic, Python3.12; explicit same installed venv/typeshed; relative include"
+    },
+    "prompt_contract": "passed with repository SQLite example config",
+    "frontend_build": "passed",
+    "final_input_identity_stable": {
+      "runtime_files": 85,
+      "validation_files": 165
+    },
+    "wheel_sha256": "d1d169feaed286fb69de045f8cf58a06e9b036eea6b003375fe07d15c40a7af0",
+    "html_sha256": "b8160dcb7c703eb49ab48fc6263905e43f45f50ce60c4db291decb0d659789c4",
+    "html_bytes": 432664
+  },
+  "failures_and_limits": [
+    "Earlier tool-runtime interruption left partial full pytest/browser logs without completion receipts; not passes.",
+    "A 60-test Apps run passed 59 and timed out once at legacy stdio initialization; the single target rerun passed. Original failure retained.",
+    "First resumed full pytest timed out at 600 seconds (exit124, visible87%); four old SimpleNamespace fixture failures reproduced as missing apps. Fixed fixture and final full run passed.",
+    "Initial Pyright could not resolve dependencies; an absolute include was ignored and its zero-file result is not counted. Final relative config checked61files.",
+    "Initial no-isolation wheel build lacked hatchling; cached build dependencies then built the wheel. Normal installation used independently downloaded official PyPA pip.pyz, --no-index --no-deps and shared validated dependencies, not a fresh dependency installation.",
+    "Browser harness serves worktree HTML byte-identical to the installed resource; Python stdio server comes from the normal wheel. Same15scenario definitions in source and installed runs are not30unique scenarios.",
+    "November7frozenwheel interruption remains historical; November16currentwheel combination supersedes the pending current-candidate check, without rewriting old evidence."
+  ],
+  "not_verified": {
+    "real_gui": "Copilot initial usability is maintainer-reported; versioned interaction and actual Host teardown still pending.",
+    "live_mysql": "Not rerun; four optional tests skipped. No historical one-time write approval reused.",
+    "resident_consumer": "No restart or current-code loading acceptance.",
+    "hosted_ci": "Not executed or verified.",
+    "performance": "Only warm in-process Query Skill plus result_metadata; no GUI/MCP transport/MySQL/cold startup/RSS/token measurements."
+  },
+  "proposals_only": [
+    "Viewer visual/theme redesign",
+    "Local release/Host close-request button",
+    "Independent opt-in per-alias idle reclamation"
+  ],
+  "files": [
+    {
+      "file": "inputs.before-checks.json.gz",
+      "source": "local_archive/v383_review/apps_isolation_followup/inputs.before-checks.json",
+      "bytes": 26428,
+      "sha256_uncompressed": "3b1b9996025d4a3b317984e0b8d8da3bcf8d4bc83c9314ca4c8e2c8179733c28",
+      "sha256_gzip": "e0346815f7ee3edb2ae4ade50286ad1184a71e182df29d2ea3dd1f3f32f84cc3"
+    },
+    {
+      "file": "inputs.before-final.json.gz",
+      "source": "local_archive/v383_review/apps_isolation_followup/inputs.before-final.json",
+      "bytes": 26428,
+      "sha256_uncompressed": "e08927fc1b891cb77cb45d1068fc8c374302aa8895bc76cde91735a1cf581cb0",
+      "sha256_gzip": "bdd1cb6ddbbdf1e53108d171d5bb5fba45e5bef3fd5b1ac667b7105fa5121cc0"
+    },
+    {
+      "file": "inputs.after-final.json.gz",
+      "source": "local_archive/v383_review/apps_isolation_followup/inputs.after-final.json",
+      "bytes": 26428,
+      "sha256_uncompressed": "e08927fc1b891cb77cb45d1068fc8c374302aa8895bc76cde91735a1cf581cb0",
+      "sha256_gzip": "bdd1cb6ddbbdf1e53108d171d5bb5fba45e5bef3fd5b1ac667b7105fa5121cc0"
+    },
+    {
+      "file": "measurements.json.gz",
+      "source": "local_archive/v383_review/apps_isolation_followup/measurements.json",
+      "bytes": 8759,
+      "sha256_uncompressed": "4eafd33af236f57daf62a5255d1a094f9ed906a0e04ae2a3d30b62a94f5ba0ce",
+      "sha256_gzip": "e79c43071158cad9b7576f2571a16d266e39d425d597dbcac9605b422b22dbf5"
+    },
+    {
+      "file": "measure.py.gz",
+      "source": "local_archive/v383_review/apps_isolation_followup/measure.py",
+      "bytes": 8816,
+      "sha256_uncompressed": "87cfa903c087b57fe6536712da29badc87e7620cf9f4ab526cfa9c322687c926",
+      "sha256_gzip": "f65836849760a8edccaac69634121d39927b503d1c6e83e83c4503cbe0c6cc26"
+    },
+    {
+      "file": "tools.before.py.gz",
+      "source": "local_archive/v383_review/apps_isolation_followup/tools.before.py",
+      "bytes": 17150,
+      "sha256_uncompressed": "2326c3264ea1be17338b40bbea3026fb5a89069d2da1b0c747448ffb910e8050",
+      "sha256_gzip": "838c784947ff821afc0918153f6a4b263cde0e1dc7126762eaaca0fafd880a49"
+    },
+    {
+      "file": "policy_scope_before.py.gz",
+      "source": "local_archive/v383_review/apps_isolation_followup/policy_scope_before.py",
+      "bytes": 10458,
+      "sha256_uncompressed": "cc7c1aa73343bb31ccb1c36d7770b14abc01d83544a046bd8b60a975f58040ee",
+      "sha256_gzip": "a77b6a666d8a90e1ba71f30961f5253a5266d0384651df5720bbd2c2dd0eb98e"
+    },
+    {
+      "file": "isolation.log.gz",
+      "source": "local_archive/v383_review/apps_isolation_followup/isolation.log",
+      "bytes": 2,
+      "sha256_uncompressed": "5ec1f7e700f37c3d0b2981d04855fc34b94aaa15457b05ca571817442d228f81",
+      "sha256_gzip": "9621ff3f7b3af13d4d398ad0b7e3d965dc0a523a7d10fe7fb30fdc07c8c6f355"
+    },
+    {
+      "file": "isolation-unsandboxed.log.gz",
+      "source": "local_archive/v383_review/apps_isolation_followup/isolation-unsandboxed.log",
+      "bytes": 11233,
+      "sha256_uncompressed": "ca58ad075a3b8a8ea2fd5bea5578aba08c9e97dcdfefe600876207e4eff2b91d",
+      "sha256_gzip": "56af96aa3d0727209184141fc3bf967ee21f102d7e493d76df32a740807f0ec7"
+    },
+    {
+      "file": "isolation-unsandboxed.xml.gz",
+      "source": "local_archive/v383_review/apps_isolation_followup/isolation-unsandboxed.xml",
+      "bytes": 16929,
+      "sha256_uncompressed": "86194678b13d4d8c677298f006ee4a2db041cbd0ddad06e1a65bf2d24119da56",
+      "sha256_gzip": "c0df7bec29525fd541368bfbcc7e7c2e6965fb4fcfc4ea556e21dd55724cfcb6"
+    },
+    {
+      "file": "stdio-target-rerun.log.gz",
+      "source": "local_archive/v383_review/apps_isolation_followup/stdio-target-rerun.log",
+      "bytes": 98,
+      "sha256_uncompressed": "ce289ca0a62735067ce02a81838342f1a4e8ca69ea92c0354bbcb2d269ae54b2",
+      "sha256_gzip": "6636c760de3a19d188599779d5ca0a773fdbba017e4d8cb1c0b8aa4e7c65e17e"
+    },
+    {
+      "file": "full-pytest.log.gz",
+      "source": "local_archive/v383_review/apps_isolation_followup/full-pytest.log",
+      "bytes": 618,
+      "sha256_uncompressed": "7261726dbb3713152fc0f0136cff71f1594c55de4d52dbe1a7c7ffc1e508899c",
+      "sha256_gzip": "b3058985e7496a789afd28be970f0f5b5a26d3bd09d63eec7ce8f35a763b47f5"
+    },
+    {
+      "file": "full-pytest-resume.log.gz",
+      "source": "local_archive/v383_review/apps_isolation_followup/full-pytest-resume.log",
+      "bytes": 4094,
+      "sha256_uncompressed": "8330bb0cf0457e7aaf895cec798c0bb9c6e7336a0e6298c85313a025729fdf7d",
+      "sha256_gzip": "13fcd1a10c6acfb2468031484c234f5509f4abe9e7297009b9e744023317a209"
+    },
+    {
+      "file": "policy-stub-before-reproduction.log.gz",
+      "source": "local_archive/v383_review/apps_isolation_followup/policy-stub-before-reproduction.log",
+      "bytes": 19753,
+      "sha256_uncompressed": "a622d216b6c4ea3eaf7ec26766284e27f2042901ba635053aaee59626e0d3417",
+      "sha256_gzip": "237e1d7fc347c11c3044981561d23d45d8d1916d6c35cc8fbaad86dcac18d91d"
+    },
+    {
+      "file": "policy-stub-rerun.log.gz",
+      "source": "local_archive/v383_review/apps_isolation_followup/policy-stub-rerun.log",
+      "bytes": 99,
+      "sha256_uncompressed": "21df7219ec3305243527e81fdfa73bd6ea03e5448db9f96b74de715e0e72062c",
+      "sha256_gzip": "f4031423613d0fb53e865cb94dc0e817a4932a12614eacd8fc5ae6962e011837"
+    },
+    {
+      "file": "full-pytest-final.log.gz",
+      "source": "local_archive/v383_review/apps_isolation_followup/full-pytest-final.log",
+      "bytes": 7790,
+      "sha256_uncompressed": "a0754f201ccd49834cc32856732fc1850ccfeda496e2882f44bd4596f9d28b63",
+      "sha256_gzip": "93a9d264a2cb9bc85944c4c059040eeb8e0d7be9d4199d1c38212432e5a62b74"
+    },
+    {
+      "file": "full-pytest-final.xml.gz",
+      "source": "local_archive/v383_review/apps_isolation_followup/full-pytest-final.xml",
+      "bytes": 743329,
+      "sha256_uncompressed": "11e2aa3ba84939b5af9276e2c927790c32e1a8e80bec83bfbc5cb5f2dde5e615",
+      "sha256_gzip": "8201bd63b8f27a31061938d5af3c2c291b01e087d62ae2c42658690a8df5bdf7"
+    },
+    {
+      "file": "browser.log.gz",
+      "source": "local_archive/v383_review/apps_isolation_followup/browser.log",
+      "bytes": 1390,
+      "sha256_uncompressed": "82cd39ffc4933cb8a4704468c357ad4f58e52544b9b31b5c3369de2ff777e225",
+      "sha256_gzip": "90d19726420a0c9bd5ce1501787c0f08cfa55cb6389062c9360c7021102ea874"
+    },
+    {
+      "file": "browser-resume.log.gz",
+      "source": "local_archive/v383_review/apps_isolation_followup/browser-resume.log",
+      "bytes": 2199,
+      "sha256_uncompressed": "8ed38184ec0bd13cb31774dcfa22ea4c000c01388e41cb51f6e1086b10609fa7",
+      "sha256_gzip": "dcd37a2e4642120c01e2ea118adce7cc8cf8f41c81ca0ca28f86aa823955112a"
+    },
+    {
+      "file": "browser-source-report.json.gz",
+      "source": "local_archive/v383_review/apps_isolation_followup/browser-source-report.json",
+      "bytes": 18939,
+      "sha256_uncompressed": "366d6f7142de45fd9e37c28ddf6f85d14af620047e8fb9334b6bfd83ea5c4838",
+      "sha256_gzip": "d661ab1b4cc629f457c9ff41e2e058013e8c3b4890c439c5f8e37a085996b432"
+    },
+    {
+      "file": "browser-installed.log.gz",
+      "source": "local_archive/v383_review/apps_isolation_followup/browser-installed.log",
+      "bytes": 2201,
+      "sha256_uncompressed": "6a23a800e51413469a18e4aa06b6e70aaaa387308d0f309912d04c4f498501fb",
+      "sha256_gzip": "ef120386073ce2167a97bc27f8c1b561594f3d48f961e5a3edc6b106f84f95a7"
+    },
+    {
+      "file": "browser-installed-report.json.gz",
+      "source": "local_archive/v383_review/apps_isolation_followup/browser-installed-report.json",
+      "bytes": 18940,
+      "sha256_uncompressed": "ac7fa4850c74ea46f74091f7df811eab482440b80e26732e77468c22f61ecc58",
+      "sha256_gzip": "de870c76851f03b58dcc6e29799696542b57971dacd2b676bdff22e7dc29ed10"
+    },
+    {
+      "file": "frontend-build.log.gz",
+      "source": "local_archive/v383_review/apps_isolation_followup/frontend-build.log",
+      "bytes": 570,
+      "sha256_uncompressed": "c135f8425f6fc37ea9aae1697333817ddfef7d3544b54a990677ab7bbe556420",
+      "sha256_gzip": "faea02053cb2e7dda0940b6e8ada8398a07adf4b24b72d37f361ecc721c5c483"
+    },
+    {
+      "file": "pyright.log.gz",
+      "source": "local_archive/v383_review/apps_isolation_followup/pyright.log",
+      "bytes": 13182,
+      "sha256_uncompressed": "b2b000a6097f727e627e4d35e024915b7ac2c6e8641b66b6b90ede92f560e4b4",
+      "sha256_gzip": "d40ba2784ee02244fb8247ece88b8906451b436f4c373e1c05d3ddfea060e974"
+    },
+    {
+      "file": "pyright-explicit.log.gz",
+      "source": "local_archive/v383_review/apps_isolation_followup/pyright-explicit.log",
+      "bytes": 175,
+      "sha256_uncompressed": "b8df627dc400224ba1c6a04bb9bbcd9db0bc1ebe028a5eb9737a91a8f171c85a",
+      "sha256_gzip": "266ca2a43b3a9943a28fd2bb366be30c271619c049d139e7aa45e5463bf2a416"
+    },
+    {
+      "file": "pyright-explicit-relative.log.gz",
+      "source": "local_archive/v383_review/apps_isolation_followup/pyright-explicit-relative.log",
+      "bytes": 3478,
+      "sha256_uncompressed": "26308d1acf4244f51636b8873bbb44de51c81971c7cb1ab0f0a685fecd531fd0",
+      "sha256_gzip": "8896f3e829a7ff5cc447bac1e0107b27db21cfb8672638fe25e4c4278916e491"
+    },
+    {
+      "file": "pyrightconfig.json.gz",
+      "source": "local_archive/v383_review/apps_isolation_followup/pyrightconfig.json",
+      "bytes": 358,
+      "sha256_uncompressed": "8c4686d57b8b1c11455f3a1bfe3cc30c31ecdd1f536a4828b2c320bdaf64d54b",
+      "sha256_gzip": "78710a3129d55060f433e0ef62f07f986149a92529ce8dc69358349e9a28998e"
+    },
+    {
+      "file": "prompt-contract.log.gz",
+      "source": "local_archive/v383_review/apps_isolation_followup/prompt-contract.log",
+      "bytes": 55,
+      "sha256_uncompressed": "f0e0a884c0914987015a830aea57daf3a52000e3ea17c4899a6df1db394a16f2",
+      "sha256_gzip": "090e5d838501a835953ba08eeacb177cf0ecef59e67add02b2bcb919113e87ea"
+    },
+    {
+      "file": "wheel-build.log.gz",
+      "source": "local_archive/v383_review/apps_isolation_followup/wheel-build.log",
+      "bytes": 1637,
+      "sha256_uncompressed": "e5c3ec52d1112e06d4667a17213ea7d5d72925c7b9591c1f8b47b64d1e23dbd2",
+      "sha256_gzip": "0edfae70566fd2379bdcd623ce7983a31130d62cf2c72a6c2c8c66e70ce41d32"
+    },
+    {
+      "file": "wheel-cache-build.log.gz",
+      "source": "local_archive/v383_review/apps_isolation_followup/wheel-cache-build.log",
+      "bytes": 568,
+      "sha256_uncompressed": "e8a3bbf7af951efe4a5540d50e0f62e2f9c50ceef3a22ce990a1e70c0eb198dc",
+      "sha256_gzip": "9173b0d062aa080dbe371bf0ce8e90f89186ec82d35e03826d707cb4a48e063b"
+    },
+    {
+      "file": "wheel-build-receipt.json.gz",
+      "source": "local_archive/v383_review/apps_isolation_followup/wheel-build-receipt.json",
+      "bytes": 568,
+      "sha256_uncompressed": "e8a3bbf7af951efe4a5540d50e0f62e2f9c50ceef3a22ce990a1e70c0eb198dc",
+      "sha256_gzip": "9173b0d062aa080dbe371bf0ce8e90f89186ec82d35e03826d707cb4a48e063b"
+    },
+    {
+      "file": "wheel-content-check.log.gz",
+      "source": "local_archive/v383_review/apps_isolation_followup/wheel-content-check.log",
+      "bytes": 451,
+      "sha256_uncompressed": "af28de1ee625c9049170fc3b3847a9a51095c636e903b37666c7903ca336538d",
+      "sha256_gzip": "34752cdf9e6ea0ebe981921d2e6aeaed413f5d8d7da14bbc760f78f6147bb489"
+    },
+    {
+      "file": "wheel-installed-receipt.json.gz",
+      "source": "local_archive/v383_review/apps_isolation_followup/wheel-installed-receipt.json",
+      "bytes": 2187,
+      "sha256_uncompressed": "62becec4d0b400889a4cfab6eb10c6a714f46d87bc51a6f8f66a44c6fe07b9d1",
+      "sha256_gzip": "9aa5c3dd4330d72d8ea159c8342142c04ea390e00ccb13c53b6d48a3a73928b2"
+    },
+    {
+      "file": "wheel-protocol-checks.log.gz",
+      "source": "local_archive/v383_review/apps_isolation_followup/wheel-protocol-checks.log",
+      "bytes": 12178,
+      "sha256_uncompressed": "159460fc65cf504b8d312006896b26aabc03aa7d9587016700737d50a9712686",
+      "sha256_gzip": "82aa0736b5111043d0a9ebb6457dc93e9e831bdb31c41e1ee604b13c74df4a69"
+    },
+    {
+      "file": "installers__pip-receipt.json.gz",
+      "source": "local_archive/v383_review/apps_isolation_followup/installers/pip-receipt.json",
+      "bytes": 457,
+      "sha256_uncompressed": "51cf1341553d2ea29274425c2502630d5bed2620fb0d3b12f7f174b66f2549a7",
+      "sha256_gzip": "5f6c1d60ac379f6bb8f48b0465eb0a3e7750bc647eb69d54e92527b7bef18bd0"
+    }
+  ]
+}

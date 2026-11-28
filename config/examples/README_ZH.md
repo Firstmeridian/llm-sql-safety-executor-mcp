@@ -8,12 +8,30 @@
 
 | 目录 | 连接与默认目标 | Skills | 写入授权 |
 |---|---|---|---|
+| [reference](reference/server.toml) | SQLite `demo`，附可选 MySQL 配置段 | 默认关闭 | 无 |
 | [sqlite](sqlite/server.toml) | SQLite `demo`，默认 `demo` | 关闭 | 无 |
 | [mysql](mysql/server.toml) | MySQL `reporting`，默认 `reporting` | 未引用 Skills 文件，关闭 | 无 |
 | [multi](multi/server.toml) | SQLite `demo`、MySQL `reporting`，默认 `demo` | 启用 Query Skills | 全局写入关闭 |
 | [mutation](mutation/server.toml) | 独立 SQLite `demo_write`，默认 `demo_write` | 启用 | 仅允许 `demo_write` 上的 `sample-update-order-status`，MRTR 关闭 |
 
-SQLite 读取白名单为 `orders`、`users`、`products`，MySQL 仅为 `orders`；写入模板的读取白名单也仅为 `orders`。四组模板均未启用 UNION。白名单表示授权范围，不证明这些表真实存在；Query Skill 是否可执行还取决于数据库类型、声明的连接范围/profile 和 schema 就绪检查。
+SQLite demo 读取白名单为 `orders`、`users`、`products`，启用的 MySQL 示例和写入模板仅允许读 `orders`。各组模板均未启用 UNION。白名单表示授权范围，表是否可用取决于目标数据库。Query Skill 是否可执行还取决于数据库类型、声明的连接范围/profile 和 schema 就绪检查。
+
+## 查阅和复制完整参考模板
+
+整组复制时保留文件名。主文件已按名称引用同目录的两个子文件。[server.toml](reference/server.toml) · [connections.toml](reference/connections.toml) · [skills.toml](reference/skills.toml)
+
+生效项选用内置 SQLite demo，并明确允许读取其中三张表。主文件引用了 Skills 模板，Skills 依旧按默认值关闭。Apps、写入、遥测和空闲回收也默认关闭。MySQL 配置段保持注释，校验和运行 demo 无需凭据。
+
+注释覆盖可选字段、默认值、继承和互斥选项。按需取消字段及相应节标题的注释。文件内已有相同的节时，把需要的键合并进去。需要继承或保持未设置状态时，依照注释省略对应的键。
+
+```bash
+uv run sql-safety-executor config check --config config/examples/reference/server.toml
+uv run sql-safety-executor config explain --config config/examples/reference/server.toml
+```
+
+用于部署时，把文件复制到目标目录，再按下方路径表调整相对路径。已有配置时，将所需字段合并到现有文件。对新主文件运行 `config check` 和 `config explain`，确认默认连接、生效值和读取范围，再把路径交给 Host。
+
+配置 MySQL 别名时，按 MySQL 段的注释启用该段，填写连接信息，选一种密码来源，并设置读取范围。若要默认使用这条连接，再修改 `server.default_connection`。
 
 ## 三份文件分别配置什么
 
@@ -99,9 +117,13 @@ uv run python -m examples.manual_mutation_approval \
 |---|---|---|
 | SQLite demo `sqlite.path` | `../../../sample_data/demo.db` | `../sample_data/demo.db` |
 | 写入 demo `sqlite.path` | `../../../local_data/mutation-demo.db` | `../local_data/mutation-demo.db` |
-| `skills.directory` | `../../../skills` | `../skills` |
+| 显式指定内置 Skills 的 `skills.directory` | `../../../skills` | `../skills` |
 | 写入 demo `skills.audit.path` | `../../../logs/demo-mutations.jsonl` | `../logs/demo-mutations.jsonl` |
+| reference 的遥测及 Skill 审计路径 | `../../../logs/tool_calls.jsonl`、`../../../logs/skill_audit.jsonl` | `../logs/tool_calls.jsonl`、`../logs/skill_audit.jsonl` |
+| reference 的可选日志文件 | `../../../logs/server.log` | `../logs/server.log` |
 | `files.connections` / `files.skills` | 同级文件名 | 文件仍同级时无需修改 |
+
+按原样将参考模板复制到仓库 `config/` 时，只需改生效的 SQLite 路径。可选路径仅在显式填写后按表调整。省略带相对路径默认值的字段时，默认值按新文件所在目录解析。
 
 `config/*.toml`、`config/secrets/` 和 `mcp_config.local.json` 已被 Git 忽略；`config/examples/` 是公开、受跟踪的模板目录。其它自定义位置需要另行添加忽略规则。Python Skill 是可信代码，目录边界检查不是沙箱；应使用显式且经过审查的路径。
 

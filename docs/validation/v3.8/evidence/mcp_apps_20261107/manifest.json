@@ -1,0 +1,330 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-07",
+  "baseline_commit": "d26c43914487a2edff87f4271c84ac5e3329a531",
+  "candidate_version": "3.8.3",
+  "git_state": "uncommitted; staging/publication not performed",
+  "status": "Implementation and main local automated/live-database gates passed; additional installed-browser replay incomplete; real GUI unverified.",
+  "verified": {
+    "full_installed_regression": {
+      "passed": 4165,
+      "optional_mysql_skipped": 4
+    },
+    "explicit_release_stages": {
+      "passed": 7,
+      "total": 7,
+      "release_ready": true
+    },
+    "legacy_mysql_integration": {
+      "passed": 4,
+      "skipped": 0
+    },
+    "source_browser": {
+      "passed": 12,
+      "skipped": 0,
+      "flaky": 0,
+      "host": "official AppBridge in opaque sandbox; not an actual GUI product"
+    },
+    "core_frontend_scenarios": 9,
+    "frozen_npm_ci_build_and_unit_replay": "passed; same 20 input hashes",
+    "installed_resource_reads": 16,
+    "pyright": "61 files, zero errors/warnings",
+    "whole_wheel_rebuild_matches": true
+  },
+  "not_verified": {
+    "additional_installed_browser_replay": "First attempt interrupted (143); later environment recovery failed within bounded downloads; no second browser run started. Do not infer termination cause.",
+    "real_gui": "Target GUI intentionally deferred by maintainer.",
+    "resident_host_loading": "No resident consumer restart or new-code loading acceptance.",
+    "github_actions": "Local workflow checks do not establish cloud execution."
+  },
+  "identity_at_closeout": {
+    "runtime_files": 85,
+    "validation_inputs": 163,
+    "runtime_matches_final_build": true,
+    "validation_matches_post_release": true,
+    "wheel_sha256": "2fd6d1c70d6b226ba767f6df89b87ae9f9cd9b8dbe1d683ab06483523d4e33c5",
+    "sdist_sha256": "5765d685f8355244be9e41fa1939fb1aa17ba383a95fbb0895e7da6adef20d33",
+    "html_sha256": "8935fb9a407cf708ae7974b67ce90a1d53522e6f58ad9f7907c2f34fec94b6a9",
+    "html_bytes": 428315,
+    "recovered_wheel_runtime_matches_source": true
+  },
+  "scope_notes": [
+    "Repeated runs reuse scenario definitions; source and installed evidence are separate, not additional unique scenarios.",
+    "The source regression partial run and incomplete installed-browser attempt are not counted as full passes.",
+    "Historical absolute /tmp paths record original collection locations, not currently available environments.",
+    "The once-approved isolated MySQL profile completed and cleaned its fixture schemas; this does not authorize future runs.",
+    "Initial focused-test summaries without separately retained raw logs remain attributed to their original tool outputs in the report."
+  ],
+  "files": {
+    "browser_report.json.gz": {
+      "bytes": 2096,
+      "sha256": "6df1c900917fc36bb869a2c4137ca02ff13df1b75a15c643b645649efc86f200",
+      "scope": "Original source-environment browser run: 12 passed, zero skips/flaky; simulated Host only.",
+      "uncompressed_bytes": 15667,
+      "uncompressed_sha256": "c1a589391dcfdf4ffd467fcaa2cd358013c39d1de38376b97d8767bae3d42817"
+    },
+    "final_build.json.gz": {
+      "bytes": 4615,
+      "sha256": "2873db1e294e07e2e6a881d45566841cd30a144b91b53c00e93e8288a453604c",
+      "scope": "Frozen final wheel/sdist/HTML hashes and 85 runtime-file identities.",
+      "uncompressed_bytes": 9170,
+      "uncompressed_sha256": "bc0436c007147562d0ef658aa599c798ec15486ac494513c34a1605b15e21f3b"
+    },
+    "final_build.log.gz": {
+      "bytes": 518,
+      "sha256": "7340974e48fb52df58af51891dd04c21bed0a843dc9b6dbd94e0f77f4f4bda9c",
+      "scope": "Final packaging build output.",
+      "uncompressed_bytes": 875,
+      "uncompressed_sha256": "83935ddd95f99edc0dadbcbf5e12621e02a574cf1f22ee2a5dfa6699959bc30d"
+    },
+    "final_install.log.gz": {
+      "bytes": 231,
+      "sha256": "06fdc73281913ce7d3eab5242f45786e92adddfc3930884fd7407a487e245ba9",
+      "scope": "Original final normal-wheel installation output.",
+      "uncompressed_bytes": 479,
+      "uncompressed_sha256": "0cb387917beb3ea7b64d80e36ea96537a983151c28fdafa65f82d0eb1c4591d6"
+    },
+    "frontend_failure_contexts.json.gz": {
+      "bytes": 9695,
+      "sha256": "a643115590befd06e0e9a012d0605ed76ca5ec1371d1682636a0bd22ed21f858",
+      "scope": "Retained earlier frontend/browser failures and harness corrections; distinct from the passing run.",
+      "uncompressed_bytes": 131025,
+      "uncompressed_sha256": "441503469ce781d8367bad5f9fe2b1dbb3b9408bd0c40f7480d7483268966cea"
+    },
+    "frontend_summary.json.gz": {
+      "bytes": 4880,
+      "sha256": "ad821d3d4a366f5ae29aac81ec34d6b3946748416bd0bb93f43bc0128566b27e",
+      "scope": "Original frontend implementation, browser scope and build summary.",
+      "uncompressed_bytes": 14336,
+      "uncompressed_sha256": "b3e1fd85976e08b3498c2ed41c2412b66e4c77d9a31b01f007abd3eeae76a738"
+    },
+    "frozen-install-build.log.gz": {
+      "bytes": 388,
+      "sha256": "993aa0954099663b7ab9661f06b00db5f799bd542bea2d3551ce379dec4e5878",
+      "scope": "Build after npm ci; HTML/manifest/licenses identical.",
+      "uncompressed_bytes": 570,
+      "uncompressed_sha256": "38a3126f013cf134d1c79b68a8e35d05b1713da1a8b6eba821c410ef7aca6430"
+    },
+    "frozen-install-npm-ci.log.gz": {
+      "bytes": 46,
+      "sha256": "590838982409e5c35343549a12fdbfdc2a83c71eb743e0813758e1d8049ab316",
+      "scope": "Offline frozen npm ci output; reused cached packages.",
+      "uncompressed_bytes": 26,
+      "uncompressed_sha256": "451a46af72574051cf6f1a60952befab764e192fc7b48dc9f433830266edeafb"
+    },
+    "frozen-install-unit.log.gz": {
+      "bytes": 579,
+      "sha256": "dc513ffba9e67a60c8791c9cdcf5d737dadb9ed06ffe2740254d501bb4966d05",
+      "scope": "Nine core unit scenarios after npm ci; repeats original scenario definitions.",
+      "uncompressed_bytes": 950,
+      "uncompressed_sha256": "db744ce6ce20201f61bda8643edb153538db817c08d750494c0f2f64f67b0cb0"
+    },
+    "frozen_install_build_unit_receipt.json.gz": {
+      "bytes": 1779,
+      "sha256": "4795882f698df65c3f441bba93d9ec0405e01ee6c6f847f50657cbf8e0b1cd58",
+      "scope": "Frozen npm ci/build/nine-unit-test replay, commands and 20 unchanged input hashes.",
+      "uncompressed_bytes": 6389,
+      "uncompressed_sha256": "2ff348599559beacddaacf7b6676b56dbd6738c04f9f1b7d525b7b25a1d09064"
+    },
+    "installed_browser_incomplete_attempt.tar.gz": {
+      "bytes": 84871,
+      "sha256": "771b021a9797b8731d02597d91974a24319f84700488bd01e9716e82141bdb2e",
+      "scope": "Incomplete first installed-browser attempt, exit143; termination receipt and partial artifacts; NOT passed, termination cause unconfirmed.",
+      "members": {
+        "termination_receipt.json": {
+          "bytes": 1272,
+          "sha256": "9be971b53ef354daffa69d732e403d4045f3964a8aa24547a08427e33a3fc220"
+        },
+        "viewer-bundled-monthly-sal-b8b0a-ive-truth-chart-and-exports/monthly.png": {
+          "bytes": 85981,
+          "sha256": "1eb22104f2c5beb36fc07fb73bf738e5faaec34414ca5d531871b3cf40c1f861"
+        },
+        "viewer-viewer-work-limits--eec5b-eclarations-degrade-visibly/error-context.md": {
+          "bytes": 16845,
+          "sha256": "fa2aa717ae244d20dfe40f22b822237614cd5be38892e2bfc5bedb2e8cf8783d"
+        }
+      }
+    },
+    "installed_verification.log.gz": {
+      "bytes": 1353,
+      "sha256": "2e43c695988163f77b2e9811687ace3d49bc04414f8a2a2c299b21a900a2fd4b",
+      "scope": "Original final normal-wheel verification: 16 reads, Apps on/off and both protocols; not GUI/browser acceptance.",
+      "uncompressed_bytes": 12130,
+      "uncompressed_sha256": "f7dd7da03dcb44af7a7788ed33d7428d44f61ab0f9f9cdff5c453c7404b92cc0"
+    },
+    "monthly.png": {
+      "bytes": 85981,
+      "sha256": "1eb22104f2c5beb36fc07fb73bf738e5faaec34414ca5d531871b3cf40c1f861",
+      "scope": "Screenshot from the original passing source-environment monthly-report scenario."
+    },
+    "mysql_numeric_canary.json.gz": {
+      "bytes": 655,
+      "sha256": "9bc262038e12b63790831386f248e390e8584836ecaf089f3ae70d2b682ded36",
+      "scope": "Four final-wheel stdio constant SELECTs across both protocols; no table reads/writes.",
+      "uncompressed_bytes": 2316,
+      "uncompressed_sha256": "bdc48fc7199e609fa91e3f164a291bfc5b9bdfe1869c35edf1bdce14074cfee7"
+    },
+    "mysql_numeric_canary.log.gz": {
+      "bytes": 110,
+      "sha256": "e21597aa77c9897f05d0feb8bbee8d0661977d512aab4481a995a790d40c9f68",
+      "scope": "Numeric canary process log.",
+      "uncompressed_bytes": 113,
+      "uncompressed_sha256": "d8de9f54e1fd38787aa1a0932b905dfd56053480711629203c5a4ffe66fba3e9"
+    },
+    "post_release_fingerprint.json.gz": {
+      "bytes": 14271,
+      "sha256": "853d4ee5d8fe820707c7664e7882cb4b27a2310035ec93993c4145e078573b6e",
+      "scope": "Original post-release Python/dependency/runtime/validation identities.",
+      "uncompressed_bytes": 31759,
+      "uncompressed_sha256": "36365b3378ce81b790f13626ffe6e0d9fffa2550e1be3450ddcaf68668f6ea3a"
+    },
+    "pyright.json.gz": {
+      "bytes": 173,
+      "sha256": "2fa3692b8a691355e5b9a490eeb33aee316649592cb224db6bb5bb45f6b15941",
+      "scope": "61 source files, zero errors/warnings with explicit environment configuration.",
+      "uncompressed_bytes": 253,
+      "uncompressed_sha256": "a88b64d9a99fc4075682178d8acd058b091e2c32f48a4544a471aac1dcc0d150"
+    },
+    "pyright_config.json.gz": {
+      "bytes": 222,
+      "sha256": "506c6e1149f82249b03b35195c6ef34a993d36e011b0f3016fb26b8f06f3cead",
+      "scope": "Temporary Pyright configuration; same basic rules, explicit venv/typeshed.",
+      "uncompressed_bytes": 401,
+      "uncompressed_sha256": "19188bfd07550bba1d3d5d001b96d50a0c8248e2f92e8e2606344f0e3e635d51"
+    },
+    "recovered_wheel_build.log.gz": {
+      "bytes": 130,
+      "sha256": "04e948bbebcf4b808593750f9b0212ad1dcab54f11e7df0adce144f14316dd72",
+      "scope": "Rebuild from unchanged source after /tmp loss; recovered wheel whole SHA256 matches original final wheel.",
+      "uncompressed_bytes": 132,
+      "uncompressed_sha256": "1ad9ca15a9d74466ba1d7dd418efc268182eeb2fcfbedae8f7298de76473a716"
+    },
+    "recovery_environment_receipt.json.gz": {
+      "bytes": 3652,
+      "sha256": "7509a56f3cf5bd473594ac2a65ddbf8e0cc704c287550474f636ad0b89f9fec7",
+      "scope": "Bounded environment-recovery attempt after original /tmp disappearance; wheel matches, installer/browser downloads incomplete, browser tests NOT RUN.",
+      "uncompressed_bytes": 11019,
+      "uncompressed_sha256": "ab0cfef54a84933d5225a485af5ec36672431be542c167462edfe05398144181"
+    },
+    "release_launcher.json.gz": {
+      "bytes": 317,
+      "sha256": "0a4f1e90895113531bbd174be9cf4fa022acdc8399815752988749b196a5cd49",
+      "scope": "Final release launcher exit status and elapsed time.",
+      "uncompressed_bytes": 511,
+      "uncompressed_sha256": "deca9882bfb4f183f6be2aa66800911612d2ac03cccc7f4bc4b79fd232018517"
+    },
+    "release_launcher.log.gz": {
+      "bytes": 75,
+      "sha256": "46c6742920c90d9bd697d40be2a717419c05ad80e00c81102ab1262ef4cf7965",
+      "scope": "Final release launcher output.",
+      "uncompressed_bytes": 66,
+      "uncompressed_sha256": "2f5bf04c9fdbbb22685c422001cea0ab236d6762eab97a5299687fce0dd48086"
+    },
+    "release_profile.tar.gz": {
+      "bytes": 173990,
+      "sha256": "cd5e540b51657f4547d929fcbafba6fa67cac33b81a5a13361fba80a6a4328e8",
+      "scope": "Complete final local release profile: full regression and explicit SQLite/MySQL stages, raw report/logs and scoped database evidence.",
+      "members": {
+        "fast.log": {
+          "bytes": 8233,
+          "sha256": "384b10043c3f06b0b4cb4c2512a38a09f4c8a3f848f9f9503ac09d3f5175e5c1"
+        },
+        "mysql_reads.json.gz": {
+          "bytes": 18398,
+          "sha256": "ae027681af12112263db61301c978c7b6894e7e6304594547f29d995d1f530fa"
+        },
+        "mysql_reads.log": {
+          "bytes": 79310,
+          "sha256": "c007c2b0a8c78ff1b5c4d9a75ca733fb136689f49889224d4722ed68014f0a25"
+        },
+        "mysql_unknown.json.gz": {
+          "bytes": 6141,
+          "sha256": "ee9e852564c762bca595aa50ebc24af01b15e6caf6a4cf7ed47be9bc82f6d3d8"
+        },
+        "mysql_unknown.log": {
+          "bytes": 4083,
+          "sha256": "51e1bc35ed5ab1abcaaa7b167631c1aa86468119a8b6a7ac45c3c353c4bf0654"
+        },
+        "mysql_writes.json.gz": {
+          "bytes": 9166,
+          "sha256": "a5482bd65a222969a6d8a50d34f90a603844d350ff265fde37b752a021141a12"
+        },
+        "mysql_writes.log": {
+          "bytes": 15680,
+          "sha256": "a28ac476fd9a6d14f7c3f9874e74983556bf6cca91a5b1ec64a14c658cbef9e7"
+        },
+        "pytest.xml": {
+          "bytes": 742710,
+          "sha256": "536ce0e09a392ca9b569a4b0a8d0d7a0d82c938813198eb5f7b9a1d31d5d58c8"
+        },
+        "report.json": {
+          "bytes": 36006,
+          "sha256": "39a68407a192183179521f101ffac17a1ee43616f18f361122a9fd231e325582"
+        },
+        "sqlite_reads.json.gz": {
+          "bytes": 14622,
+          "sha256": "f5f3394cbaf3ccc6fff60cf3c0154b99b64e0691715ad382e02a1d9caf0ebc83"
+        },
+        "sqlite_reads.log": {
+          "bytes": 41545,
+          "sha256": "738b56224c1e5fb32e80ea638dce01e5c8a004e31867c8e5e4f0fc8c1f77705f"
+        },
+        "sqlite_semantics.json.gz": {
+          "bytes": 14137,
+          "sha256": "259688ebadb1af5dc9581b4105c677e8ef079558d4c281bcacc19f907060322a"
+        },
+        "sqlite_semantics.log": {
+          "bytes": 63626,
+          "sha256": "b50c9232afdf0c3dd914576f452bd92787ecb7a473e6873a9e6f716c64ab596d"
+        },
+        "sqlite_writes.json.gz": {
+          "bytes": 15713,
+          "sha256": "3b5434082b249e0b03ca6fca9f51971477d5dd4736b597ffd04bd9a2f389b0bd"
+        },
+        "sqlite_writes.log": {
+          "bytes": 99803,
+          "sha256": "d654148e7b12b765308abe8c24fd8f8d6f6f348e826dcf06c7b69a47f21ceef3"
+        },
+        "summary.md": {
+          "bytes": 459,
+          "sha256": "6ca3b531cfbf3056bbcab5c1d04372ade09dfb61ef07d0d1298d26330d5dbd1a"
+        }
+      }
+    },
+    "release_summary.json.gz": {
+      "bytes": 4395,
+      "sha256": "ce979033e9e1ecfe54766029c6f1e503e1cd0d0d4aa029148b2d397fda7cb3ba",
+      "scope": "Original release summary; its preserved /tmp paths describe the historical run and are no longer available.",
+      "uncompressed_bytes": 12721,
+      "uncompressed_sha256": "cd803f3ea465fbcd4e9cd1506ae22ca45c216dac7008d97e2af28301b385648d"
+    },
+    "sdist_members_check.json.gz": {
+      "bytes": 292,
+      "sha256": "a9757f5a968634724239bce9a1ef92067969dfb6e835f1baaa58658a9d21aca2",
+      "scope": "Final sdist member and private/generated-directory exclusion checks.",
+      "uncompressed_bytes": 466,
+      "uncompressed_sha256": "fbf7d817e67f1e7b3a5c1008bea17833e8c652377a3b24dee1c346cf7fe897fd"
+    },
+    "sdist_rebuild.json.gz": {
+      "bytes": 391,
+      "sha256": "26bcf0ba7a5aba94fa56e9f41c34387e5301b4fd2e963cdeceda56e94c4ca560",
+      "scope": "Original sdist-to-wheel rebuild without Node/npm on PATH; whole-wheel bytes match.",
+      "uncompressed_bytes": 622,
+      "uncompressed_sha256": "f7dd7f15f60e72d18b86540a83323d49230105462a14fd870215d419df9ad3b4"
+    },
+    "source_partial_pytest.log.gz": {
+      "bytes": 917,
+      "sha256": "1f5ac161b22d0493eb58d776d18aad0e45cddaeb85814f72067b19896404059a",
+      "scope": "Interrupted source regression: 2059 passed at interruption; NOT a complete passing regression.",
+      "uncompressed_bytes": 4371,
+      "uncompressed_sha256": "9045e88892be11af55ff046db79c0096c413e230066853795e789e82c72b1e05"
+    },
+    "source_partial_pytest.xml.gz": {
+      "bytes": 31086,
+      "sha256": "f4fd0c7bdcdce9a07bcf0c91ca6aaa1ab558f89d6972ac87dc7b8cdc48beb322",
+      "scope": "JUnit from the same interrupted source regression; NOT full-suite success.",
+      "uncompressed_bytes": 339225,
+      "uncompressed_sha256": "23c30f51b0d75eb840ae22cbd29db9ac916f021f908c385e0c098b9155995fda"
+    }
+  }
+}

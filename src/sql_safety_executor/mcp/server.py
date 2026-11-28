@@ -29,6 +29,7 @@ from sql_safety_executor.database.diagnostics import ConnectionReport
 from sql_safety_executor.prompts import render
 from sql_safety_executor.skills import tools as skill_tools
 from sql_safety_executor.skills.reload import reload_skills
+from .apps import register_apps, result_metadata, tool_app
 
 
 class _CatalogSnapshotMiddleware(Middleware):
@@ -46,7 +47,8 @@ def _handler(function, runtime):
             kwargs["ctx"] = ToolContext(kwargs["ctx"])
             result = await function(runtime, **kwargs)
             return ToolResult(
-                structured_content=result.structured_content, meta=result.meta
+                structured_content=result.structured_content,
+                meta=result_metadata(result, runtime.config.server.apps.enabled),
             )
         except OperationError as exc:
             raise ToolError(str(exc)) from None
@@ -143,7 +145,10 @@ def create_server(config: AppConfig) -> FastMCP:
                 annotations=annotations,
                 output_schema=output_schema,
                 timeout=runtime.tool_timeout,
+                app=tool_app(function.__name__, config.server.apps.enabled),
             )
+        if config.server.apps.enabled:
+            register_apps(server)
         if config.skills.mutation.mrtr.enabled:
             from .mrtr import register_mrtr
 

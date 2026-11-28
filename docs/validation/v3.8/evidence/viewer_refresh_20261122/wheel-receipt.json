@@ -1,0 +1,25 @@
+{
+  "wheel_name": "llm_sql_safety_executor_mcp-3.8.3-py3-none-any.whl",
+  "wheel_bytes": 390129,
+  "wheel_sha256": "fc21e82b6656bb7c09f10b4d5a232630a7eddf79a422fa90e1e88ce52d5189f7",
+  "package_files_compared": 86,
+  "wheel_install": "pip install --isolated --no-index --no-deps into newly created venv, using existing test dependencies",
+  "package_matches_worktree": true,
+  "installed_assets": {
+    "schema_version": 1,
+    "resource": "result_viewer.html",
+    "sha256": "b0cf0bd26282b14fc41b2f634922ebb93412f1deaf933a225482279c20557e66",
+    "bytes": 451713,
+    "dependencies": {
+      "@modelcontextprotocol/ext-apps": "2.0.4",
+      "chart.js": "4.6.1"
+    },
+    "build_dependencies": {
+      "@playwright/test": "1.65.0",
+      "@types/node": "24.10.1",
+      "typescript": "7.0.2",
+      "vite": "8.3.6",
+      "vite-plugin-singlefile": "2.3.4"
+    }
+  }
+}

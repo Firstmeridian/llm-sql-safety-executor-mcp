@@ -30,10 +30,30 @@ class NullContext:
         pass
 
 
+@dataclass(frozen=True)
+class QueryExecutionContext:
+    """Pure data describing the definition and values used by one Query Skill.
+
+    This is an application result, not protocol metadata or a logging payload.
+    In particular, it never contains the SQL template or the Skill's internal
+    analysis cache. The caller supplies independent copies of the dictionaries.
+    """
+
+    skill_name: str
+    skill_version: str
+    definition_signature: str
+    parameter_schema: dict[str, dict]
+    parameters: dict[str, Any]
+    ui: dict[str, Any] | None
+    connection_id: str
+    db_type: str
+
+
 @dataclass
 class OperationResult:
     structured_content: dict[str, Any]
     meta: dict[str, Any] = field(default_factory=dict)
+    query_context: QueryExecutionContext | None = None
 
     def __post_init__(self):
         # Keep serialization failures inside the execution-outcome boundary.

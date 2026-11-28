@@ -186,6 +186,7 @@ class GatewayRuntime:
 
     def start(self) -> None:
         self.diagnostics.start()
+        self.registry.start()
 
     def close(self) -> None:
         try:

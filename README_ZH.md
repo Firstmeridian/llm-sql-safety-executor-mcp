@@ -1,6 +1,6 @@
 # 面向 AI Agent 的数据库安全访问入口 - MCP 服务
 
-![Version](https://img.shields.io/badge/version-3.8.2-blue)
+![Version](https://img.shields.io/badge/version-3.8.3-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Python](https://img.shields.io/badge/python-3.12+-blue?logo=python)
 ![MCP](https://img.shields.io/badge/MCP-Protocol-orange)
@@ -19,6 +19,10 @@
 > [项目路线图](#项目路线图) · **v3.8 更新：** FastMCP 4、TOML 配置与可选 MRTR 审批  
 
 > **v3.8 部署更新**：采用 FastMCP 4、显式三文件 TOML、可安装包与实例级状态；新增默认关闭的托管 MRTR 审批。原 `.env` 和根目录启动脚本不再作为运行入口。详见 [配置迁移](docs/guides/CONFIGURATION_ZH.md)、[实施决策](docs/architecture/V3_8_IMPLEMENTATION_ZH.md) 和 [验收范围](docs/validation/v3.8/V3_8_VALIDATION_ZH.md)。
+
+> **v3.8.3 MCP Apps** 提供可选数据库结果表格，支持 Host 主题、精确数值展示、列设置与图表。筛选、排序和导出准备在本地完成。Query Skill 重查经 Host 调用现有 `execute_query_skill` 并刷新当前卡片。设置 `[apps] enabled=true` 开启。公共读取用类型标签表示超出 JavaScript 安全范围的整数。SQLite 月报卡片和卡片内重查已在 VS Code 1.147.0 与 Copilot Chat 0.75.0 验证。 [Apps 指南](docs/guides/MCP_APPS_ZH.md) · [宿主验收](docs/validation/v3.8/V3_8_3_MCP_APPS_2026_11_07_ZH.md#host-acceptance-20261123)
+
+MySQL 别名另支持独立、默认关闭的空闲连接池回收，超时默认 20 分钟且可配置，对 GUI 与文本客户端同样适用。详见[配置说明](docs/guides/CONFIGURATION_ZH.md#mysql-idle-reclaim)。
 
 ## 介绍
 
@@ -114,6 +118,16 @@ SQL 方言的全面语义分析。
 - 渐进式发现：Agent 可先用 `list_skills()` 搜索轻量目录；仅在已知 Skill 但
   参数仍未知时调用 `get_skill_detail(detail_level="execution")`；参数已知（包括
   `list_skills(..., detail_level="full")` 已返回）时直接执行。
+- 开启可选 MCP Apps 后，排序、筛选、选列和导出准备使用已返回的数据，MCP 工具调用次数为 0。提交参数重查会经 Host 发起 `execute_query_skill` 的 `tools/call` 并刷新原卡片。服务端执行参数校验、连接与表权限、SQL 只读策略、超时、结果限额及可选审计。 [Viewer 界面示例](docs/guides/MCP_APPS_ZH.md#共享界面与定制)
+
+  <details>
+  <summary>查看 MCP Apps 结果表格与折线图示例</summary>
+
+  示例使用 `analytics_rich_sqlite` 的 2025 年 12 月数据。
+
+  ![Query Skill 月报表格](readme_pic/sample-monthly-sales-report-sqlite-2.png)
+  ![预设销售额折线图](readme_pic/sample-monthly-sales-report-sqlite-3.png)
+  </details>
 
 **5. 典型工作流**：
 ```
@@ -487,7 +501,7 @@ Agent **既是决策者又是执行者**，安全保障依赖于：
 
 ### 使用 VS Code 快速调用 MCP 服务
 
-在 VS Code 通过配置 `mcp.json` 实现快速集成，可以直接在 GitHub Copilot Chat 中调用本项目的 SQL 工具。使 GitHub Copilot Chat 拥有面向数据库的能力。[当然，还可以在其它支持MCP的AI助手中使用。](#配置-mcp-客户端)
+VS Code 中的 GitHub Copilot Chat 可以调用本项目的 SQL 工具。首次配置 Copilot harness 时，使用下方图形向导并选择 Copilot 配置位置。手写 JSON 示例适用于编辑器管理的 Local 会话。交互 Viewer 的验证步骤见 [MCP Apps 真实宿主验收](docs/guides/MCP_APPS_HOST_ACCEPTANCE_ZH.md)。
 
 #### 1. 准备工作
 *   使用支持 MCP 的 VS Code，并安装 Python ≥3.12 和 uv。
@@ -495,7 +509,7 @@ Agent **既是决策者又是执行者**，安全保障依赖于：
 *   确保本项目已安装依赖 (在本项目路径下运行 `uv sync --frozen --group dev`)。
 *   先运行 `uv run sql-safety-executor config check --config config/examples/sqlite/server.toml` 验证 SQLite 示例；实际数据库按下方[配置](#配置)创建三份 TOML。
 
-#### 2. 创建配置文件
+#### 2. 编辑器管理的 Local 配置文件
 在项目根目录下新建文件夹 `.vscode`（可能已存在，不存在则新建），并在其中新建文件 `mcp.json`。
 
 #### 3. 填写配置 (关键步骤)
@@ -521,7 +535,7 @@ Agent **既是决策者又是执行者**，安全保障依赖于：
 *   `command`：指向已安装本项目的虚拟环境中的 `sql-safety-executor`，使用绝对路径。
 *   `args`：`serve --config` 后跟主 TOML 的绝对路径。示例使用仓库提供的 SQLite 配置；实际部署改为自己的 `server.toml`。
 *   不再依靠 `cwd` 搜索 `.env`；TOML 内部路径相对于声明文件解析。
-*   VS Code `.vscode/mcp.json` 使用顶层 `servers`；其它客户端按其格式使用 `mcpServers` 等容器，不能混用。参见 [VS Code 官方配置说明](https://code.visualstudio.com/docs/agent-customization/mcp-servers)。
+*   VS Code `.vscode/mcp.json` 使用顶层 `servers`。Copilot 原生配置使用顶层 `mcpServers`。见 [VS Code MCP 配置参考](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)。
 
 **也可以用以下方式在 VS Code 的图形界面中配置：（推荐）**
 
@@ -532,7 +546,7 @@ Agent **既是决策者又是执行者**，安全保障依赖于：
     ![MCP: Add Server](readme_pic/MCP:AddServer.png)
 4. 根据引导一步一步添加上面的内容（请根据实际路径修改）。
 
-图形向导会让您选择工作区或用户范围；请核对实际保存位置和 command/args。下方截图保留原使用过程，界面位置可能随客户端版本变化。
+按当前会话选择配置位置。新建个人 Copilot 配置时，可在向导提供的选项中选择 **Global → Copilot Global**。请核对实际保存位置和 command/args。原截图展示编辑器管理的配置流程。[VS Code 图形向导](https://code.visualstudio.com/docs/agent-customization/mcp-servers)
 
 #### 4. 验证与使用
 1.  重启 VS Code，或使用 VS Code 命令面板重新加载窗口。
@@ -621,9 +635,17 @@ v3.8 将原 `.env` 配置拆为三份 TOML。旧文件保留作迁移参考，�
 
 | 文件 | 配置内容 |
 |---|---|
-| `server.toml` | 子文件引用、默认连接、工具、输出限额、公共超时、日志与遥测 |
-| `connections.toml` | 每个连接的类型、目标、密钥、读取策略与连接级写入授权 |
+| `server.toml` | 子文件引用、默认连接、Apps、工具、输出限额、公共超时、日志与遥测 |
+| `connections.toml` | 每个连接的类型、目标、密钥、读取策略、连接级写入授权与 MySQL 空闲回收 |
 | `skills.toml` | Skills 目录、发现/就绪、全局写入准入、预览令牌、MRTR 与审计 |
+
+仓库提供可整组复制的配置模板。生效项可运行内置的只读 SQLite demo，注释覆盖可选字段、默认值和填写规则。参见[复制与路径说明](config/examples/README_ZH.md#查阅和复制完整参考模板)，取用 [server 模板](config/examples/reference/server.toml)、[connections 模板](config/examples/reference/connections.toml)和 [Skills 模板](config/examples/reference/skills.toml)。
+
+在仓库根目录可用以下命令校验示例。复制后改传新位置的 `server.toml`。
+
+```bash
+uv run sql-safety-executor config check --config config/examples/reference/server.toml
+```
 
 以下配置片段假设三份文件放在仓库 `config/` 下。同一文件的片段应合并，每个表头只定义一次。复制其它目录中的模板时，务必同步调整相对路径。
 
@@ -749,9 +771,11 @@ level = "INFO"
 enabled = false
 path = "../logs/tool_calls.jsonl"
 sample_rate = 1.0
+[apps]
+enabled = false
 ```
 
-`tools.schema` 保留历史语义，只控制 `sample`；基础 metadata 工具仍注册。`table_summary` 控制可选计数工具，精确 COUNT(*) 可能扫描大表。限额中 0 表示不限额；工具超时中 0 表示禁用；数据库 query/connect 超时必须为正整数。结果截断不限制数据库扫描量或所有瞬时内存。MySQL Mutation 的 query timeout 限制行锁等待，不保证覆盖全部 DML CPU/IO 工作。
+`apps.enabled` 控制可选 MCP Apps 结果视图（默认关闭），详见 [MCP Apps 指南](docs/guides/MCP_APPS_ZH.md)。`tools.schema` 保留历史语义，只控制 `sample`；基础 metadata 工具仍注册。`table_summary` 控制可选计数工具，精确 COUNT(*) 可能扫描大表。限额中 0 表示不限额；工具超时中 0 表示禁用；数据库 query/connect 超时必须为正整数。结果截断不限制数据库扫描量或所有瞬时内存。MySQL Mutation 的 query timeout 限制行锁等待，不保证覆盖全部 DML CPU/IO 工作。
 
 服务日志始终到 stderr，设置 `logging.path` 后同时写文件；stdout 专用于 MCP。遥测只记录脱敏调用元数据，`sample_rate` 范围为 0～1。每次调用只抽样一次，记录 `tool_call_started`／`tool_call_finished`，结果统计仅筛选结束事件。按 `(server_instance_id, call_id)` 配对；请求／会话 ID 仅保存可缺失的摘要，缺记录不证明未到达。详见[计时与关联契约](docs/validation/v3.8/V3_8_2_HOST_REQUEST_CORRELATION_2026_10_28_ZH.md)。配置、已解析密钥和共享依赖仍是快照，修改后需重启；`reload_skills()` 默认只发布 Query，显式 `skill_type="mutation"` 发布可信入口并使受影响的待确认预览失效。各实例分别发布，普通调用继续使用已加载快照。
 
@@ -2332,7 +2356,8 @@ uv run python scripts/inspect_mcp.py --config config/examples/sqlite/server.toml
 
 ## 本项目的其它文档
 
-- [配置示例说明](config/examples/README_ZH.md)：SQLite、MySQL、多连接与受控写入
+- [配置示例说明](config/examples/README_ZH.md)包含三文件参考模板与 SQLite、MySQL、多连接和受控写入示例。
+- [MCP Apps 只读分析界面](docs/guides/MCP_APPS_ZH.md)：可选表格／图表／表单、开关边界、生命周期及 [真实宿主验收](docs/guides/MCP_APPS_HOST_ACCEPTANCE_ZH.md)
 - [v3.8 配置与迁移](docs/guides/CONFIGURATION_ZH.md)：三文件 TOML、权限变化、SDK 导入与部署切换
 - [v3.8 实施决策](docs/architecture/V3_8_IMPLEMENTATION_ZH.md)：包结构、状态归属及参考稿评审
 - [v3.8 安全边界](docs/security/V3_8_SECURITY.md)：可信 Python/Host、MRTR、审计与未知结果

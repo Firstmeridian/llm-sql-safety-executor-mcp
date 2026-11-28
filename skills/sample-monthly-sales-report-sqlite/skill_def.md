@@ -53,6 +53,17 @@ params:
     description: "Month (1-12)"
 # Catalog grouping only; it is not an authorization boundary.
 category: reporting
+ui:
+  title: Daily sales summary
+  columns:
+    date: {label: Date, format: date}
+    order_count: {label: Orders, format: integer}
+    revenue: {label: Sales, format: decimal}
+    avg_order_value: {label: Average order value, format: decimal}
+  table:
+    priority_columns: [date, revenue, order_count]
+  chart: {type: line, x: date, y: revenue, initially_open: true}
+  form: {order: [year, month]}
 # Related catalog entries for navigation; this does not invoke them.
 related_skills:
   - sample-monthly-sales-report

@@ -6,7 +6,8 @@ Start with the project [README](../README.md) for the motivation, design, quick 
 
 ## Usage entry points
 
-- [Configuration examples](../config/examples/README.md): SQLite, MySQL, multiple connections and controlled mutations.
+- [MCP Apps read-only analysis](guides/MCP_APPS.md): optional tables/charts/forms, bounded local interactions, exact integer migration and host acceptance boundaries.
+- [Configuration examples](../config/examples/README.md) include a copyable three-file reference with annotated optional fields, plus scenarios for SQLite, MySQL, multiple connections, and controlled mutations.
 - [TOML configuration and migration (Chinese)](guides/CONFIGURATION_ZH.md): fields, defaults, secret sources, permissions, extension imports and cutover/rollback.
 - [MCP client guide](guides/TEST_MCP_CLIENT_GUIDE.md): offline checks, protocol inspection and preview/MRTR approval examples.
 - [Controlled Query Skill reload](guides/QUERY_SKILL_RELOAD.md): explicitly publish validated per-instance Query snapshots; preserve Mutation plans/tokens and distinguish this from a Host restart.
@@ -21,6 +22,7 @@ Start with the project [README](../README.md) for the motivation, design, quick 
 - [Skills security policy](security/SAFETY.md): original extension governance, with its version notice and current-contract links.
 - [Dialect/session semantics, SQLGlot and SQLite authorizer](architecture/V3_8_2_SQL_SEMANTICS_ZH.md).
 - [v3.8 implementation decisions (Chinese)](architecture/V3_8_IMPLEMENTATION_ZH.md): package structure, instance state and reference-plan review.
+- [v3.8.3 MCP Apps review and implementation plan (Chinese)](architecture/V3_8_3_MCP_APPS_PLAN_ZH.md): interactive read-only workflow, exact large-integer encoding, protocol and release gates; GUI acceptance remains separate.
 - Architecture background: [Skills](architecture/MCP_AGENTS_SKILLS_DESIGN.md), [SQLite adapter](architecture/SQLITE_ADAPTER_DESIGN.md), [LLM-to-MCP feasibility](architecture/LLM_TO_MCP_FEASIBILITY_ANALYSIS.md).
 - [Tool contracts and evaluation](guides/PROMPT_ENGINEERING_BEST_PRACTICES.md): schemas, descriptions, prompts and behavior checks.
 - [Agent behavior validation (Chinese)](guides/MCP_AGENT_BEHAVIOR_VALIDATION_ZH.md): reusable routing, disclosure and cost evaluation methods.
@@ -37,6 +39,8 @@ Dated records retain their original acceptance scope, failures and then-pending 
 
 ### Skill publication and full workflows
 
+- [v3.8.3 MCP Apps implementation and layered verification (Chinese)](validation/v3.8/V3_8_3_MCP_APPS_2026_11_07_ZH.md) covers installed browser, stdio and exact reads, plus the [Copilot Query Skill acceptance](validation/v3.8/V3_8_3_MCP_APPS_2026_11_07_ZH.md#host-acceptance-20261123).
+- [v3.8.3 MySQL idle reclamation and view lifecycle (Chinese)](validation/v3.8/V3_8_3_IDLE_RECLAMATION_2026_11_16_ZH.md): independent pool settings, teardown, live reclamation checks and the subsequent Engine initialization regression.
 - Query Skill: [Engineering acceptance](validation/v3.8/V3_8_2_QUERY_RELOAD_2026_10_28_ZH.md), [native14/14 and partial Luna tasks](validation/v3.8/V3_8_2_QUERY_RELOAD_RESTART_2026_10_28_ZH.md).
 - [Native Mutation workflows](validation/v3.8/V3_8_2_MUTATION_RELOAD_NATIVE_2026_10_29_ZH.md): three two-round tasks3/3, independent rows/triggers agree; exact configs restored, both original consumers/caller confirm unload, owned DB removed; snapshot/audit retained.
 - [New-turn full Agent acceptance](validation/v3.8/V3_8_2_NEW_TURN_BUSINESS_ACCEPTANCE_2026_10_29_REVISED_ZH.md):3/3 two-round workflows and all core query results complete; strict whole-task 2/3 retains one percentage-rounding error.13 business calls/693,155 tokens; no A/B or universal Host claim. [Separate single-child probe](validation/v3.8/V3_8_2_NEW_TURN_CHILD_PROBE_2026_10_29_ZH.md); earlier failures remain historical.

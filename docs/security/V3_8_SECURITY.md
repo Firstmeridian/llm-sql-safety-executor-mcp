@@ -1,5 +1,31 @@
 # v3.8 security boundary / 安全边界
 
+## Optional MCP Apps (v3.8.3)
+
+`apps.enabled` defaults to false. The fixed packaged View receives only returned
+read data and a narrowly projected Query Skill execution context. Only
+`execute_query_skill` is declared App-callable; every other registered tool,
+including independently registered MRTR approval, is explicitly model-only.
+Compliant hosts enforce this routing declaration. It does not authenticate
+caller origin, narrow the existing server permission scope to one opened Skill,
+or replace server-side connection/Skill/SQL policy checks. The View never calls
+an Adapter, builds SQL, reloads definitions or approves mutations.
+
+UI metadata is pure Query Skill data, never executable markup, callbacks or
+template URLs. SQL, metadata and normalized parameters use the same Catalog
+snapshot. A later rerun uses the currently published definition and can fail
+validation; it does not automatically retry old SQL. The result presentation
+namespace contains form parameters and is not a confidential channel. The
+telemetry field allowlist remains diagnostic-only.
+
+Public read cells outside JavaScript's exact integer range use an explicit
+`integer` tag, including when Apps is disabled; small integers and booleans are
+unchanged. Internal metadata counts retain their numeric computation contract.
+The fixed HTML uses no CDN or external network origins. Browser work and export
+are bounded; local filters cannot fetch unseen rows. CSV text-formula mitigation
+can alter text and is not a universal spreadsheet guarantee. See the
+[Apps guide](../guides/MCP_APPS.md) for migration, build and GUI acceptance limits.
+
 ## Current parser contract (v3.8.2)
 
 Reads and managed write plans use the existing SQLGlot implementation only. The `skills.mutation.managed_plan_parser` field, Python parser-selection arguments and sqlparse dependency have been removed, with no automatic fallback. Delete any explicit old field regardless of value; strict configuration rejects it rather than silently ignoring it. SQLGlot's version and existing private adaptations remain unchanged; no performance or token savings are claimed.

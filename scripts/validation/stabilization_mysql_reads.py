@@ -8,12 +8,16 @@ import argparse
 import asyncio
 import base64
 import gzip
-import hashlib
 import json
 import os
 from pathlib import Path
 import sys
 import tempfile
+
+if __package__:
+    from .input_identity import runtime_identity
+else:
+    from input_identity import runtime_identity
 
 from mysql_writes import Fixture
 
@@ -165,7 +169,7 @@ def run(args):
         output['failure_class'] = type(error).__name__
         raise
     finally:
-        output['resources'] = {str(p.relative_to(package)):hashlib.sha256(p.read_bytes()).hexdigest() for p in package.rglob('*') if p.is_file() and p.suffix in {'.py','.md'}}
+        output['resources'] = runtime_identity(package)
         args.output.write_bytes(gzip.compress(json.dumps(output, ensure_ascii=False, indent=2).encode(), mtime=0))
     print(json.dumps({'passed':True,'calls':len(output['calls']),'schema_removed':True}))
 

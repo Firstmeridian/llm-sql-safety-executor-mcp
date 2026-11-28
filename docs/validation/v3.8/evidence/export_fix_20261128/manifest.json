@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-28",
+  "candidate_version": "3.8.3",
+  "baseline_commit": "d26c43914487a2edff87f4271c84ac5e3329a531",
+  "scope": "Export follow-up validated with disposable SQLite and synthetic result data. Native VS Code Copilot acceptance remains scoped to the November 23 artifact.",
+  "verified": {
+    "frontend_tests": 20,
+    "typescript_and_bundle_build": true,
+    "installed_browser": {
+      "startTime": "2026-11-28T13:15:15.537Z",
+      "duration": 60131.499,
+      "expected": 23,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "installed_protocol": {
+      "wheel": "3.8.3",
+      "outside_repository": true,
+      "protocols": [
+        "2026-07-28",
+        "2025-11-25"
+      ],
+      "packaged_prompts": true,
+      "independent_mutation_descriptions": true,
+      "expiry_output_field_guidance": true,
+      "apps_on_and_off": true,
+      "packaged_ui_sha256": "13128c2af3bf090b8091c90c1dfd002cfa228e4a38a784b58ceddac526be53ef",
+      "packaged_ui_bytes": 452504,
+      "resource_mime_and_csp": true,
+      "safe_integer_contract": true,
+      "node_available_at_runtime": false,
+      "gui_host_compatibility": "unverified"
+    },
+    "wheel_sha256": "1b8fda6d74fff538ff0e75ed8405311ecce960f74bca613d7822af782e50bc90",
+    "wheel_bytes": 390964,
+    "package_files_compared": 86
+  }
+}

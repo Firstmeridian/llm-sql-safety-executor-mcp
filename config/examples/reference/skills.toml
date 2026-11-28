@@ -1,0 +1,36 @@
+# Skills are disabled by default. Paths resolve relative to this file.
+schema_version = 1
+
+# [skills]
+# enabled = false
+# directory = "../skills"
+# When enabling Skills from config/examples/reference/, explicitly set
+# the directory to "../../../skills" to use the repository's bundled Skills.
+# Use a trusted directory that exists when Skills are enabled.
+
+# [skills.discovery]
+# default_detail = "summary"  # compact, summary, or full.
+# available_only = true
+
+# [skills.readiness]
+# check_schema = true
+
+# [skills.policy]
+# exclude_profiles = []  # Nonempty strings after trimming, normalized to lowercase.
+
+# [skills.mutation]
+# enabled = false
+# allowed_connections = []  # Use configured aliases. Each target needs its own grant.
+
+# [skills.mutation.preview]
+# ttl_seconds = 300  # 1 to 86400 seconds.
+# max_entries = 10000  # 1 to 100000 pending previews.
+
+# [skills.mutation.mrtr]
+# enabled = false  # Requires Skills and global mutations to be enabled.
+
+# [skills.audit]
+# queries = false
+# path = "../logs/skill_audit.jsonl"
+# From config/examples/reference/, use ../../../logs/skill_audit.jsonl to log at the repository root.
+# agent_id = "unknown"

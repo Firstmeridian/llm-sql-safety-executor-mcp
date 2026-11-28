@@ -1,0 +1,75 @@
+# Each alias uses lowercase letters, digits and underscores. It starts with a
+# letter and has at most 64 characters. Paths resolve relative to this file.
+schema_version = 1
+
+[connections.demo]
+type = "sqlite"
+
+[connections.demo.sqlite]
+path = "../../../sample_data/demo.db"
+# If copied to the repository's config/ directory, use ../sample_data/demo.db.
+# progress_handler_interval = 100  # Positive integer.
+
+[connections.demo.read]
+# Built-in mode is deny. This demo explicitly permits the tables below.
+# all permits reads in the default schema. Nonempty tables and relations lists
+# require allowlist.
+mode = "allowlist"
+tables = ["orders", "users", "products"]  # Built-in default is [].
+# relations = []
+# For structured grants, use this assignment in place of the empty list above.
+# relations = [{ name = "orders", schema = "main" }, { name = "users" }]
+# Omitting schema binds that relation to the connection's default schema.
+# tables and relations are combined. Edit tables too if you intend to replace its grants.
+# allow_union = false  # Requires an effective read scope when enabled.
+
+# [connections.demo.mutation]
+# enabled = false
+# skills = []  # List Skill slugs or use "*". Global mutation gates still apply.
+
+# [connections.demo.timeouts]
+# Omit each timeout to inherit server.toml defaults.timeouts. The numbers below
+# are the built-in global defaults. Overrides must be positive integer seconds.
+# query_seconds = 30
+# connect_seconds = 10
+
+# [connections.demo.lifecycle]
+# idle_reclaim_enabled = false  # Enabling idle reclamation requires MySQL.
+# idle_timeout_seconds = 1200  # Positive integer seconds, independent of Apps.
+
+# MySQL example. Remove the first "# " from each line of the block below that
+# starts with it. Lines marked "# #" stay commented after that step. Set host,
+# user, database and the credential for your deployment before starting MCP.
+# [connections.reporting]
+# type = "mysql"
+#
+# [connections.reporting.mysql]
+# host = "127.0.0.1"
+# user = "readonly_user"
+# database = "reporting"
+# password = { env = "REPORTING_DB_PASSWORD" }
+# # Supply a nonempty password. Configure exactly one of env, file or value.
+# # To switch sources, replace the active password assignment with one of these.
+# # password = { file = "secrets/reporting.password" }
+# # password = { value = "replace-in-private-config" }
+# # Omit sql_mode to adopt the first session's modes. An explicit array sets the
+# # complete set of individual modes. [] requests an empty mode set.
+# # sql_mode = ["STRICT_TRANS_TABLES", "NO_ENGINE_SUBSTITUTION"]
+#
+# # [connections.reporting.read]
+# # mode = "deny"  # To enable read grants, set "allowlist" and list specific relations.
+# # tables = []
+# # relations = []  # Example: [{ name = "orders" }, { name = "sales", schema = "finance" }].
+# # allow_union = false
+#
+# # [connections.reporting.mutation]
+# # enabled = false
+# # skills = []
+#
+# # [connections.reporting.timeouts]
+# # query_seconds = 30  # Omit to inherit server defaults.
+# # connect_seconds = 10  # Omit to inherit server defaults.
+#
+# # [connections.reporting.lifecycle]
+# # idle_reclaim_enabled = false
+# # idle_timeout_seconds = 1200

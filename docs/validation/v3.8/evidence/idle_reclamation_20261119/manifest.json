@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-19",
+  "candidate_version": "3.8.3",
+  "frozen_runtime_identity": "docs/validation/v3.8/evidence/idle_reclamation_20261116/inputs.after-final.json.gz",
+  "scope": "Test-owned MySQL pools using constant and session metadata SELECT, with normal per-session adapter initialization. No business tables, DDL/DML, deployment changes or resident restart.",
+  "verified": [
+    "Control-clock threshold check at 1199 and 1200 seconds against live MySQL",
+    "Physical PyMySQL close, replacement pool, lazy reconnect, warm reuse and sql_mode parity",
+    "Real-clock background reclamation with a 2-second test-only timeout, reconnect and worker shutdown"
+  ],
+  "not_run": [
+    "Live write, concurrency and fault injection matrix",
+    "Resident MCP process and real GUI"
+  ],
+  "exit_code": 0,
+  "files": {
+    "receipt.json": {
+      "bytes": 1226,
+      "sha256": "93ed3707dff85b15ac5b2e7f0931de1384134f50faec3d5a564f34b1ab9ac5f7",
+      "sha256_uncompressed": "93ed3707dff85b15ac5b2e7f0931de1384134f50faec3d5a564f34b1ab9ac5f7"
+    },
+    "mysql_idle_probe.py.gz": {
+      "bytes": 2536,
+      "sha256": "a690afca1bab8fb11ebf2cd426eafe3d3050ab5bc65901fca56e59ca0832bb0e",
+      "sha256_uncompressed": "2b54e02ce069d30ba887e427a044172f25ae75dad4babc25523221483c1c6dd2"
+    }
+  }
+}

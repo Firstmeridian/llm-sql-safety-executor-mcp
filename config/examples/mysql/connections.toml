@@ -8,3 +8,8 @@ mysql.database = "reporting"
 mysql.password = { env = "REPORTING_DB_PASSWORD" }
 read.mode = "allowlist"
 read.tables = ["orders"]
+
+[connections.reporting.lifecycle]
+# Optional server-side pool reclamation, independent of MCP Apps.
+idle_reclaim_enabled = false
+idle_timeout_seconds = 1200

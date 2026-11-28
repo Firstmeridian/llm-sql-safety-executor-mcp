@@ -166,7 +166,9 @@ async def test_query_and_query_skill_preserve_resolved_target_without_io(request
     runtime = SimpleNamespace(
         registry=registry,
         config=SimpleNamespace(
-            server=SimpleNamespace(limits=SimpleNamespace(sql_chars=0)),
+            server=SimpleNamespace(
+                limits=SimpleNamespace(sql_chars=0), apps=SimpleNamespace(enabled=False),
+            ),
             skills=SimpleNamespace(policy=SimpleNamespace(exclude_profiles=()), audit=SimpleNamespace(queries=False)),
         ),
         catalog=SimpleNamespace(

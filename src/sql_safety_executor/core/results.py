@@ -19,6 +19,7 @@ from sql_safety_executor.database.models import DatabaseConfig
 from sql_safety_executor.skills.catalog import SkillMetadata
 
 logger = logging.getLogger(__name__)
+JS_MAX_SAFE_INTEGER = (1 << 53) - 1
 
 from sql_safety_executor.core.constants import _SCHEMA_DETAIL_LEVELS, SchemaDetailLevel
 
@@ -40,8 +41,12 @@ class ReadResultError(ValueError):
 
 def _serialize_result(data: Any) -> Any:
     """Normalize read values once, before JSON sizing and protocol serialization."""
-    if data is None or isinstance(data, (bool, int)):
+    if data is None or isinstance(data, bool):
         return data
+    if isinstance(data, int):
+        if -JS_MAX_SAFE_INTEGER <= data <= JS_MAX_SAFE_INTEGER:
+            return data
+        return {"$type": "integer", "value": str(data)}
     if isinstance(data, str):
         data.encode("utf-8")  # Reject invalid Unicode before protocol encoding.
         return data

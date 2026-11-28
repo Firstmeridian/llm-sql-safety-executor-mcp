@@ -9,13 +9,17 @@ from __future__ import annotations
 import argparse
 import asyncio
 import gzip
-import hashlib
 import json
 import os
 from pathlib import Path
 import sqlite3
 import sys
 import tempfile
+
+if __package__:
+    from .input_identity import runtime_identity
+else:
+    from input_identity import runtime_identity
 
 
 BEFORE = [(1, 7), (2, 8)]
@@ -177,8 +181,7 @@ async def run(args):
                     final_truth.append({**identity, "case": name, "independent_post_cleanup_rows": rows})
     result = {"scope": __doc__, "package": str(package), "records": records,
         "runs": runs, "flows": len(final_truth), "independent_truth": final_truth,
-        "resources": {str(p.relative_to(package)): hashlib.sha256(p.read_bytes()).hexdigest()
-                      for p in package.rglob("*") if p.is_file() and p.suffix in {".py", ".md"}},
+        "resources": runtime_identity(package),
         "passed": True}
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_bytes(gzip.compress(json.dumps(result, ensure_ascii=False, indent=2).encode(), mtime=0))

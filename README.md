@@ -1,6 +1,6 @@
 # LLM Database Safety Gateway - MCP Service
 
-![Version](https://img.shields.io/badge/version-3.8.2-blue)
+![Version](https://img.shields.io/badge/version-3.8.3-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Python](https://img.shields.io/badge/python-3.12+-blue?logo=python)
 ![MCP](https://img.shields.io/badge/MCP-Protocol-orange)
@@ -18,6 +18,10 @@ English | [中文](README_ZH.md)
 > [Roadmap](#roadmap) · **v3.8 Update:** FastMCP 4, TOML configuration and optional MRTR approval  
 
 > **v3.8 deployment update**: FastMCP 4, explicit three-file TOML, an installed package and instance-owned state; optional managed MRTR is disabled by default. Legacy `.env` configuration and root launch scripts are retired. See [migration](docs/guides/CONFIGURATION_ZH.md), [implementation decisions](docs/architecture/V3_8_IMPLEMENTATION_ZH.md) and [validation scope](docs/validation/v3.8/V3_8_VALIDATION_ZH.md).
+
+> **v3.8.3 MCP Apps** adds optional database result tables with Host themes, precise numeric display, configurable columns and charts. Filter, sort and prepare exports locally. Query Skill reruns use the existing `execute_query_skill` tool through the Host and refresh the current card. Enable `[apps] enabled=true`. Public read results tag integers beyond JavaScript's safe range. The SQLite report card and in-card reruns were verified on VS Code 1.147.0 with Copilot Chat 0.75.0. [Apps guide](docs/guides/MCP_APPS.md) · [Host acceptance](docs/validation/v3.8/V3_8_3_MCP_APPS_2026_11_07_ZH.md#host-acceptance-20261123)
+
+MySQL aliases also support independent, opt-in idle pool reclamation with a configurable 20-minute default. It applies to GUI and text clients alike. See the [configuration guide](docs/guides/CONFIGURATION_ZH.md#mysql-idle-reclaim).
 
 ## introduction
 
@@ -116,6 +120,16 @@ conservative gate, not comprehensive SQL semantic analysis for arbitrary dialect
   `list_skills()`, request `get_skill_detail(detail_level="execution")` only
   when a known Skill's params are still unknown, and execute directly when the
   params are already available (including from `list_skills(..., detail_level="full")`).
+- With optional MCP Apps enabled, sorting, filtering, column selection and export preparation use returned rows and make zero MCP tool calls. Submitting edited parameters sends `tools/call` for `execute_query_skill` through the Host and refreshes the card directly. The server applies parameter validation, connection and table permissions, SQL read policy, timeouts, output limits and optional audit. [Viewer examples](docs/guides/MCP_APPS.md#shared-layout-and-customization)
+
+  <details>
+  <summary>Preview MCP Apps result table and line chart</summary>
+
+  The example shows December 2025 data from `analytics_rich_sqlite`.
+
+  ![Query Skill monthly report table](readme_pic/sample-monthly-sales-report-sqlite-2.png)
+  ![Preset sales line chart](readme_pic/sample-monthly-sales-report-sqlite-3.png)
+  </details>
 
 **5. Typical Workflow**:
 ```
@@ -496,7 +510,7 @@ In recent updates, multiple efficiency optimizations have been carried out for t
 
 ### Quickly Call MCP Service using VS Code
 
-By configuring `mcp.json` in VS Code for quick integration, you can directly call the SQL tools of this project in GitHub Copilot Chat. This empowers GitHub Copilot Chat with database-oriented capabilities. [Of course, it can also be used in other MCP-supported AI assistants.](README.md#configuring-mcp-client)
+GitHub Copilot Chat in VS Code can call this project's SQL tools. For a new Copilot harness setup, use the guided flow below and select a Copilot configuration destination. The manual JSON example covers an editor-managed Local setup. For the interactive Viewer, see the [real-host walkthrough (Chinese)](docs/guides/MCP_APPS_HOST_ACCEPTANCE_ZH.md).
 
 #### 1. Preparation
 *   Use a VS Code version with MCP support, Python ≥3.12, and uv.
@@ -504,7 +518,7 @@ By configuring `mcp.json` in VS Code for quick integration, you can directly cal
 *   Ensure project dependencies are installed (run `uv sync --frozen --group dev` in the project path).
 *   Check the SQLite example with `uv run sql-safety-executor config check --config config/examples/sqlite/server.toml`; create your own TOMLs using [Configuration](#configuration) for real targets.
 
-#### 2. Create Configuration File
+#### 2. Editor-managed Local Configuration File
 Create a new folder `.vscode` in the project root directory (create if it doesn't exist), and create a file `mcp.json` inside it.
 
 #### 3. Fill in Configuration (Critical Step)
@@ -530,7 +544,7 @@ Copy the following content into `mcp.json` (if `mcp.json` already exists, append
 *   `command`: the absolute path of `sql-safety-executor` in the environment where this package is installed.
 *   `args`: `serve --config` followed by the absolute main TOML path. The example uses the bundled SQLite configuration; select your own `server.toml` for deployment.
 *   No `cwd` is needed to discover `.env`; paths inside TOML are resolved relative to their declaring file.
-*   VS Code `.vscode/mcp.json` uses top-level `servers`; other clients may use `mcpServers`. See the [official VS Code configuration guide](https://code.visualstudio.com/docs/agent-customization/mcp-servers).
+*   VS Code `.vscode/mcp.json` uses top-level `servers`. Native Copilot configuration uses top-level `mcpServers`. See the [VS Code MCP configuration reference](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
 
 **You can also configure via VS Code GUI: (Recommended)**
 
@@ -541,7 +555,7 @@ Copy the following content into `mcp.json` (if `mcp.json` already exists, append
     ![MCP: Add Server](readme_pic/MCP:AddServer_en.png)
 4. Add the above content step by step following the guide (please modify according to actual path).
 
-The guided flow lets you choose workspace or user scope; verify the saved location and command/args. The original screenshots below illustrate the workflow; UI positions may vary by client version.
+Choose a destination for the active session. For a new personal Copilot setup, select **Global → Copilot Global** when offered. Verify the saved location and command/args. The original screenshots show the editor-managed workflow. [VS Code guided setup](https://code.visualstudio.com/docs/agent-customization/mcp-servers)
 
 #### 4. Verification and Usage
 1.  Restart VS Code, or use the Command Palette to reload the window.
@@ -630,9 +644,17 @@ v3.8 replaces `.env` configuration with three TOMLs. Existing private `.env` fil
 
 | File | Ownership |
 |---|---|
-| `server.toml` | File references, default target, tools, output limits, common timeouts, logging and telemetry |
-| `connections.toml` | Per-target backend, identity, secret, read policy and mutation authorization |
+| `server.toml` | File references, default target, Apps, tools, output limits, common timeouts, logging and telemetry |
+| `connections.toml` | Per-target backend, identity, secret, read policy, mutation authorization and MySQL idle reclamation |
 | `skills.toml` | Definition directory, discovery/readiness, global write admission, proposals, MRTR and audit |
+
+The repository provides three files you can copy together. Their active settings run the bundled read-only SQLite demo. Comments list optional settings, defaults and configuration rules. See the [copy and path instructions](config/examples/README.md#read-and-copy-the-reference-templates) and download the [server template](config/examples/reference/server.toml), [connections template](config/examples/reference/connections.toml) and [Skills template](config/examples/reference/skills.toml).
+
+Run this from the repository root to check the sample. After copying, pass your new `server.toml` path.
+
+```bash
+uv run sql-safety-executor config check --config config/examples/reference/server.toml
+```
 
 The following fragments assume files under the repository's `config/` directory. Merge fragments for the same file without repeating table declarations. Adjust relative paths when copying templates from another directory.
 
@@ -769,9 +791,11 @@ level = "INFO"
 enabled = false
 path = "../logs/tool_calls.jsonl"
 sample_rate = 1.0
+[apps]
+enabled = false
 ```
 
-`tools.schema` retains its historical sample-only registration meaning; basic metadata tools remain registered. `table_summary` enables optional counts, whose exact COUNT(*) may be expensive. Limits accept 0 for unlimited; tool timeout accepts 0 for disabled, while database query/connect timeouts must be positive integers. Truncation does not bound database work or all peak memory. MySQL mutation query timeout bounds row-lock waits, not all DML CPU/IO work.
+`apps.enabled` controls the optional MCP Apps result Viewer (disabled by default); see the [Apps guide](docs/guides/MCP_APPS.md). `tools.schema` retains its historical sample-only registration meaning; basic metadata tools remain registered. `table_summary` enables optional counts, whose exact COUNT(*) may be expensive. Limits accept 0 for unlimited; tool timeout accepts 0 for disabled, while database query/connect timeouts must be positive integers. Truncation does not bound database work or all peak memory. MySQL mutation query timeout bounds row-lock waits, not all DML CPU/IO work.
 
 Service logs go to stderr, with an optional additional file; stdout is reserved for MCP. Telemetry contains sanitized call metadata; sample_rate is in [0,1]. Sample once per invocation and emit `tool_call_started` / `tool_call_finished`; count outcomes on finished events. Pair by `(server_instance_id, call_id)`; request/session IDs are recorded only as optional digests. Missing events do not prove non-arrival. See the [timing and correlation contract](docs/validation/v3.8/V3_8_2_HOST_REQUEST_CORRELATION_2026_10_28_ZH.md). Configuration, resolved secrets and shared dependencies remain snapshots requiring restart. `reload_skills()` defaults to Query-only publication; explicit `skill_type="mutation"` publishes trusted Mutation entries and invalidates affected pending previews. Publication is per receiving instance; ordinary calls keep using the loaded snapshot.
 
@@ -2484,7 +2508,8 @@ Startup still discovers enabled trusted Skills. For offline configuration only, 
 
 ## Other Documentation
 
-- [Configuration examples](config/examples/README.md): SQLite, MySQL, multiple connections and controlled mutations
+- [Configuration examples](config/examples/README.md) include a three-file reference and scenarios for SQLite, MySQL, multiple connections, and controlled mutations.
+- [MCP Apps read-only analysis](docs/guides/MCP_APPS.md): optional tables/charts/forms, switch scope, lifecycles and [real-host walkthrough (Chinese)](docs/guides/MCP_APPS_HOST_ACCEPTANCE_ZH.md)
 - [v3.8 configuration and migration](docs/guides/CONFIGURATION_ZH.md): TOML, permissions, SDK imports and cutover
 - [v3.8 implementation decisions](docs/architecture/V3_8_IMPLEMENTATION_ZH.md): package structure, state and reference-plan review
 - [v3.8 security boundaries](docs/security/V3_8_SECURITY.md): trusted Python/Host, MRTR, audit and unknown outcomes

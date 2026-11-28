@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-23",
+  "candidate_version": "3.8.3",
+  "baseline_commit": "d26c43914487a2edff87f4271c84ac5e3329a531",
+  "host": {
+    "editor": "Visual Studio Code",
+    "editor_version": "1.147.0",
+    "editor_commit": "8a14f0cc1b08d531eb83255ea3764ae22aa932b5",
+    "copilot_chat_extension": "copilot-chat",
+    "copilot_chat_version": "0.75.0",
+    "config_format": "editor-managed User/mcp.json (top-level servers, stdio)",
+    "server_entry": "sql-apps-qa"
+  },
+  "viewer_asset": {
+    "resource": "result_viewer.html",
+    "bytes": 451713,
+    "sha256": "b0cf0bd26282b14fc41b2f634922ebb93412f1deaf933a225482279c20557e66"
+  },
+  "telemetry_summary": {
+    "server_instance_id": "9895f9362db048b98a26863a4f1ec2af",
+    "connection_id": "demo",
+    "db_type": "sqlite",
+    "started_events": 6,
+    "finished_events": 6,
+    "tool_names": [
+      "execute_query_skill"
+    ],
+    "all_succeeded": true,
+    "initial_agent_call_ms": 74.269,
+    "ui_rerun_calls": 5,
+    "ui_rerun_execution_ms": [
+      19.146,
+      20.072,
+      12.315,
+      14.18,
+      14.689
+    ],
+    "first_started_utc": "2026-11-22T17:12:52.666164+00:00",
+    "last_finished_utc": "2026-11-22T17:14:40.193431+00:00"
+  },
+  "verified_scope": [
+    "Refreshed Query Skill Viewer rendered in VS Code Copilot Chat dark theme",
+    "Header connection/status and Result parameters summary displayed",
+    "Skill ui.table.priority_columns applied (Date, Sales, Orders; 3/4 columns shown)",
+    "Local Viewer interactions produced zero extra MCP tool calls",
+    "Post-reply in-card Run query triggered 5 standalone execute_query_skill calls directly via Host"
+  ],
+  "unrecorded_in_this_run": [
+    "Server-side invalid-parameter rejection telemetry record (no success=false call in tool-calls.jsonl)",
+    "Optional raw query card recheck in this isolated sql-apps-qa instance",
+    "Wire-level ui/resource-teardown frame capture from VS Code Host"
+  ],
+  "temporary_environment_cleaned": true
+}

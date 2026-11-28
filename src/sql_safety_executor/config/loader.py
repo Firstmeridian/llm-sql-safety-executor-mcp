@@ -213,6 +213,8 @@ def load_config(path: str | Path) -> AppConfig:
             query_timeout_seconds=timeouts["query_seconds"],
             connect_timeout_seconds=timeouts["connect_seconds"],
             policy=policy,
+            idle_reclaim_enabled=connection.lifecycle.idle_reclaim_enabled,
+            idle_timeout_seconds=connection.lifecycle.idle_timeout_seconds,
         )
         if connection.mysql:
             values["mysql_sql_mode"] = connection.mysql.sql_mode

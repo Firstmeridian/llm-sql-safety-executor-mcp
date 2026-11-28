@@ -82,3 +82,5 @@ class DatabaseConfig:
     mysql_sql_mode: tuple[str, ...] | None = None
     sqlite_database_path: str | None = None
     sqlite_progress_handler_interval: int = 100
+    idle_reclaim_enabled: bool = False
+    idle_timeout_seconds: int = 1200

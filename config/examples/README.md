@@ -8,12 +8,30 @@ These public v3.8 templates use the same strict TOML loader as the server. They 
 
 | Directory | Connections / default | Skills | Mutation authorization |
 |---|---|---|---|
+| [reference](reference/server.toml) | SQLite `demo`, with an optional MySQL section | Disabled by default | None |
 | [sqlite](sqlite/server.toml) | SQLite `demo`; default `demo` | Disabled | None |
 | [mysql](mysql/server.toml) | MySQL `reporting`; default `reporting` | No Skills file referenced, so disabled | None |
 | [multi](multi/server.toml) | SQLite `demo` and MySQL `reporting`; default `demo` | Query Skills enabled | Global writes disabled |
 | [mutation](mutation/server.toml) | Separate SQLite `demo_write`; default `demo_write` | Enabled | Only `sample-update-order-status` on `demo_write`; MRTR disabled |
 
-SQLite read scopes allow `orders`, `users`, and `products`; MySQL allows only `orders`. The mutation template allows reads only from `orders`. No template enables UNION. Configured table names express permission, not proof that tables exist. Query Skill availability also depends on backend, declared scope/profile and schema readiness.
+The SQLite demo allows reads from `orders`, `users`, and `products`. The configured MySQL examples and the mutation template limit reads to `orders`. No template enables UNION. Configured table names express permission, and table availability depends on the target database. Query Skill availability also depends on backend, declared scope/profile and schema readiness.
+
+## Read and copy the reference templates
+
+Keep the original names when copying the three files together. The main file already references its siblings. [server.toml](reference/server.toml) · [connections.toml](reference/connections.toml) · [skills.toml](reference/skills.toml)
+
+Active settings select the bundled SQLite database and allow reads of its three demo tables. The main file references the Skills template, whose defaults keep Skills disabled. Apps, writes, telemetry and idle pool reclamation also start disabled. The MySQL block is commented out, so checking or running the demo requires no credentials.
+
+Comments cover optional fields, literal defaults, inherited values and alternatives. Uncomment the keys you need and their table headers where necessary. Merge keys into any table already present in your file. Where a comment says to omit a key for inheritance or an unset value, leave it commented to get that behavior.
+
+```bash
+uv run sql-safety-executor config check --config config/examples/reference/server.toml
+uv run sql-safety-executor config explain --config config/examples/reference/server.toml
+```
+
+Copy the files into your deployment directory and adjust relative paths using the table below. If you already have a configuration, merge the fields you need. Run `config check` and `config explain` on the new main file to verify the default connection, effective settings and read scope before pointing your Host at it.
+
+To configure a MySQL alias, enable the commented MySQL block and supply its connection details, one password source and the desired read scope. Change `server.default_connection` if that alias should become the default.
 
 ## File responsibilities
 
@@ -99,9 +117,13 @@ Use the ignored `config/server.toml`, `config/connections.toml` and `config/skil
 |---|---|---|
 | SQLite demo `sqlite.path` | `../../../sample_data/demo.db` | `../sample_data/demo.db` |
 | Mutation `sqlite.path` | `../../../local_data/mutation-demo.db` | `../local_data/mutation-demo.db` |
-| `skills.directory` | `../../../skills` | `../skills` |
+| Explicit `skills.directory` for bundled Skills | `../../../skills` | `../skills` |
 | Mutation `skills.audit.path` | `../../../logs/demo-mutations.jsonl` | `../logs/demo-mutations.jsonl` |
+| Reference telemetry and Skill audit paths | `../../../logs/tool_calls.jsonl`, `../../../logs/skill_audit.jsonl` | `../logs/tool_calls.jsonl`, `../logs/skill_audit.jsonl` |
+| Reference optional log file | `../../../logs/server.log` | `../logs/server.log` |
 | `files.connections` / `files.skills` | Sibling filenames | Unchanged if still siblings |
+
+For the reference files as provided, only the active SQLite path needs to change when copying to the repository's `config/`. The rows for optional paths apply when you set those keys explicitly. An omitted field with a relative default is resolved using the directory of the new file.
 
 `config/*.toml`, `config/secrets/` and `mcp_config.local.json` are ignored; `config/examples/` is public and tracked. Other custom locations need their own ignore rules. Python Skills are trusted code; directory containment does not sandbox them. Use explicit, reviewed paths.
 

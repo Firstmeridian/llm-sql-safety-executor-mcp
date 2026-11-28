@@ -1,0 +1,359 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-16",
+  "baseline_commit": "d26c43914487a2edff87f4271c84ac5e3329a531",
+  "candidate_version": "3.8.3",
+  "git_state": "uncommitted; no resident restart, staging or publication",
+  "status": "Approved MySQL idle reclamation and disconnected export cache cleanup implemented; local regression, type and current normal-wheel/browser checks passed. Live MySQL deferred by maintainer after connection errno2003.",
+  "configuration": {
+    "per_alias": "connections.<alias>.lifecycle",
+    "idle_reclaim_enabled_default": false,
+    "idle_timeout_seconds_default": 1200,
+    "backends": "MySQL only; SQLite opt-in rejected",
+    "independent_of_apps": true,
+    "private_mysql_aliases_with_defaults_explicit": 6,
+    "private_effective_config_changed": false,
+    "resident_feature_activation_verified": false
+  },
+  "verified": {
+    "full_source_regression": {
+      "passed": 4194,
+      "skipped_optional_mysql": 4,
+      "warnings": 584,
+      "seconds": 402.46,
+      "exit_code": 0
+    },
+    "new_tests": {
+      "configuration": 11,
+      "pool_activity_and_lifecycle": 14,
+      "total_in_full_run": 25
+    },
+    "pyright": {
+      "files_checked": 62,
+      "errors": 0,
+      "warnings": 0,
+      "seconds": 12.238,
+      "node_max_old_space_size_mib": 384,
+      "rules": "unchanged basic/Python3.12, same venv/typeshed; serial execution"
+    },
+    "frontend_unit_and_build": {
+      "unit_passed": 14,
+      "unit_evidence_scope": "delegated run; raw standalone unit log not retained",
+      "tsc_and_build": "passed"
+    },
+    "normal_wheel_install": {
+      "exit_code": 0,
+      "package_files_compared": 86,
+      "editable_fallback": false,
+      "dependencies_reused": true,
+      "fresh_dependency_install": false,
+      "wheel_bytes": 384654,
+      "wheel_sha256": "44ad79de388828f570d9eb7b9f13bb365954d28e5636b23e7edce13735a49cd2"
+    },
+    "installed_protocol": {
+      "exit_code": 0,
+      "reads": 16,
+      "apps_on_and_off": true,
+      "protocols": [
+        "2026-07-28",
+        "2025-11-25"
+      ],
+      "node_available_at_runtime": false
+    },
+    "installed_browser": {
+      "startTime": "2026-11-16T11:20:40.920Z",
+      "duration": 72164.55799999999,
+      "expected": 16,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "html": {
+      "bytes": 432802,
+      "sha256": "04b020116827b918613d1a1b7030cf4ef7ced1f5f2dc83a1760cdf7536783ebd"
+    },
+    "input_identity_stable": {
+      "runtime": 86,
+      "validation": 167
+    }
+  },
+  "failures_retained": [
+    "First write-failure fixture failed during session SET rather than the intended business statement; fixture corrected and all final tests passed.",
+    "An actual registry start/close ownership race was exposed by a deterministic pre-fix test, fixed with independent lifecycle serialization, and regression-tested.",
+    "Two source-browser runs failed before GUI assertions: initialize and page.goto load timeouts. Independent bridge later returned init/close. Normal-installed browser16 passed without changing flags or assertions; do not rewrite source attempts as passes.",
+    "Pyright180/300-second attempts lacked completed summaries; serial384MiB V8-capped run checked62files and passed. WSL memory pressure was observed, but no unique cause is asserted.",
+    "Two owned read-only MySQL connection attempts returned OperationalError, diagnostic client errno2003. No business tables/DDL/DML/fault injection. Maintainer explicitly deferred live validation; no further retry."
+  ],
+  "not_verified": {
+    "live_mysql_pool_release_and_session_reconnect": "deferred by maintainer",
+    "real_copilot_teardown": "Host sender/unmount behavior not verified by harness",
+    "resident_loading": "not restarted or verified",
+    "hosted_ci": "not verified"
+  },
+  "decisions": [
+    "Keep onteardown registered for repeated ACK",
+    "Do not add either release-current-result or Host close-request button",
+    "Only disconnected export collapse clears text buffer; retained rows remain locally exportable",
+    "Viewer redesign remains separate work; SQLite reclamation excluded from this phase"
+  ],
+  "scope_notes": [
+    "Real QueuePool lifecycle tests use owned SQLite DBAPI connections; not native MySQL SQL/session proof.",
+    "Installed browser serves worktree HTML byte-identical to installed resources; Python stdio server comes from normal wheel.",
+    "Input hashes compare start/end; not an atomic snapshot or transient-edit detector.",
+    "Existing public integer encoding and UI declaration validation remain independent shared contracts when Apps is disabled."
+  ],
+  "files": [
+    {
+      "file": "config-tests.log.gz",
+      "source": "local_archive/v383_review/idle_reclamation_20261116/config-tests.log",
+      "bytes": 99,
+      "sha256_uncompressed": "9420e1c2fa229c60ba298003d1c07c7714bd0fa4d6cc704d2f01fe9515146ad6",
+      "sha256_gzip": "833fe3f1175a10942187726cf3f5d2eb9a5c156a3f545d9c718514dd1f90e455"
+    },
+    {
+      "file": "idle-targeted.log.gz",
+      "source": "local_archive/v383_review/idle_reclamation_20261116/idle-targeted.log",
+      "bytes": 2693,
+      "sha256_uncompressed": "bed4a40e1c7ce7b876fa9d33b9db1b78676a68dcf2888e64aa3cb2f6b8a75674",
+      "sha256_gzip": "12d163ed7ad2d3ed9b8cc14dce1578b2788040f82121c645b6146eb9ed4dbcbd"
+    },
+    {
+      "file": "idle-regressions.log.gz",
+      "source": "local_archive/v383_review/idle_reclamation_20261116/idle-regressions.log",
+      "bytes": 778,
+      "sha256_uncompressed": "d73b6c879aa1b4611c1143cbca818da257b255eef9f89134cd939f0f581d817c",
+      "sha256_gzip": "ef2677d7c9c7e9fbbddea8ba4f02a0d7847b02598c964444e43284b49ef83ec9"
+    },
+    {
+      "file": "idle-final-targeted.log.gz",
+      "source": "local_archive/v383_review/idle_reclamation_20261116/idle-final-targeted.log",
+      "bytes": 100,
+      "sha256_uncompressed": "0d21f3fe468267219ed6b6a26b179dd7bfaf48ee0060714e8272e8220a8c4f53",
+      "sha256_gzip": "da0d399cd3ca56f8f9681129660c2fdce89aa6f245969b4b769ef274d5ab22f5"
+    },
+    {
+      "file": "idle-background-lifecycle.log.gz",
+      "source": "local_archive/v383_review/idle_reclamation_20261116/idle-background-lifecycle.log",
+      "bytes": 113,
+      "sha256_uncompressed": "b51258d79222d222e3b0147cee478dcb2aeabf1661f35646bfd4f444037a640f",
+      "sha256_gzip": "a235d2b6ec65827b7856cb2f2e51483fed5c5669b88d568887f49c3f3eda52c8"
+    },
+    {
+      "file": "idle-start-close-before.log.gz",
+      "source": "local_archive/v383_review/idle_reclamation_20261116/idle-start-close-before.log",
+      "bytes": 2868,
+      "sha256_uncompressed": "45e86163355f060b84c9ae5a1daffd5c2804479b594672e8becc097e56cfe6f9",
+      "sha256_gzip": "2818efaa38ba3217134d9904303b6a9fa1b07002d5368e895bfc61f6138c13dd"
+    },
+    {
+      "file": "idle-start-close-after.log.gz",
+      "source": "local_archive/v383_review/idle_reclamation_20261116/idle-start-close-after.log",
+      "bytes": 98,
+      "sha256_uncompressed": "52edde7739b53052db4e247284b0878eb278b8bb58287da9fb9bd72c4572ae3e",
+      "sha256_gzip": "ba4b44a8c3e447387b78a36fc1bc1535f5ece34f27e46031a4db759df38ac291"
+    },
+    {
+      "file": "full-pytest.log.gz",
+      "source": "local_archive/v383_review/idle_reclamation_20261116/full-pytest.log",
+      "bytes": 7870,
+      "sha256_uncompressed": "e4cccc4ab0a552311573b3581b465305c20d52b31589b457e9ba96b1433c7e45",
+      "sha256_gzip": "09c5d2cd27e5cbea7fabf1e2cd78a74b4bc8a3c665bdb54cc5aac5f0260066ee"
+    },
+    {
+      "file": "full-pytest.xml.gz",
+      "source": "local_archive/v383_review/idle_reclamation_20261116/full-pytest.xml",
+      "bytes": 746888,
+      "sha256_uncompressed": "863c7970104dcba65ee6de0fba0e9e25c1dca2fc240ee5d4592588aa595ff6a9",
+      "sha256_gzip": "b609ac0181c4fb142d11ef26899377ec85814d1f80720c3b21a908ee29c4e1c4"
+    },
+    {
+      "file": "inputs.before-final.json.gz",
+      "source": "local_archive/v383_review/idle_reclamation_20261116/inputs.before-final.json",
+      "bytes": 26743,
+      "sha256_uncompressed": "b0a0a5d7a6d601a6e13482296c9867278e1cc233a843450b1926dad4905d24d2",
+      "sha256_gzip": "70a679494d687969ae7669d7045fca732d79842b44d874630be612b71657ce13"
+    },
+    {
+      "file": "inputs.after-final.json.gz",
+      "source": "local_archive/v383_review/idle_reclamation_20261116/inputs.after-final.json",
+      "bytes": 26743,
+      "sha256_uncompressed": "b0a0a5d7a6d601a6e13482296c9867278e1cc233a843450b1926dad4905d24d2",
+      "sha256_gzip": "70a679494d687969ae7669d7045fca732d79842b44d874630be612b71657ce13"
+    },
+    {
+      "file": "pyright.log.gz",
+      "source": "local_archive/v383_review/idle_reclamation_20261116/pyright.log",
+      "bytes": 2663,
+      "sha256_uncompressed": "e17471b649ffe9b2c69092aebb9530584b908a4b25c8aba6f49f2b68b6e9c4ae",
+      "sha256_gzip": "1f532c250ccb04587302962f3928b0078a044f005a849d27674afcd0c5b1dded"
+    },
+    {
+      "file": "pyright-final.log.gz",
+      "source": "local_archive/v383_review/idle_reclamation_20261116/pyright-final.log",
+      "bytes": 2928,
+      "sha256_uncompressed": "0702797b161f86ab72edb14ea8cd3bb28220825d8e75a17e27e9d0ad39e16e27",
+      "sha256_gzip": "663af36b846479bdf623698db7133faf9c44df319c1fbf58c1944895a5a2db6f"
+    },
+    {
+      "file": "pyright-capped.log.gz",
+      "source": "local_archive/v383_review/idle_reclamation_20261116/pyright-capped.log",
+      "bytes": 967,
+      "sha256_uncompressed": "8e92a5259c509e6d965ef5ca1ab612600b56d5be26dd460457ec17d0754367af",
+      "sha256_gzip": "a3bb002a831cbb9345939af214599ed0086bd08da5b5f266e2d3ffc235d6130b"
+    },
+    {
+      "file": "pyrightconfig.used.json.gz",
+      "source": "local_archive/v383_review/idle_reclamation_20261116/pyrightconfig.used.json",
+      "bytes": 358,
+      "sha256_uncompressed": "8c4686d57b8b1c11455f3a1bfe3cc30c31ecdd1f536a4828b2c320bdaf64d54b",
+      "sha256_gzip": "78710a3129d55060f433e0ef62f07f986149a92529ce8dc69358349e9a28998e"
+    },
+    {
+      "file": "browser-source.log.gz",
+      "source": "local_archive/v383_review/idle_reclamation_20261116/browser-source.log",
+      "bytes": 5611,
+      "sha256_uncompressed": "7c7cf54d407bad094e4f05cc0527dbc0c3b1f08611de6b68309ce5eb430f4570",
+      "sha256_gzip": "48c45ce3c92c70dd2874f241f05da5ddb4bf1b4c8f72c7c67cb0f0a252ff18cb"
+    },
+    {
+      "file": "browser-source-first-failure.json.gz",
+      "source": "local_archive/v383_review/idle_reclamation_20261116/browser-source-first-failure.json",
+      "bytes": 23185,
+      "sha256_uncompressed": "5a47a8df0cb45b5c8c98505b3d65ea70d406ed3081e0d9c603329895fb7d025f",
+      "sha256_gzip": "8999d32c850d547850147c2098f198cd62ff2c961779973f5fe3acfb53e5bc94"
+    },
+    {
+      "file": "browser-source-serial.log.gz",
+      "source": "local_archive/v383_review/idle_reclamation_20261116/browser-source-serial.log",
+      "bytes": 2659,
+      "sha256_uncompressed": "744eb05a92c4233afa9454d3b7a0003bdecf5ca33c83824d5a8f15e388c45b11",
+      "sha256_gzip": "cf4887ab3c2c42fa1617f5416616dd426c4fef6682ee8019e47cf28d3556ff44"
+    },
+    {
+      "file": "browser-source-serial-failure.json.gz",
+      "source": "local_archive/v383_review/idle_reclamation_20261116/browser-source-serial-failure.json",
+      "bytes": 16599,
+      "sha256_uncompressed": "e6d896cdd8ee8a299cb2845add3c30d879732059c1f4e9dad07cf18bba7c8cd2",
+      "sha256_gzip": "74daa20af570478473d25087cec54590c5ce09779ca4d0fabd33d0fdd64944cc"
+    },
+    {
+      "file": "browser-installed.log.gz",
+      "source": "local_archive/v383_review/idle_reclamation_20261116/browser-installed.log",
+      "bytes": 2356,
+      "sha256_uncompressed": "5859049ac202c179fc6ad17e2051449272145096ca0199849b92121fada86b97",
+      "sha256_gzip": "fa8375940aec9ecd9e0f2be432c93b67710cc404d1b159b0d55d1eba4e22de59"
+    },
+    {
+      "file": "browser-installed-report.json.gz",
+      "source": "local_archive/v383_review/idle_reclamation_20261116/browser-installed-report.json",
+      "bytes": 20025,
+      "sha256_uncompressed": "864b0602a6b76b8f9ba71493ec1ba12122ae3d32cf236047bf5ae066e3521877",
+      "sha256_gzip": "71f642e69a4cfb955e42a0f3eda3de13b099fcce624ffdbff98b915f0730f4af"
+    },
+    {
+      "file": "bridge-canary.stderr.gz",
+      "source": "local_archive/v383_review/idle_reclamation_20261116/bridge-canary.stderr",
+      "bytes": 1261,
+      "sha256_uncompressed": "39a9c97222a07944d44f531da2be20063419173fe6a93442b0af82ec41e25ce4",
+      "sha256_gzip": "c9b612acece76de3de534a8b78b4b3ad18d7e12ae652718410742454d6f506a2"
+    },
+    {
+      "file": "bridge-canary-receipt.json.gz",
+      "source": "local_archive/v383_review/idle_reclamation_20261116/bridge-canary-receipt.json",
+      "bytes": 165,
+      "sha256_uncompressed": "a1e39e5cf01d8dd87fb632d8f646376d9d0381c6af15e78c531f8cc84cdff9fe",
+      "sha256_gzip": "4bfb2ad9608e7018d6d555a55a6ec6f9612dfc2b8e987b9a29fd7671ff8245a3"
+    },
+    {
+      "file": "private-config-defaults-receipt.json.gz",
+      "source": "local_archive/v383_review/idle_reclamation_20261116/private-config-defaults-receipt.json",
+      "bytes": 185,
+      "sha256_uncompressed": "e186fefcea4c49895d24f91ff3833e103d484a21ecd53710966b477d92aa5f89",
+      "sha256_gzip": "6d24694eaf21bcb3291b6b7c5388b9c13a27e7bd8045205b152457be04966c66"
+    },
+    {
+      "file": "mysql-readonly-pool-first.log.gz",
+      "source": "local_archive/v383_review/idle_reclamation_20261116/mysql-readonly-pool-first.log",
+      "bytes": 960,
+      "sha256_uncompressed": "cfba589dc526b2e077f72b88b98f42a52f136bde88522634256313e9546f54bc",
+      "sha256_gzip": "d1692172e5665a2ba8a370fbb04c9ec79218ebeb3e1f3b21acc84df94a3c5449"
+    },
+    {
+      "file": "mysql-readonly-pool-diagnostic.log.gz",
+      "source": "local_archive/v383_review/idle_reclamation_20261116/mysql-readonly-pool-diagnostic.log",
+      "bytes": 960,
+      "sha256_uncompressed": "2c84532cee2c1b784dd47a224e002ab823ffd2439986096e68049d00852ba1a2",
+      "sha256_gzip": "e215e9903289fe7310377b4ab28f727a7d0c174c97ade869aa8683077881eedf"
+    },
+    {
+      "file": "mysql-readonly-failure.json.gz",
+      "source": "local_archive/v383_review/idle_reclamation_20261116/mysql-readonly-failure.json",
+      "bytes": 148,
+      "sha256_uncompressed": "3425c180169de9663b007eb45d4e3161c2a4c7eab92210f0c64c97e36c7be75d",
+      "sha256_gzip": "a9da6c33ee78433fb8dc064047804d078596758e4f71296a4bc6a507fd150a72"
+    },
+    {
+      "file": "mysql_readonly_pool_probe.py.gz",
+      "source": "local_archive/v383_review/idle_reclamation_20261116/mysql_readonly_pool_probe.py",
+      "bytes": 3064,
+      "sha256_uncompressed": "231816efb3324bdcbd7f1771673a2855f88030e5a47778477f762e75c208bd2d",
+      "sha256_gzip": "e9b7e57fbe090e3a114b886e28852d70a780bc1dbeb028c4c248c82e959ec06e"
+    },
+    {
+      "file": "wheel-build.log.gz",
+      "source": "local_archive/v383_review/idle_reclamation_20261116/wheel-build.log",
+      "bytes": 569,
+      "sha256_uncompressed": "86a45b0e995720403a00848167661be4a4993545e45b23cc2e62b313c6fae05b",
+      "sha256_gzip": "60560511a7c2e5b9ef10017bfee638bf2a89e519755800da4e9c90f872e78d2a"
+    },
+    {
+      "file": "wheel-build-receipt.json.gz",
+      "source": "local_archive/v383_review/idle_reclamation_20261116/wheel-build-receipt.json",
+      "bytes": 569,
+      "sha256_uncompressed": "86a45b0e995720403a00848167661be4a4993545e45b23cc2e62b313c6fae05b",
+      "sha256_gzip": "60560511a7c2e5b9ef10017bfee638bf2a89e519755800da4e9c90f872e78d2a"
+    },
+    {
+      "file": "wheel-content-check.log.gz",
+      "source": "local_archive/v383_review/idle_reclamation_20261116/wheel-content-check.log",
+      "bytes": 1441,
+      "sha256_uncompressed": "ad60ba8604eab42a45a80a73a77327413bb1ed414667bbb327fd144ddb2b28f5",
+      "sha256_gzip": "b6b27c8d0528bf9ca6985e3d00cc99e4fbe98a94bdd4b3c792b33b6daaa48eba"
+    },
+    {
+      "file": "wheel-install.log.gz",
+      "source": "local_archive/v383_review/idle_reclamation_20261116/wheel-install.log",
+      "bytes": 985,
+      "sha256_uncompressed": "cc79c875ac8a061ef9bd895fa4adebf0de492f8353bbc27bd8b6a14ca840d7c4",
+      "sha256_gzip": "2811b4947f931e0c66701a3aab554e0391135ebc0d9320ed264acec02d86fb93"
+    },
+    {
+      "file": "wheel-installed-receipt.json.gz",
+      "source": "local_archive/v383_review/idle_reclamation_20261116/wheel-installed-receipt.json",
+      "bytes": 10592,
+      "sha256_uncompressed": "20b2cb0e585ee733f5aea26682bd6612c68cffad6fa5d1d74230eb6f3750e365",
+      "sha256_gzip": "6d4870653f3c73dfd117cad1a68f69e37d99e3cef497947893f0136016de79b5"
+    },
+    {
+      "file": "wheel-protocol-checks.log.gz",
+      "source": "local_archive/v383_review/idle_reclamation_20261116/wheel-protocol-checks.log",
+      "bytes": 12178,
+      "sha256_uncompressed": "5f34526ba6c2807a3aa560298608ca41f3de2155ec8b6199fbb73a11201b52f8",
+      "sha256_gzip": "2c3802e890459d610b515c3229030f1af4daa91457af2cf2f5505ac856e155be"
+    },
+    {
+      "file": "check_normal_wheel.py.gz",
+      "source": "local_archive/v383_review/idle_reclamation_20261116/check_normal_wheel.py",
+      "bytes": 3010,
+      "sha256_uncompressed": "0f5f99a297d708b7222431519357d27ded31c39a43ca018d2174c5ba689a64da",
+      "sha256_gzip": "bd0cf829bd61cf0cb63e6566e6599b0efd493a912499aff2c8c40e23db82732c"
+    },
+    {
+      "file": "frontend-export-build.log.gz",
+      "source": "local_archive/v383_review/apps_isolation_followup/frontend-export-build.log",
+      "bytes": 570,
+      "sha256_uncompressed": "b69d1c7e287530c4ba849cbcd51f2f9cef1aa12b0a638a50b18f46983ba6e78d",
+      "sha256_gzip": "e728ad66c18be1e837a9de4ac286dcc90cafc706098c2fa462b8a67eec44f950"
+    }
+  ]
+}

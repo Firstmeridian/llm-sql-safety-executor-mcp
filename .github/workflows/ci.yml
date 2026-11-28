@@ -9,12 +9,33 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+      - uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f # v6.1.0
+        with:
+          node-version: '24.19.0'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Rebuild frozen Apps bundle and verify committed assets
+        working-directory: frontend
+        run: |
+          git ls-files --error-unmatch -- ../src/sql_safety_executor/mcp/apps/assets/result_viewer.html ../src/sql_safety_executor/mcp/apps/assets/manifest.json ../src/sql_safety_executor/mcp/apps/assets/THIRD_PARTY_LICENSES.txt > /dev/null
+          npm install --global npm@11.17.0
+          npm ci
+          npm run build
+          git diff --exit-code -- ../src/sql_safety_executor/mcp/apps/assets
+          npm test
       - uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4 # v10.1.0
         with:
           version: '0.12.19'
           python-version: '3.12'
           enable-cache: true
       - run: uv sync --frozen --group dev
+      - name: Browser Apps contracts (simulated Host; GUI compatibility remains unverified)
+        working-directory: frontend
+        env:
+          APPS_TEST_PYTHON: ${{ github.workspace }}/.venv/bin/python
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:browser
       - name: Deterministic contracts (live MySQL remains unverified)
         run: uv run --frozen python scripts/validation/release_gate.py --profile fast --source src --output /tmp/contracts-fast
       - name: Contract status and skipped cases

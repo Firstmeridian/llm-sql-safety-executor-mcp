@@ -27,7 +27,6 @@ from sql_safety_executor.core.results import (
     _schema_metadata_signature,
     _prepare_read_result,
     ReadResultError,
-    _serialize_result,
     _tool_result,
 )
 
@@ -691,8 +690,11 @@ async def get_table_summary(
                 connection=connection,
                 success=False,
             )
-        count_data = _serialize_result(count_result)
-        total_rows = count_data[0]["total_rows"] if count_data else 0
+        # Internal arithmetic uses native scalars, not the public read-cell
+        # encoding (which tags integers outside the JavaScript safe range).
+        count_row = count_result[0] if count_result else None
+        count_mapping = getattr(count_row, "_mapping", count_row)
+        total_rows = count_mapping["total_rows"] if count_mapping is not None else 0
         total_rows = total_rows or 0
     else:
         # Fast estimate via adapter (uses INFORMATION_SCHEMA or sqlite_stat1)

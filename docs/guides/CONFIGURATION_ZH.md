@@ -14,6 +14,8 @@ sql-safety-executor config explain --config /path/server.toml
 
 ## 文件与路径
 
+可用[三文件参考模板](../../config/examples/README_ZH.md#查阅和复制完整参考模板)查对字段和默认值。生效项可在原目录运行 SQLite demo，其余字段按注释选填。整组复制时保留文件名，按部署位置调整相对路径，再用 `config check` 和 `config explain` 查看生效配置。注释里的示例值可能包含部署占位符，继承或未设置的字段按说明省略。
+
 三文件各有顶层 `schema_version = 1`，由 `tomllib` 解析、严格 Pydantic 模型校验。禁止未知字段、字符串布尔值、字符串数字、负数限额和越界令牌配置；不再静默回落。TOML 重复键/重复连接声明直接报错。别名必须符合 `[a-z][a-z0-9_]{0,63}`，不接受声明重复大小写别名。
 
 `server.toml` 必须引用 `files.connections`。可省略 `files.skills`，此时 Skills 关闭；显式引用文件缺失或无效始终报错。`server.default_connection` 必填且必须存在。请求中的未知目标不回退；省略 `connection_id` 才使用默认连接。
@@ -27,6 +29,7 @@ sql-safety-executor config explain --config /path/server.toml
 | 节/字段 | 默认值 / 约束 |
 | --- | --- |
 | `server.tool_timeout_seconds` | 120，非负有限数；0 禁用工具超时 |
+| `apps.enabled` | false；可选 MCP Apps 表格／图表／Query Skill 参数表单。修改需新进程，文本／JSON 路径仍可用；见 [Apps 指南](MCP_APPS_ZH.md) |
 | `tools.schema` | true，历史上只控制可选 `sample`；基础 metadata 工具仍注册 |
 | `tools.table_summary` / `tools.large_table_threshold` | false / 1000（非负整数） |
 | `limits.result_rows` / `result_chars` | 100 / 16000；0 不限额；result_chars 非零时至少 2 |
@@ -36,8 +39,10 @@ sql-safety-executor config explain --config /path/server.toml
 | `observability.logging.level` / `path` | INFO / 不写日志文件，服务日志到 stderr |
 | `observability.telemetry.enabled` / `path` / `sample_rate` | false / `../logs/tool_calls.jsonl` / 1.0，范围 [0,1] |
 | `connections.<id>.sqlite.progress_handler_interval` | 100，正整数 |
-| `connections.<id>.read.mode` / `tables` / `allow_union` | deny / [] / false |
+| `connections.<id>.read.mode` / `tables` / `relations` / `allow_union` | deny / [] / [] / false |
 | `connections.<id>.mutation.enabled` / `skills` | false / [] |
+| `connections.<id>.lifecycle.idle_reclaim_enabled` | false；独立于 Apps 的 MySQL 空闲池回收开关。SQLite 启用时明确拒绝 |
+| `connections.<id>.lifecycle.idle_timeout_seconds` | 1200（20分钟），严格正整数秒；0 不表示禁用，请使用上面的开关 |
 | `skills.enabled` / `directory` | false / `../skills` |
 | `skills.discovery.default_detail` / `available_only` | summary / true；detail 为 compact、summary、full |
 | `skills.readiness.check_schema` | true；同时影响发现与执行前就绪检查 |
@@ -51,6 +56,29 @@ sql-safety-executor config explain --config /path/server.toml
 仅查询超时和连接超时按“内置值 → server 公共默认 → connections 目标值”覆盖。数据库类型、文件、host、user、database、password 不继承其他连接。MySQL 必须声明且仅声明 `mysql`，SQLite 必须声明且仅声明 `sqlite`。`agent_id` 是可伪造审计标签，不是认证主体。
 
 结果截断只限制已取回的响应，不能限制数据库扫描、查询工作量或所有瞬时内存；仍应使用 WHERE/LIMIT/ORDER BY。工具超时也不证明数据库写入已回滚。
+
+<a id="mysql-idle-reclaim"></a>
+## MySQL 空闲连接回收（v3.8.3）
+
+在 `files.connections` 指向的连接文件（通常为 `connections.toml`）中，给既有 MySQL 别名添加：
+
+```toml
+[connections.reporting.lifecycle]
+idle_reclaim_enabled = true
+idle_timeout_seconds = 1200
+```
+
+内置默认是 `idle_reclaim_enabled=false`、`idle_timeout_seconds=1200`。超时按该别名最后一次完整数据库操作结束后的空闲时长计算，使用单调时钟；可以调整为所需的正整数秒。它不是 SQL 执行超时，也不会到点中断长查询。修改后运行 `config check/explain` 并重启目标服务；Skill reload 不读取该配置。
+
+本轮只支持 MySQL。对 SQLite（包括文件库和内存库）设置 `idle_reclaim_enabled=true` 返回 `idle_reclaim_requires_mysql`，防止把尚未实现的后端回收当作已经生效；内存 SQLite 最后连接关闭还可能导致数据丢失。
+
+开启后，每个runtime只在存在启用的MySQL别名时启动单个受管回收线程，按最长30秒的名义等待间隔检查已创建的适配器（实际回收还受线程调度、在途操作及关闭耗时影响）；它不会为扫描新建连接、发送 SQL、ping 或保持视图活跃。查询、元数据、Query Skill 和写入的完整同步操作均受活动计数保护，事务 commit／rollback 与连接清理结束后才释放活动记录。前端断开或异步等待取消不表示实际工作线程已经结束；仍有活动操作时跳过回收。新操作进入与回收检查使用同一生命周期屏障，不把正常的并发查询全部串行化。
+
+空闲达到阈值后只对现有 MySQL Engine 调用 `dispose()`，释放已归还池内的连接。Engine 对象、连接初始化监听器、已固定的 `sql_mode` 和 CTE 语义身份继续保留；不调用整个适配器的最终 `close()`，不清除审批令牌或改变 grant。下次操作由原池机制惰性建立物理连接，重新执行既有会话初始化，存在建连／鉴权等冷启动成本。写入不会因回收或重连自动重放，结果不确定仍按原契约报告。服务关闭时先停止回收线程，再执行最终适配器清理。
+
+该配置独立于 `server.toml` 的 `[apps]`。同一别名上的普通文本／CLI 查询、元数据、Skills 和 Apps 重查均使用它；`apps.enabled=false` 不关闭已显式启用的数据库回收。关闭回收开关则保留原连接池生命周期。详见 [Apps 生命周期说明](MCP_APPS_ZH.md#连接关闭与资源释放)。
+
+建议先保持默认关闭。如果 Copilot 或 Codex 启动的服务经常常驻数小时，而某个 MySQL 别名一天只查几次，或多个服务进程长期占用该别名对应的 MySQL 连接槽位，可以只为该别名开启并从 `1200` 秒开始观察。经常连续查询且连接槽位充足时，保留暖连接更合适。开启后重点观察空闲连接数及空闲后首次查询的延迟。
 
 ## 密钥
 

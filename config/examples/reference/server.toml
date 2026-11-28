@@ -1,0 +1,45 @@
+# v3.8.3 configuration reference with a read-only SQLite demo.
+# Uncomment optional settings only to override their defaults. Paths resolve
+# relative to the TOML file where they are set.
+schema_version = 1
+
+[files]
+connections = "connections.toml"
+skills = "skills.toml"  # Omit this key to leave Skills disabled without a file.
+
+[server]
+default_connection = "demo"  # Required alias from connections.toml.
+# tool_timeout_seconds = 120.0  # Finite nonnegative seconds. 0 disables it.
+
+# [apps]
+# enabled = false  # Restart the service instance after changing this setting.
+
+# [tools]
+# schema = true  # Controls the optional sample tool. Core metadata tools remain available.
+# table_summary = false
+# large_table_threshold = 1000  # Nonnegative integer.
+
+# Nonnegative integers. 0 removes the corresponding limit.
+# [limits]
+# result_rows = 100
+# result_chars = 16000  # Must be 0 or at least 2.
+# sql_chars = 20000
+# schema_tables = 50
+# overview_tables = 100
+
+# Positive integer seconds. Individual connections may override these.
+# [defaults.timeouts]
+# query_seconds = 30
+# connect_seconds = 10
+
+# [observability.logging]
+# level = "INFO"  # DEBUG, INFO, WARNING, or ERROR.
+# Omit path for stderr only. The example below also logs to a file.
+# path = "../logs/server.log"
+# From config/examples/reference/, use ../../../logs/server.log to log at the repository root.
+
+# [observability.telemetry]
+# enabled = false
+# path = "../logs/tool_calls.jsonl"
+# From config/examples/reference/, use ../../../logs/tool_calls.jsonl to log at the repository root.
+# sample_rate = 1.0  # Finite number from 0 to 1.

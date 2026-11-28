@@ -3,8 +3,9 @@ import asyncio
 import logging
 import time
 from threading import RLock
-from typing import Any
+from typing import Any, cast
 from sqlalchemy.engine import Engine
+from sqlalchemy.pool import QueuePool
 
 logger = logging.getLogger(__name__)
 
@@ -29,6 +30,7 @@ from .relations import ReadRelation, RelationReference
 from .semantics import DialectContext, mysql_modes
 from .execution import operation_kind, operation_analysis
 from .transport import statement_text
+from .idle import IdleConnectionGuard, idle_operation
 
 # Both definitions contain constants and the final SELECT has no FROM clause:
 # the probe never names or reads a physical table, even on case-sensitive servers.
@@ -104,6 +106,11 @@ class MySQLAdapter(DatabaseAdapter):
         self._cte_probe_retry_after = 0.0
         self._session_modes: frozenset[str] | None = None
         self._session_mode_lock = RLock()
+        self._engine_lock = RLock()
+        self._idle_guard = (
+            IdleConnectionGuard(config.idle_timeout_seconds)
+            if config.idle_reclaim_enabled and not diagnostic else None
+        )
 
     @property
     def db_type(self) -> str:
@@ -126,6 +133,7 @@ class MySQLAdapter(DatabaseAdapter):
             modes = mysql_modes(self._config.mysql_sql_mode)
         return DialectContext("mysql", modes, self.cte_case_sensitive is not False, self.metadata_schema)
 
+    @idle_operation
     def resolve_analysis_context(self) -> DialectContext:
         if self._config.mysql_sql_mode is not None:
             # The initializer enforces this explicit contract before execution.
@@ -169,6 +177,7 @@ class MySQLAdapter(DatabaseAdapter):
             finally:
                 cursor.close()
 
+    @idle_operation
     def resolve_cte_case_sensitive(self) -> bool:
         """Measure ASCII CTE name comparison once, without any table access.
 
@@ -205,7 +214,14 @@ class MySQLAdapter(DatabaseAdapter):
                 logger.warning("CTE case capability unavailable: %s", type(error).__name__)
             return self._cte_case_sensitive is not False
 
+    @idle_operation
     def connect(self) -> bool:
+        """Serialize Engine construction without serializing queries."""
+        lock = self._idle_guard.lock if self._idle_guard is not None else self._engine_lock
+        with lock:
+            return self._connect_engine()
+
+    def _connect_engine(self) -> bool:
         """Create SQLAlchemy engine with connection pool."""
         if self._engine is not None:
             return True
@@ -228,7 +244,7 @@ class MySQLAdapter(DatabaseAdapter):
 
             # Create engine with connection pooling
             # Reference: SQLAlchemy QueuePool for MySQL
-            self._engine = create_engine(
+            engine = create_engine(
                 database_url,
                 pool_pre_ping=True,  # Verify connection before use
                 **(
@@ -253,7 +269,9 @@ class MySQLAdapter(DatabaseAdapter):
                     "write_timeout": self._query_timeout_seconds,
                 },
             )
-            event.listen(self._engine, "connect", self._initialize_session, insert=True)
+            # Read and write paths can reuse the Engine without calling connect().
+            event.listen(engine, "connect", self._initialize_session, insert=True)
+            self._engine = engine
             self._connected = True
             logger.info(
                 "MySQL adapter connected (connection_id=%s)", self._connection_id
@@ -267,6 +285,7 @@ class MySQLAdapter(DatabaseAdapter):
             logger.error("MySQL connection failed: %s", e.__class__.__name__)
             return False
 
+    @idle_operation
     def execute(
         self, sql: str, timeout: int | float | None = None, params: dict | None = None
     ) -> list:
@@ -327,6 +346,7 @@ class MySQLAdapter(DatabaseAdapter):
         except Exception as e:
             raise self._handle_error(e, timeout) from None
 
+    @idle_operation
     def execute_read(self, sql, timeout=None, params=None, *, policy=None, analysis=None) -> list:
         from sql_safety_executor.core.analysis import analyze_sql
         if policy is None:
@@ -352,6 +372,7 @@ class MySQLAdapter(DatabaseAdapter):
                 logger.warning("MySQL session retirement failed: %s", type(error).__name__)
         _close_write_connection(connection)
 
+    @idle_operation
     def execute_write(
         self,
         sql: str,
@@ -489,6 +510,7 @@ class MySQLAdapter(DatabaseAdapter):
         logger.warning("mysql execution error: %s", e.__class__.__name__)
         return classify_database_error(e, "mysql")
 
+    @idle_operation
     def get_table_directory(self) -> list[dict[str, Any]]:
         """Get all tables with row count estimates from INFORMATION_SCHEMA."""
         sql = """
@@ -504,6 +526,7 @@ class MySQLAdapter(DatabaseAdapter):
 
         return [{"table_name": row[0], "row_count": row[1]} for row in result]
 
+    @idle_operation
     def get_read_relations(self) -> list[ReadRelation]:
         rows = self._execute_metadata(
             "SELECT TABLE_NAME, TABLE_TYPE FROM INFORMATION_SCHEMA.TABLES "
@@ -514,6 +537,7 @@ class MySQLAdapter(DatabaseAdapter):
         return [ReadRelation(RelationReference(row[0], self.metadata_schema),
                             "view" if row[1] == "VIEW" else "table") for row in rows]
 
+    @idle_operation
     def get_columns(self, table_name: str) -> list[dict[str, Any]]:
         """Get column information from INFORMATION_SCHEMA."""
         if not self.valid_metadata_identifier(table_name):
@@ -537,6 +561,7 @@ class MySQLAdapter(DatabaseAdapter):
 
         return [_column_metadata(row) for row in result]
 
+    @idle_operation
     def get_columns_batch(self, table_names: list[str]) -> dict[str, list[dict[str, Any]]]:
         """Read the selected configured-schema columns in bounded batches."""
         columns: dict[str, list[dict[str, Any]]] = {name: [] for name in table_names}
@@ -566,6 +591,7 @@ class MySQLAdapter(DatabaseAdapter):
                 columns[row[0]].append(_column_metadata(row[1:]))
         return columns
 
+    @idle_operation
     def get_indexes(self, table_name: str) -> list[dict[str, Any]]:
         """Get bounded index structure, preserving unknown legacy visibility."""
         if not self.valid_metadata_identifier(table_name):
@@ -631,6 +657,7 @@ class MySQLAdapter(DatabaseAdapter):
             sorted(indexes.values(), key=lambda item: (not item["primary"], item["name"]))
         )
 
+    @idle_operation
     def get_row_estimate(self, table_name: str) -> int | None:
         """Get row count estimate from INFORMATION_SCHEMA.TABLES."""
         if not self.valid_metadata_identifier(table_name):
@@ -649,6 +676,7 @@ class MySQLAdapter(DatabaseAdapter):
         row_count = result[0][0]
         return None if row_count is None else int(row_count)
 
+    @idle_operation
     def check_connection(self) -> tuple[bool, str]:
         """Check MySQL connection status."""
         try:
@@ -662,7 +690,27 @@ class MySQLAdapter(DatabaseAdapter):
         """Display the configured binding without opening or retiring a session."""
         return self._db_name
 
+    def reclaim_idle(self) -> bool:
+        """Release only idle pooled connections while preserving Engine semantics."""
+        if self._idle_guard is None:
+            return False
+
+        def dispose_pool() -> bool:
+            engine = self._engine
+            if engine is None or cast(QueuePool, engine.pool).checkedin() == 0:
+                return False
+            engine.dispose()
+            logger.info("MySQL idle pool reclaimed (connection_id=%s)", self._connection_id)
+            return True
+
+        return self._idle_guard.reclaim(dispose_pool)
+
     def close(self) -> None:
+        lock = self._idle_guard.lock if self._idle_guard is not None else self._engine_lock
+        with lock:
+            self._close_engine()
+
+    def _close_engine(self) -> None:
         """Dispose SQLAlchemy engine."""
         self._cte_case_sensitive = None
         self._cte_probe_retry_after = 0.0

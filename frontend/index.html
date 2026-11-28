@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SQL Result Viewer</title>
+</head>
+<body>
+  <main>
+    <header class="viewer-header">
+      <div class="viewer-heading">
+        <h1 id="title">SQL Result Viewer</h1>
+        <p id="connection" class="muted">Waiting for a query result.</p>
+      </div>
+      <p id="connection-status" class="muted" role="status">Connecting to host…</p>
+    </header>
+
+    <div class="notices">
+      <p id="error" role="alert" hidden></p>
+      <p id="scope" class="notice"></p>
+      <p id="stale" class="notice" role="status" hidden></p>
+    </div>
+
+    <p id="parameter-summary" class="muted" hidden></p>
+    <details id="parameters" class="panel" hidden>
+      <summary>Query parameters</summary>
+      <div class="panel-content">
+        <form id="query-form">
+          <div id="fields"></div>
+          <button id="rerun" class="primary" type="button" disabled>Run query</button>
+        </form>
+      </div>
+    </details>
+
+    <section id="results" aria-label="Query results" hidden>
+      <div class="result-controls">
+        <label class="search-field">Search returned data
+          <input id="search" type="search" maxlength="256">
+        </label>
+        <div class="result-options">
+          <details id="filter-details" class="panel">
+            <summary>Filter</summary>
+            <div class="panel-content toolbar">
+              <label>Filter column
+                <select id="filter-column">
+                  <option value="">All columns</option>
+                </select>
+              </label>
+              <label>Contains
+                <input id="filter" maxlength="256">
+              </label>
+            </div>
+          </details>
+          <details id="column-settings" class="panel">
+            <summary>Column settings</summary>
+            <div class="panel-content">
+              <div id="column-options"></div>
+              <button id="reset-display" type="button">Restore defaults</button>
+            </div>
+          </details>
+        </div>
+      </div>
+
+      <p id="counts" class="muted" role="status" aria-atomic="true"></p>
+      <div id="table-wrap" class="table-wrap" role="region" aria-label="Scrollable query results" tabindex="0">
+        <table id="table">
+          <caption class="sr-only">Returned query data. Column buttons sort locally.</caption>
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="pagination">
+        <div class="page-actions">
+          <button id="prev" type="button">Previous</button>
+          <span id="page"></span>
+          <button id="next" type="button">Next</button>
+        </div>
+        <label>Rows per page
+          <select id="page-size">
+            <option>10</option>
+            <option selected>25</option>
+            <option>50</option>
+            <option>100</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="result-panels">
+        <details id="chart-details" class="panel">
+          <summary>Chart</summary>
+          <div class="panel-content">
+            <div class="toolbar">
+              <label>Chart type
+                <select id="chart-type">
+                  <option value="none">None</option>
+                  <option value="line">Line</option>
+                  <option value="bar">Bar</option>
+                  <option value="scatter">Scatter</option>
+                </select>
+              </label>
+              <label>X column
+                <select id="chart-x"></select>
+              </label>
+              <label>Y column
+                <select id="chart-y"></select>
+              </label>
+            </div>
+            <p id="chart-note" class="muted"></p>
+            <div id="chart-wrap" hidden>
+              <canvas id="chart" role="img" aria-label="Chart of filtered returned data" aria-describedby="chart-note">
+                The same returned values are available in the results table.
+              </canvas>
+            </div>
+          </div>
+        </details>
+        <details class="panel">
+          <summary>Export returned data</summary>
+          <div class="panel-content">
+            <div class="toolbar">
+              <label>Export scope
+                <select id="export-scope">
+                  <option value="filtered">Current filtered rows</option>
+                  <option value="all">All returned rows</option>
+                </select>
+              </label>
+              <button id="csv" type="button">Export CSV</button>
+              <button id="json" type="button">Export JSON</button>
+            </div>
+            <p class="muted">Exports include rows across all pages and include hidden columns. CSV protects spreadsheet text formulas and may change text representation. JSON preserves the returned protocol values, including tagged integers.</p>
+            <p id="export-status" class="muted" role="status"></p>
+            <div id="export-output" hidden>
+              <label>Export text (select and copy if download is unavailable)
+                <textarea id="export-text" readonly rows="8" spellcheck="false"></textarea>
+              </label>
+              <button id="copy" type="button" disabled>Copy text</button>
+              <p id="export-copy-status" class="muted" role="status"></p>
+              <p id="export-download-status" class="muted" role="status"></p>
+            </div>
+          </div>
+        </details>
+        <details id="diagnostics" class="panel" hidden>
+          <summary>Result details</summary>
+          <div class="panel-content">
+            <p id="diagnostic-text" class="muted"></p>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <dialog id="cell-detail" aria-labelledby="cell-detail-title">
+      <div class="dialog-header">
+        <h2 id="cell-detail-title"></h2>
+        <button id="cell-detail-close" type="button">Close</button>
+      </div>
+      <pre id="cell-detail-text" tabindex="0"></pre>
+    </dialog>
+  </main>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

@@ -13,7 +13,6 @@ import asyncio
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 import gzip
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -27,6 +26,11 @@ import traceback
 import uuid
 import xml.etree.ElementTree as ET
 from unittest.mock import patch
+
+if __package__:
+    from .input_identity import runtime_identity
+else:
+    from input_identity import runtime_identity
 
 
 CASES = [
@@ -596,8 +600,7 @@ def run(args):
             record["client_records"]=asyncio.run(clients(fixture,args,record))
             if args.legacy_tests: record["legacy_integration"]=legacy_tests(fixture,args)
         record["disposable_schema_removed"]=True
-        record["resources"]={str(p.relative_to(package)):hashlib.sha256(p.read_bytes()).hexdigest()
-                             for p in package.rglob("*") if p.is_file() and p.suffix in {".py",".md"}}
+        record["resources"]=runtime_identity(package)
         record["passed"]=True
     except BaseException as error:
         record["failure"]={"class":type(error).__name__,"stage_keys":list(record)}

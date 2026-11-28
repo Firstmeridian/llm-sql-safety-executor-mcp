@@ -2,17 +2,92 @@
 
 English | [中文](REFACTORING_LOG_ZH.md)
 
-**Date:** December 2, 2025 (Updated: November 7, 2026)
+**Date:** December 2, 2025 (Updated November 28, 2026)
 
 ## Overview
 
 This log records refactoring, design decisions, trade-offs and validation from the original script to the installed `sql_safety_executor` package. Entries are grouped by the change's core objectives, newest first; dated interfaces, test counts and failures retain their historical meaning. Use the [documentation index](docs/README.md) and current guides for deployment.
 
-The pending v3.8.2 commit retires the temporary managed-plan sqlparse mode and completes release-input fingerprints after checkpoint `bbdf322`. Shared-Host maintenance, scope guidance and read performance are already in `bbdf322`; they are not new changes in this commit. Committed Skill reload and earlier Codex maintenance work retain their own evidence; each model score, cost and unverified boundary keeps its original attribution.
+Commit `d26c439` retires the temporary managed-plan sqlparse mode and completes release-input fingerprints after checkpoint `bbdf322`, including the complete-Agent follow-up and public evidence. Shared-Host maintenance, scope guidance and read performance remain attributed to `bbdf322`. Committed Skill reload and earlier Codex maintenance work retain their own evidence; each model score, cost and unverified boundary keeps its original attribution. That checkpoint remains v3.8.2; the approved Apps candidate below is v3.8.3. Committing is not a formal release or evidence of a Hosted CI run.
 
 The project is not formally released. Prefer a simpler supported design over hypothetical historical callers, and propose material compatibility changes for the maintainer's decision. The present Legacy protocol path is a measured workaround for the actual Host, not an old-package/SDK compatibility promise. Both language editions should track current decisions without overwriting sealed evidence.
 
+## v3.8.3 Optional MCP Apps and exact read values (November 7, 2026)
+
+Uncommitted implementation after `d26c439`, explicitly approved by the maintainer.
+Deliver a complete optional read-only analysis workflow while retaining one
+execution/authorization path. Current candidate version is 3.8.3; this is not a
+formal release or evidence of a Hosted CI run.
+
+### Query interaction and authorization
+
+- [Feature] Add a packaged Viewer with tables, local filtering/sorting/pagination,
+  line/bar/scatter charts, CSV/JSON export and Query Skill parameter reruns.
+  Reuse `execute_query_skill`; raw query gets display-only interaction.
+- [Safety] With Apps enabled, explicitly declare every tool audience, including MRTR. Only Query
+  Skill execution is App-callable. The Host applies tool visibility, and the
+  server enforces its policy and approval checks.
+- [Consistency] Validate optional pure-data UI metadata in the Catalog and
+  capture the actual execution definition, normalized parameters and connection
+  from the same request snapshot. Keep presentation context out of telemetry.
+- [Disabled Path] The approved November 16 follow-up skips Viewer-only Query
+  context construction, its signature calculation and deep copies when disabled.
+  Keep public read encoding, UI validation and shared reload identity independent.
+  Add negative probes in both protocols and bounded measurements in the linked report.
+- [Cleanup] Handle Host teardown, page exit and bridge closure with common cleanup:
+  destroy charts, cancel managed resize work and local pending waits, and reject
+  late callbacks. Permanent disposal clears data; bridge closure retains read-only
+  rows. Local abort does not confirm SQL interruption or close shared database pools.
+
+### Exact values and distributable assets
+
+- [Correctness] Encode unsafe read integers as explicit decimal tags before
+  output sizing on all three public read paths, with Apps enabled or disabled.
+  Preserve bool/small ints and existing binary/Decimal/non-finite representations.
+  Native internal count computation remains numeric. Cell consumers must migrate.
+- [Delivery] Pin and rebuild the frontend, ship HTML/manifest/licenses with the
+  Python package, verify resources outside the repository without Node, and share
+  release identity across collectors. Add frontend CI triggers and behavior tests.
+- [Tradeoffs] Add a frontend build dependency and generated asset maintenance;
+  no SQL editor, write UI, new permission layer or model-context synchronization
+  system. CSV mitigation has documented representation limits.
+
+### Independent MySQL idle reclamation and view lifetime
+
+- [Resources] Add approved per-alias, opt-in MySQL pool reclamation with a configurable 1200-second default. It applies independently of Apps to GUI, text and CLI callers. SQLite opt-in is rejected.
+- [Concurrency] Hold synchronous ownership through SQL, transaction and cleanup completion. Dispose checked-in connections while retaining Engine/session contracts; lazy reconnection has cold-start cost. One managed worker sends no SQL; serialize start/complete close to preserve worker ownership.
+- [View Decision] Keep repeated teardown acknowledgement and omit both close buttons by the maintainer's decision. Collapsing disconnected exports clears their text cache while preserving returned rows; visibility is not disposal and frontend cleanup does not stop the shared backend.
+- [Live verification] The November 19 MySQL 8.0.25 run verified the idle threshold, automatic physical connection closure, lazy reconnect, warm reuse, and session mode parity. The report retains the November 16 connection error. [Lifecycle report](docs/validation/v3.8/V3_8_3_IDLE_RECLAMATION_2026_11_16_ZH.md#mysql-live-20261119)
+- [Engine initialization] The November 20 repair serializes first construction with idle reclamation enabled or disabled. The session listener is registered before the shared Engine becomes visible. Targeted source regression and type checking passed. [Follow-up evidence](docs/validation/v3.8/V3_8_3_IDLE_RECLAMATION_2026_11_16_ZH.md#mysql-engine-20261120)
+- [Configuration templates] Keep three copyable reference files under `config/examples/reference/`. Active settings run the bundled SQLite demo. Comments document optional fields, defaults, inheritance and credential choices. [Copy instructions](config/examples/README.md#read-and-copy-the-reference-templates)
+
+### Database result Viewer refresh
+
+- [Presentation] Use the initial and updated Host theme, a compact responsive table, keyboard sorting, and on-demand cell details. Interpret recognizable wire values conservatively. Exact Decimal and tagged integer sorting preserves the returned text and precision.
+- [Configuration] Add `ui.table.priority_columns` for the initial visible columns and `ui.chart.initially_open` for opening a plottable preset. Charts start collapsed by default. Cards offer local column visibility, numeric or text formatting, and chart axes. Exports use returned data, including hidden columns. [Viewer guide](docs/guides/MCP_APPS.md)
+
+### Validation and open items
+
+The November 7 wheel passes 4165 regression tests and all seven release stages;
+its source browser passes 12 scenarios, and frozen rebuilding is stable. Its
+additional installed-browser interruption and recovery failures remain recorded.
+The November 16 disabled-path/cleanup revision and the subsequent lifecycle
+revision have separate validation. The latter passed 16 installed-wheel browser
+scenarios. The November 19 live checks used that lifecycle revision. The
+November 20 Engine repair has targeted source evidence. The refreshed Viewer
+passed 19 installed-wheel Chromium scenarios on November 22, and on November 23
+verified isolated SQLite Query Skill rendering, zero-call local browsing and
+five direct in-card reruns (`tool-calls.jsonl`) on VS Code `1.147.0` / Copilot
+Chat `0.75.0` (wire-level Host teardown capture and other clients remain
+separate). [Viewer and Host verification](docs/validation/v3.8/V3_8_3_MCP_APPS_2026_11_07_ZH.md#viewer-refresh-20261120)
+See the [layered implementation report](docs/validation/v3.8/V3_8_3_MCP_APPS_2026_11_07_ZH.md)
+for actual tests, initial environment failures, package and database scope.
+Browser harness results do not prove GUI compatibility. Do not reuse the earlier
+v3.8.2 test/model scores or claim general latency/token improvements.
+
 ## v3.8.2 Single managed-plan classifier (November 6, 2026)
+
+**Recorded in:** `d26c439` (confirmed November 7, 2026), with parent `bbdf322`. The evidence below retains its original candidate identities and test scope.
 
 Core goal: end the temporary sqlparse observation window after checkpoint `bbdf322`, removing duplicate classification and selector plumbing without changing default SQLGlot behavior. The maintainer approved this independent migration; version remains v3.8.2.
 

@@ -1,0 +1,161 @@
+{
+  "startedOrCapturedUtc": "2026-11-22T14:03:39.160Z",
+  "browserVersion": "158.0.8127.18",
+  "nodeVersion": "v24.19.0",
+  "benchmark": "Single headless Chromium. Synthetic raw-query result via JSON-RPC within an iframe with sandbox=allow-scripts. A/B pairs alternate after one warm-up per variant. Timings use in-frame performance.now() to DOM/Chart mutation and forced target layout. Filter includes debounce, initial excludes transport cloning and browser navigation. Sort records descending click over 5000 rows after an ascending click. Chart uses scatter over first 2000 sorted rows.",
+  "fixture": {
+    "rowCount": 5000,
+    "colCount": 80,
+    "plotCount": 2000,
+    "matchCount": 455,
+    "term": "groundtruth-target",
+    "payloadBytes": 8405497,
+    "sha256": "5754c68db4f8756ac890a139fbfb1785941b14cd08f7fc860b563cff5c2e612c"
+  },
+  "artifacts": {
+    "before": {
+      "sha256": "04b020116827b918613d1a1b7030cf4ef7ced1f5f2dc83a1760cdf7536783ebd",
+      "bytes": 432802
+    },
+    "after": {
+      "sha256": "b0cf0bd26282b14fc41b2f634922ebb93412f1deaf933a225482279c20557e66",
+      "bytes": 451713
+    }
+  },
+  "order": [
+    [
+      "before",
+      "after"
+    ],
+    [
+      "after",
+      "before"
+    ],
+    [
+      "before",
+      "after"
+    ],
+    [
+      "after",
+      "before"
+    ],
+    [
+      "before",
+      "after"
+    ]
+  ],
+  "warmups": {
+    "before": {
+      "firstRenderMs": 305.5,
+      "filterMs": 310.60000000009313,
+      "sortMs": 192.3000000002794,
+      "chartMs": 281.09999999962747
+    },
+    "after": {
+      "firstRenderMs": 340.59999999962747,
+      "filterMs": 411.20000000018626,
+      "sortMs": 188.1999999997206,
+      "chartMs": 188.10000000009313
+    }
+  },
+  "records": {
+    "before": [
+      {
+        "firstRenderMs": 304.89999999990687,
+        "filterMs": 640.3999999999069,
+        "sortMs": 360.40000000037253,
+        "chartMs": 293.6999999997206
+      },
+      {
+        "firstRenderMs": 479.1999999997206,
+        "filterMs": 692.1999999997206,
+        "sortMs": 249.5,
+        "chartMs": 241.6999999997206
+      },
+      {
+        "firstRenderMs": 388.70000000018626,
+        "filterMs": 450,
+        "sortMs": 245.60000000009313,
+        "chartMs": 221.60000000009313
+      },
+      {
+        "firstRenderMs": 223.3000000002794,
+        "filterMs": 293.79999999981374,
+        "sortMs": 283.79999999981374,
+        "chartMs": 376.70000000018626
+      }
+    ],
+    "after": [
+      {
+        "firstRenderMs": 387.59999999962747,
+        "filterMs": 361.89999999990687,
+        "sortMs": 268.60000000009313,
+        "chartMs": 297.10000000009313
+      },
+      {
+        "firstRenderMs": 496.90000000037253,
+        "filterMs": 458.40000000037253,
+        "sortMs": 261.5,
+        "chartMs": 337.89999999990687
+      },
+      {
+        "firstRenderMs": 944.2000000001863,
+        "filterMs": 656.6000000000931,
+        "sortMs": 204.39999999990687,
+        "chartMs": 304.39999999990687
+      },
+      {
+        "firstRenderMs": 280.5,
+        "filterMs": 329.39999999990687,
+        "sortMs": 163.39999999990687,
+        "chartMs": 213.60000000009313
+      }
+    ]
+  },
+  "summary": {
+    "before": {
+      "firstRenderMs": {
+        "median": 346.80000000004657,
+        "min": 223.3000000002794,
+        "max": 479.1999999997206
+      },
+      "filterMs": {
+        "median": 545.1999999999534,
+        "min": 293.79999999981374,
+        "max": 692.1999999997206
+      },
+      "sortMs": {
+        "median": 266.64999999990687,
+        "min": 245.60000000009313,
+        "max": 360.40000000037253
+      },
+      "chartMs": {
+        "median": 267.6999999997206,
+        "min": 221.60000000009313,
+        "max": 376.70000000018626
+      }
+    },
+    "after": {
+      "firstRenderMs": {
+        "median": 442.25,
+        "min": 280.5,
+        "max": 944.2000000001863
+      },
+      "filterMs": {
+        "median": 410.1500000001397,
+        "min": 329.39999999990687,
+        "max": 656.6000000000931
+      },
+      "sortMs": {
+        "median": 232.94999999995343,
+        "min": 163.39999999990687,
+        "max": 268.60000000009313
+      },
+      "chartMs": {
+        "median": 300.75,
+        "min": 213.60000000009313,
+        "max": 337.89999999990687
+      }
+    }
+  }
+}

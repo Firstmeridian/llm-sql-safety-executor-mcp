@@ -6,7 +6,8 @@
 
 ## 使用入口
 
-- [配置示例说明](../config/examples/README_ZH.md)：SQLite、MySQL、多连接与受控写入。
+- [MCP Apps 只读分析界面](guides/MCP_APPS_ZH.md)：可选表格／图表／表单、本地交互、统一整数迁移及 Host 验收边界。
+- [配置示例说明](../config/examples/README_ZH.md)：可复制的三文件参考模板及可选字段注释，以及 SQLite、MySQL、多连接与受控写入示例。
 - [TOML 配置与迁移](guides/CONFIGURATION_ZH.md)：字段、默认值、密钥来源、权限、扩展导入及切换/回退。
 - [MCP 客户端指南](guides/TEST_MCP_CLIENT_GUIDE.md)：离线检查、协议检查与 preview/MRTR 审批示例。
 - [Query Skill受控热加载](guides/QUERY_SKILL_RELOAD_ZH.md)：显式校验并发布实例内Query快照，保留Mutation计划／令牌，与Host重启分开。
@@ -21,6 +22,7 @@
 - [Skills 安全策略](security/SAFETY.md)：原扩展治理约定；适用版本和当前契约入口见文首。
 - [名称／会话语义、SQLGlot 与 SQLite authorizer](architecture/V3_8_2_SQL_SEMANTICS_ZH.md).
 - [v3.8 实施决策](architecture/V3_8_IMPLEMENTATION_ZH.md)：包结构、实例状态与参考稿评审。
+- [v3.8.3 MCP Apps 审阅与实施计划](architecture/V3_8_3_MCP_APPS_PLAN_ZH.md)：完整只读交互闭环、统一大整数编码、协议与发布门槛；GUI 单独验收。
 - 架构背景：[Skills 设计](architecture/MCP_AGENTS_SKILLS_DESIGN.md)、[SQLite 适配器](architecture/SQLITE_ADAPTER_DESIGN.md)、[LLM 转 MCP 可行性](architecture/LLM_TO_MCP_FEASIBILITY_ANALYSIS.md)。
 - [工具契约与评估方法](guides/PROMPT_ENGINEERING_BEST_PRACTICES.md)：参数 schema、工具说明、提示词与行为检查。
 - [Agent 编排行为验证方法](guides/MCP_AGENT_BEHAVIOR_VALIDATION_ZH.md)：可复用的路由、渐进披露和成本评估方法。
@@ -37,6 +39,8 @@
 
 ### Skill 发布与完整工作流
 
+- v3.8.3 MCP Apps 已验证精确读取、stdio、正常安装版浏览器和 Copilot Query Skill 卡片工作流。[实施与分层验收](validation/v3.8/V3_8_3_MCP_APPS_2026_11_07_ZH.md) · [Copilot 现场记录](validation/v3.8/V3_8_3_MCP_APPS_2026_11_07_ZH.md#host-acceptance-20261123)
+- [v3.8.3 MySQL 空闲回收与视图生命周期](validation/v3.8/V3_8_3_IDLE_RECLAMATION_2026_11_16_ZH.md)：独立连接配置、关闭边界、实库回收补验及后续 Engine 初始化回归。
 - Query Skill：[工程验收](validation/v3.8/V3_8_2_QUERY_RELOAD_2026_10_28_ZH.md)、[原生14/14及Luna部分完成](validation/v3.8/V3_8_2_QUERY_RELOAD_RESTART_2026_10_28_ZH.md)。
 - [Mutation完整原生任务](validation/v3.8/V3_8_2_MUTATION_RELOAD_NATIVE_2026_10_29_ZH.md)：三个双轮3/3，独立业务／触发器一致；配置原字节恢复，两原消费者及当前Agent确认卸载，自有库删除、快照／审计保留。
 - [新父轮完整Agent验收](validation/v3.8/V3_8_2_NEW_TURN_BUSINESS_ACCEPTANCE_2026_10_29_REVISED_ZH.md)：双轮流程3/3、核心查询一致；严格完整任务2/3，保留一处降幅舍入误差。13业务请求／693155tokens，无A/B或通用Host保证；[单项定点](validation/v3.8/V3_8_2_NEW_TURN_CHILD_PROBE_2026_10_29_ZH.md)及历史失败独立归属。

@@ -4,3 +4,6 @@ connections = "connections.toml"
 skills = "skills.toml"
 [server]
 default_connection = "demo"
+[apps]
+# Optional GUI enhancement; text/JSON clients continue to work.
+enabled = false

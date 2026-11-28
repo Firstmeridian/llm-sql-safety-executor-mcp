@@ -15,3 +15,8 @@ read.mode = "allowlist"
 read.tables = ["orders"]
 read.allow_union = false
 timeouts.query_seconds = 15
+
+[connections.reporting.lifecycle]
+# All consumers of this alias share the configured pool lifecycle.
+idle_reclaim_enabled = false
+idle_timeout_seconds = 1200

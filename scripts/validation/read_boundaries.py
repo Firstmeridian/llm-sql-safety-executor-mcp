@@ -8,13 +8,17 @@ from __future__ import annotations
 import argparse
 import asyncio
 import gzip
-import hashlib
 import json
 from pathlib import Path
 import sqlite3
 import subprocess
 import sys
 import tempfile
+
+if __package__:
+    from .input_identity import runtime_identity
+else:
+    from input_identity import runtime_identity
 
 
 async def check(args):
@@ -119,8 +123,7 @@ async def check(args):
             assert db.execute("SELECT n FROM hidden").fetchall() == [(99,)]
         result = {"version": sql_safety_executor.__version__, "expected": args.expect, "calls": len(records),
             "cli": cli_results, "records": records, "data_unchanged": True,
-            "source_sha256": {str(p.relative_to(Path(sql_safety_executor.__file__).parent)): hashlib.sha256(p.read_bytes()).hexdigest()
-                for p in sorted(Path(sql_safety_executor.__file__).parent.rglob("*")) if p.is_file() and p.suffix in {".py", ".md"}},
+            "source_sha256": runtime_identity(Path(sql_safety_executor.__file__).resolve().parent),
             "recording_profile": "Real child stdio; decoded application content/structured results. Full frames/notifications not captured. Harmless counter UDF; private temporary fixtures only."}
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_bytes(gzip.compress((json.dumps(result, ensure_ascii=False, indent=2) + "\n").encode(), mtime=0))

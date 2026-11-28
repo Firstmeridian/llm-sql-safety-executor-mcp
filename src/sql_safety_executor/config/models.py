@@ -59,6 +59,11 @@ class ConnectionTimeouts(Model):
     connect_seconds: int | None = Field(default=None, ge=1)
 
 
+class ConnectionLifecycle(Model):
+    idle_reclaim_enabled: bool = False
+    idle_timeout_seconds: int = Field(default=1200, ge=1)
+
+
 class Defaults(Model):
     timeouts: Timeouts = Timeouts()
 
@@ -110,6 +115,10 @@ class Observability(Model):
     logging: Logging = Logging()
 
 
+class Apps(Model):
+    enabled: bool = False
+
+
 class ServerFile(Model):
     schema_version: Literal[1]
     files: Files
@@ -118,6 +127,7 @@ class ServerFile(Model):
     limits: Limits = Limits()
     defaults: Defaults = Defaults()
     observability: Observability = Observability()
+    apps: Apps = Apps()
 
 
 class RelationGrant(Model):
@@ -201,6 +211,7 @@ class Connection(Model):
     read: ReadPolicy = ReadPolicy()
     mutation: ConnectionMutation = ConnectionMutation()
     timeouts: ConnectionTimeouts = ConnectionTimeouts()
+    lifecycle: ConnectionLifecycle = ConnectionLifecycle()
 
     @model_validator(mode="after")
     def backend(self):
@@ -208,6 +219,8 @@ class Connection(Model):
             raise _config_error("mysql_settings_required_sqlite_forbidden")
         if self.type == "sqlite" and (self.sqlite is None or self.mysql is not None):
             raise _config_error("sqlite_settings_required_mysql_forbidden")
+        if self.lifecycle.idle_reclaim_enabled and self.type != "mysql":
+            raise _config_error("idle_reclaim_requires_mysql")
         return self
 
 
