@@ -312,12 +312,18 @@ class SQLiteAdapter(DatabaseAdapter):
 
                 try:
                     plan_reads = frozenset()
+                    count_reads = frozenset()
                     catalog_limit = 2048
                     while True:
                         if self._read_request is not None:
                             policy, analysis = self._read_request
+                            if count_reads and not sqlite_conn.in_transaction:
+                                # Hold a SQLite read snapshot from the column
+                                # proof through reprepare and result handling.
+                                connection.exec_driver_sql("BEGIN")
                             guard = build_read_guard(sqlite_conn, policy, self.analysis_context, analysis,
                                                      deadline=start_time + timeout, plan_reads=plan_reads,
+                                                     count_reads=count_reads,
                                                      catalog_limit=catalog_limit)
                             catalog_limit -= guard.catalog_lookups
                             self._active_guard = guard
@@ -326,23 +332,30 @@ class SQLiteAdapter(DatabaseAdapter):
                                 raise DatabaseQueryError("query_timeout")
                             statement = statement_text(sql, self.analysis_context, self._read_request[1] if self._read_request else None)
                             result = connection.execute(statement, params) if params else connection.execute(statement)
+                        except Exception as error:
+                            if guard is None or not (guard.pending_plan_reads or guard.pending_count_reads):
+                                raise
+                            original = getattr(error, "orig", error)
+                            if (guard.pending_count_reads
+                                    and getattr(original, "sqlite_errorcode", None) != sqlite3.SQLITE_AUTH):
+                                raise
+                            # The authorizer refused compilation. Resolve either
+                            # a verified EXPLAIN source or an ambiguous COUNT
+                            # callback before retrying the same bound statement.
+                            new_plans = guard.pending_plan_reads - plan_reads
+                            new_counts = guard.pending_count_reads - count_reads
+                            plan_reads = plan_reads.union(new_plans)
+                            count_reads = count_reads.union(new_counts)
+                            if not (new_plans or new_counts) or len(plan_reads) + len(count_reads) > 128:
+                                guard.denial = "view_scope_unresolved"
+                                raise
+                            guard.denial = None
+                        else:
                             try:
                                 return list(result.fetchall() if _fetch_limit is None
                                             else result.fetchmany(_fetch_limit + 1))
                             finally:
                                 result.close()
-                        except Exception:
-                            if guard is None or not guard.explain_dml or not guard.pending_plan_reads:
-                                raise
-                            # Preparation was refused. The only retryable reads
-                            # belong to a verified, original-SQL-bound DML plan;
-                            # no actual write or function evaluation is retried.
-                            new_reads = frozenset(guard.pending_plan_reads) - plan_reads
-                            plan_reads = plan_reads | new_reads
-                            if not new_reads or len(plan_reads) > 128:
-                                guard.denial = "view_scope_unresolved"
-                                raise
-                            guard.denial = None
                         finally:
                             # Trusted fixed catalog work on the next iteration
                             # runs after the callback returned, under the same

@@ -41,6 +41,7 @@
 
 - v3.8.3 MCP Apps 已验证精确读取、stdio、正常安装版浏览器和 Copilot Query Skill 卡片工作流。[实施与分层验收](validation/v3.8/V3_8_3_MCP_APPS_2026_11_07_ZH.md) · [Copilot 现场记录](validation/v3.8/V3_8_3_MCP_APPS_2026_11_07_ZH.md#host-acceptance-20261123)
 - [v3.8.3 MySQL 空闲回收与视图生命周期](validation/v3.8/V3_8_3_IDLE_RECLAMATION_2026_11_16_ZH.md)：独立连接配置、关闭边界、实库回收补验及后续 Engine 初始化回归。
+- [v3.8.3 SQLite 授权回调兼容性补修](validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md)记录云端失败的同环境提交对照、授权边界和补修验证。
 - Query Skill：[工程验收](validation/v3.8/V3_8_2_QUERY_RELOAD_2026_10_28_ZH.md)、[原生14/14及Luna部分完成](validation/v3.8/V3_8_2_QUERY_RELOAD_RESTART_2026_10_28_ZH.md)。
 - [Mutation完整原生任务](validation/v3.8/V3_8_2_MUTATION_RELOAD_NATIVE_2026_10_29_ZH.md)：三个双轮3/3，独立业务／触发器一致；配置原字节恢复，两原消费者及当前Agent确认卸载，自有库删除、快照／审计保留。
 - [新父轮完整Agent验收](validation/v3.8/V3_8_2_NEW_TURN_BUSINESS_ACCEPTANCE_2026_10_29_REVISED_ZH.md)：双轮流程3/3、核心查询一致；严格完整任务2/3，保留一处降幅舍入误差。13业务请求／693155tokens，无A/B或通用Host保证；[单项定点](validation/v3.8/V3_8_2_NEW_TURN_CHILD_PROBE_2026_10_29_ZH.md)及历史失败独立归属。

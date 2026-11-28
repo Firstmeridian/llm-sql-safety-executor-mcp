@@ -76,6 +76,15 @@ The subsequent lifecycle candidate also passed 16 installed-wheel browser
 scenarios.
 [Lifecycle candidate evidence](../validation/v3.8/V3_8_3_IDLE_RECLAMATION_2026_11_16_ZH.md)
 
+### SQLite authorization compatibility (November 28, 2026)
+
+SQLite 3.53.1 can include a schema in supplemental READ authorization events
+for view counts and trigger plans. The SQLite adapter now verifies the exact
+view dependency and its column metadata before retrying compilation of these
+reads. Direct table grants, verified trigger sources, and genuine empty-name
+column reads retain their authorization checks. Ambiguous supplemental events
+stay denied. [Runtime comparison and validation](../validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md)
+
 # v3.8.2 — Dialect/session semantics and execution authorization (October 16, 2026)
 
 ## Single managed-plan classifier (November 6, 2026)

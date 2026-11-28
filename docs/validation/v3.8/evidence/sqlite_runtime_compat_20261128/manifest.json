@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-28",
+  "baseline_commit": "631e0a57b64ee9df4193d2f8c7085e6c451cf5f9",
+  "scope": "Local installed-wheel release matrix on isolated SQLite and MySQL. Hosted runs belong to the previous commit.",
+  "runtime": {
+    "python": "3.12.14",
+    "sqlite": "3.53.1",
+    "python_sqlite_and_distributions_match_hosted_release_fingerprint": true,
+    "distribution_names_compared": 81,
+    "mysql": "8.0.46-0ubuntu0.24.04.5"
+  },
+  "original_hosted_failed_cases_passing": 45,
+  "local_release_gate": {
+    "release_ready": true,
+    "scenarios": {
+      "fast": "passed",
+      "sqlite_semantics": "passed",
+      "sqlite_reads": "passed",
+      "sqlite_writes": "passed",
+      "mysql_writes": "passed",
+      "mysql_unknown": "passed",
+      "mysql_reads": "passed"
+    },
+    "pytest": {
+      "passed": 4211,
+      "failed": 0,
+      "skipped": 4
+    },
+    "explicit_mysql_integration": 4,
+    "report_sha256": "331ee797cd4ec64d5b4e24c38413342a4774f3b7ffaccab132a340e9b9d0c2e6"
+  },
+  "installed_protocol": {
+    "wheel": "3.8.3",
+    "outside_repository": true,
+    "protocols": [
+      "2026-07-28",
+      "2025-11-25"
+    ],
+    "packaged_prompts": true,
+    "independent_mutation_descriptions": true,
+    "expiry_output_field_guidance": true,
+    "apps_on_and_off": true,
+    "packaged_ui_sha256": "a7ea8085e66e00af634b23147dceede419094e6a468e9fc500e52d3483373c0c",
+    "packaged_ui_bytes": 452540,
+    "resource_mime_and_csp": true,
+    "safe_integer_contract": true,
+    "node_available_at_runtime": false,
+    "gui_host_compatibility": "unverified"
+  },
+  "installed_browser": {
+    "startTime": "2026-11-28T14:44:54.347Z",
+    "duration": 115345.81,
+    "expected": 24,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "type_check_errors": 0,
+  "type_check_warnings": 0,
+  "package_files_compared": 86,
+  "wheel_sha256": "9062a2cba0b949fac293b36e65c32d54b89e86471ac97a9d2abd1cec5ad0b465",
+  "wheel_bytes": 391467,
+  "isolated_mysql_cleanup_verified": true
+}

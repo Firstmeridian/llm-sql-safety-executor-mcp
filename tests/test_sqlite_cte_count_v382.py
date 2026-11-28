@@ -3,9 +3,12 @@ import sqlite3
 
 import pytest
 
-from sql_safety_executor.database.authorizer import SQLiteReadGuard
+from sql_safety_executor.core.analysis import analyze_sql
+from sql_safety_executor.database.authorizer import SQLiteReadGuard, build_read_guard
 from sql_safety_executor.database.errors import DatabaseQueryError
 from sql_safety_executor.database.models import ConnectionPolicy, DatabaseConfig
+from sql_safety_executor.database.relations import RelationReference
+from sql_safety_executor.database.semantics import DialectContext
 from sql_safety_executor.database.sqlite import SQLiteAdapter
 
 
@@ -78,6 +81,98 @@ def test_missing_database_is_not_a_blanket_cte_name_exception():
     assert guard.authorize(sqlite3.SQLITE_READ, "selected", "", None, None) == sqlite3.SQLITE_DENY
     assert guard.authorize(sqlite3.SQLITE_READ, "selected", "n", None, None) == sqlite3.SQLITE_DENY
     assert guard.authorize(sqlite3.SQLITE_READ, "selected", "", "temp", None) == sqlite3.SQLITE_DENY
+
+
+def test_qualified_view_count_requires_catalog_proof_for_the_exact_dependency():
+    context = DialectContext("sqlite", "main")
+    policy = grant("main.report")
+    analysis = analyze_sql("SELECT COUNT(*) FROM main.report", context)
+    target = RelationReference("hidden", "main")
+    event = (sqlite3.SQLITE_READ, "hidden", "", "main", None)
+    with sqlite3.connect(":memory:") as database:
+        database.executescript("CREATE TABLE main.hidden(n); CREATE TEMP TABLE hidden(n);"
+                               "CREATE VIEW main.report AS SELECT n FROM main.hidden;")
+        first = build_read_guard(database, policy, context, analysis)
+        assert first.authorize(*event) == sqlite3.SQLITE_DENY
+        assert first.pending_count_reads == {target}
+        prepared = build_read_guard(database, policy, context, analysis,
+                                    count_reads=frozenset(first.pending_count_reads))
+        assert prepared.authorize(*event) == sqlite3.SQLITE_OK
+        assert prepared.authorize(sqlite3.SQLITE_READ, "hidden", "", "temp", None) == sqlite3.SQLITE_DENY
+        assert prepared.authorize(sqlite3.SQLITE_READ, "hidden", "n", "main", None) == sqlite3.SQLITE_DENY
+        assert prepared.authorize(sqlite3.SQLITE_READ, "hidden", "", "main", "unverified") == sqlite3.SQLITE_DENY
+        assert not prepared.pending_count_reads
+        with pytest.raises(DatabaseQueryError) as denied:
+            build_read_guard(database, policy, context, analyze_sql(
+                "SELECT COUNT(*) FROM main.report WHERE (SELECT COUNT(*) FROM main.hidden)>0", context))
+        assert denied.value.error_code == "table_access_denied"
+
+
+def test_qualified_count_proof_does_not_treat_a_real_empty_column_as_synthetic():
+    context = DialectContext("sqlite", "main")
+    policy = grant("main.report")
+    analysis = analyze_sql("SELECT * FROM main.report", context)
+    target = RelationReference("hidden", "main")
+    with sqlite3.connect(":memory:") as database:
+        database.executescript('CREATE TABLE hidden("" TEXT); CREATE VIEW report AS SELECT "" FROM hidden;')
+        guard = build_read_guard(database, policy, context, analysis, count_reads=frozenset({target}))
+        assert guard.authorize(sqlite3.SQLITE_READ, "hidden", "", "main", "report") == sqlite3.SQLITE_OK
+        assert guard.authorize(sqlite3.SQLITE_READ, "hidden", "", "main", None) == sqlite3.SQLITE_DENY
+        assert not guard.pending_count_reads
+
+
+def test_qualified_count_retry_uses_one_read_snapshot(adapter, monkeypatch):
+    from sql_safety_executor.database import sqlite as adapter_module
+
+    adapter.execute_write("CREATE VIEW counted AS SELECT n FROM hidden", {})
+    seen_transactions = []
+    native_authorize = SQLiteReadGuard.authorize
+
+    def qualified(self, action, first, second, schema, source):
+        if (action, first, second, schema, source) == (sqlite3.SQLITE_READ, "hidden", "", None, None):
+            schema = "main"  # Exercise the 3.53.1 callback on older SQLite too.
+        return native_authorize(self, action, first, second, schema, source)
+
+    def track_transaction(connection, *args, **kwargs):
+        seen_transactions.append(connection.in_transaction)
+        return build_read_guard(connection, *args, **kwargs)
+
+    monkeypatch.setattr(SQLiteReadGuard, "authorize", qualified)
+    monkeypatch.setattr(adapter_module, "build_read_guard", track_transaction)
+    assert adapter.execute_read("SELECT COUNT(*) FROM main.counted", policy=grant("main.counted")) == [(1,)]
+    assert seen_transactions == [False, True]
+    with adapter._engine.connect() as connection:
+        assert not connection.connection.dbapi_connection.in_transaction
+
+
+@pytest.mark.parametrize("fail_on", [1, 2])
+def test_count_proof_does_not_retry_function_evaluation(adapter, fail_on):
+    calls = []
+    pending_counts = []
+    target = RelationReference("hidden", "main")
+
+    def evaluate(value):
+        calls.append(value)
+        if len(calls) < fail_on:
+            return value
+        guard = adapter._active_guard
+        assert guard is not None
+        # Model a nested read's qualified COUNT callback across SQLite versions.
+        # A function exception reaches the outer statement as SQLITE_ERROR.
+        guard.authorize(sqlite3.SQLITE_READ, "hidden", "", "main", None)
+        pending_counts.append(guard.pending_count_reads.copy())
+        raise ValueError("test function failed during evaluation")
+
+    with adapter._engine.begin() as connection:
+        connection.exec_driver_sql("INSERT INTO main.hidden VALUES (100)")
+        connection.exec_driver_sql("CREATE VIEW main.checked_report AS SELECT n FROM main.hidden")
+        connection.connection.dbapi_connection.create_function("count_proof_eval", 1, evaluate)
+
+    with pytest.raises(DatabaseQueryError):
+        adapter.execute_read("SELECT count_proof_eval(n) FROM main.checked_report",
+                             policy=grant("main.checked_report"))
+    assert len(calls) == fail_on and pending_counts == [{target}]
+    assert adapter._active_guard is None and adapter._read_request is None
 
 
 @pytest.mark.parametrize("name,code", [("SLEEP", "expensive_function_denied"), ("USER", "server_state_denied")])

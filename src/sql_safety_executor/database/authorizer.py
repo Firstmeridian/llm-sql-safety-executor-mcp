@@ -28,6 +28,8 @@ class SQLiteReadGuard:
     denial: str | None = None
     prepared_plan_reads: frozenset[PlanRead] = frozenset()
     pending_plan_reads: set[PlanRead] = field(default_factory=set)
+    checked_count_reads: dict[RelationReference, bool] = field(default_factory=dict)
+    pending_count_reads: set[RelationReference] = field(default_factory=set)
     catalog_lookups: int = 0
     plan_count_sources: set[str] = field(default_factory=set)
     prepared_sources: set[str] = field(default_factory=set)
@@ -62,7 +64,8 @@ class SQLiteReadGuard:
                 return self.deny("table_access_denied")
             if fold(first) in _SQLITE_PRAGMA_OBJECTS:
                 return self.deny("server_state_denied")
-            unscoped_count = database is None and second == "" and (
+            unscoped = database is None
+            count_source = second == "" and (
                 source is None or not self.explain_dml and fold(source) in self.cte_names
                 or self.explain_dml and fold(source) in self.plan_count_sources
             )
@@ -102,20 +105,25 @@ class SQLiteReadGuard:
                 # may use this direct grant, independent of its source label.
                 if self.explain_dml:
                     allowed = allowed or self.policy.allows_resolved_relation(reference, self.default_schema)
-            if not allowed and unscoped_count:
-                # SQLite can drop the view source from an additional
-                # COUNT READ of its base. All physical roots were checked
-                # before activation; accept only a unique resolved base
-                # already in the authorized view dependency graph.
-                allowed = any(target == reference.key(case_sensitive=False)
-                              for _, target in self.view_edges)
-                allowed = allowed or any(target == reference.key(case_sensitive=False)
-                                         for _, target in self.virtual_edges)
-            allowed = allowed or (fold(source) if source is not None else None,
-                                  reference.key(case_sensitive=False)) in self.virtual_edges
-            allowed = allowed or reference.key(case_sensitive=False) in self.catalog_reads
-            allowed = allowed or reference.key(case_sensitive=False) in self.module_reads
-            allowed = allowed or fold(second or "") in self.module_columns.get(reference.key(case_sensitive=False), set())
+            key = reference.key(case_sensitive=False)
+            allowed = allowed or (fold(source) if source is not None else None, key) in self.virtual_edges
+            allowed = allowed or key in self.catalog_reads
+            allowed = allowed or key in self.module_reads
+            allowed = allowed or fold(second or "") in self.module_columns.get(key, set())
+            if not allowed and count_source:
+                # SQLite can drop the view source from an extra COUNT READ.
+                # Recover only a dependency resolved for this statement.
+                in_view = any(target == key for _, target in self.view_edges)
+                if unscoped:
+                    allowed = in_view or any(target == key for _, target in self.virtual_edges)
+                elif in_view and self.resolved_bindings.get(key.name) == {key}:
+                    # Newer SQLite can supply the schema here. This shape can
+                    # also be a genuine column read. Verify its identity using
+                    # fixed catalog SQL after this preparation has stopped.
+                    if key not in self.checked_count_reads:
+                        self.pending_count_reads.add(key)
+                        return self.deny("table_access_denied")
+                    allowed = self.checked_count_reads[key]
             if not allowed and source is not None and self.request_plan_read(first, database, source):
                 # An authorized view first reached from a trigger may need its
                 # dependency edges. Abort preparation; never inspect SQL here.
@@ -155,7 +163,9 @@ class SQLiteReadGuard:
 
 def build_read_guard(connection: sqlite3.Connection, policy: ConnectionPolicy,
                      context: DialectContext, analysis, *, deadline: float | None = None,
-                     plan_reads: frozenset[PlanRead] = frozenset(), catalog_limit: int = 2048) -> SQLiteReadGuard:
+                     plan_reads: frozenset[PlanRead] = frozenset(),
+                     count_reads: frozenset[RelationReference] = frozenset(),
+                     catalog_limit: int = 2048) -> SQLiteReadGuard:
     """Resolve authorized view edges before activating the read callback.
 
     Catalog SQL is fixed trusted bootstrap, never an untrusted query or callback
@@ -546,4 +556,19 @@ def build_read_guard(connection: sqlite3.Connection, policy: ConnectionPolicy,
         if not any(lookup(RelationReference(name, schema).key(case_sensitive=False))
                    is not None for schema in schemas)
     )
+    for target in sorted(count_reads, key=repr):
+        schema = target.schema
+        guard.checked_count_reads[target] = False
+        if (schema is None or guard.resolved_bindings.get(target.name) != {target}
+                or not any(dependency == target for _, dependency in guard.view_edges)):
+            continue
+        tables = catalog_pragma(schema, "table_list", target.name)
+        if not tables:
+            continue
+        actual_schema, actual_name, kind, *_ = tables[0]
+        if (RelationReference(actual_name, actual_schema).key(case_sensitive=False) != target
+                or kind not in {"table", "view"}):
+            continue
+        columns = catalog_pragma(schema, "table_xinfo", target.name, 65536)
+        guard.checked_count_reads[target] = bool(columns) and all(name != "" for _, name, *_ in columns)
     return guard
