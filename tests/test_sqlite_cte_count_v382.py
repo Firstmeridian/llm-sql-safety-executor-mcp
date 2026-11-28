@@ -2,6 +2,7 @@
 import sqlite3
 
 import pytest
+from fastmcp import Client
 
 from sql_safety_executor.core.analysis import analyze_sql
 from sql_safety_executor.database.authorizer import SQLiteReadGuard, build_read_guard
@@ -10,6 +11,8 @@ from sql_safety_executor.database.models import ConnectionPolicy, DatabaseConfig
 from sql_safety_executor.database.relations import RelationReference
 from sql_safety_executor.database.semantics import DialectContext
 from sql_safety_executor.database.sqlite import SQLiteAdapter
+from tests.test_external_read_review_v382 import review_server as review_server
+from tests.test_v38_config import bundle as bundle
 
 
 @pytest.fixture
@@ -49,6 +52,102 @@ def test_internal_view_cte_count_does_not_grant_its_base(adapter):
     with pytest.raises(DatabaseQueryError) as denied:
         adapter.execute_read("SELECT COUNT(*) FROM main.hidden", policy=grant("main.report"))
     assert denied.value.error_code == "table_access_denied"
+
+
+@pytest.mark.parametrize("combine, expected", [
+    pytest.param("", 2, id="simple"),
+    pytest.param(" UNION ALL SELECT n FROM leaf", 4, id="union-all"),
+])
+async def test_stored_view_sibling_cte_aggregate_through_mcp(review_server, tmp_path, combine, expected):
+    sql = "SELECT total FROM approved"
+    server = review_server(
+        sql,
+        ddl=(
+            "INSERT INTO orders VALUES(8);"
+            "CREATE VIEW leaf AS SELECT n FROM orders;"
+            f"CREATE VIEW inner_view AS SELECT n FROM leaf{combine};"
+            "CREATE VIEW approved AS WITH q AS (SELECT n FROM inner_view), "
+            "x AS (SELECT COUNT(1) AS total FROM q) SELECT total FROM x;"
+        ),
+        read={"mode": "allowlist", "tables": ["approved"], "allow_union": True},
+    )
+    with sqlite3.connect(tmp_path / "db.sqlite") as native:
+        rows = native.execute(sql).fetchall()
+    assert rows == [(expected,)]
+
+    async with Client(server) as client:
+        result = await client.call_tool("query", {"sql": sql})
+        assert result.structured_content.get("data") == [{"total": expected}], result.structured_content
+        skill = await client.call_tool("execute_query_skill", {"skill_name": "review-probe", "params": {}})
+        assert skill.structured_content.get("data") == [{"total": expected}], skill.structured_content
+        denied = await client.call_tool("query", {"sql": "SELECT COUNT(1) FROM orders"})
+        assert denied.structured_content["error_code"] == "table_access_denied"
+
+
+@pytest.mark.parametrize("schema", [None, "main"], ids=["schema-less", "qualified"])
+@pytest.mark.parametrize("definition, expected", [
+    pytest.param("n INTEGER", sqlite3.SQLITE_OK, id="normal"),
+    pytest.param('n INTEGER, "" TEXT', sqlite3.SQLITE_DENY, id="empty-column"),
+])
+def test_stored_view_cte_count_proof_cannot_borrow_sibling_dependency(schema, definition, expected):
+    context = DialectContext("sqlite", "main")
+    policy = grant("main.report")
+    analysis = analyze_sql("SELECT total, m FROM main.report", context)
+    bound = RelationReference("bound_base", "main")
+    unrelated = RelationReference("other_base", "main")
+    bound_event = (sqlite3.SQLITE_READ, bound.name, "", schema, "x")
+    with sqlite3.connect(":memory:") as database:
+        database.executescript(
+            f"CREATE TABLE bound_base({definition}); CREATE TABLE other_base(m);"
+            "CREATE VIEW leaf AS SELECT n FROM bound_base;"
+            "CREATE VIEW sibling_leaf AS SELECT m FROM other_base;"
+            "CREATE VIEW report AS WITH q AS (SELECT n FROM leaf), "
+            "x AS (SELECT COUNT(1) AS total FROM q), sibling AS (SELECT m FROM sibling_leaf) "
+            "SELECT x.total, sibling.m FROM x CROSS JOIN sibling;"
+        )
+        first = build_read_guard(database, policy, context, analysis)
+        assert first.authorize(*bound_event) == sqlite3.SQLITE_DENY
+        assert first.pending_count_reads == {bound}
+
+        prepared = build_read_guard(database, policy, context, analysis, count_reads=frozenset({bound, unrelated}))
+        assert prepared.authorize(*bound_event) == expected
+        assert prepared.authorize(sqlite3.SQLITE_READ, bound.name, "n", "main", "leaf") == sqlite3.SQLITE_OK
+        assert prepared.authorize(sqlite3.SQLITE_READ, bound.name, "n", schema, "x") == sqlite3.SQLITE_DENY
+        assert prepared.authorize(sqlite3.SQLITE_READ, unrelated.name, "", schema, "report") == sqlite3.SQLITE_OK
+        assert prepared.authorize(sqlite3.SQLITE_READ, unrelated.name, "", schema, "x") == sqlite3.SQLITE_DENY
+        assert not prepared.pending_count_reads
+
+
+def test_stored_view_cte_count_rejects_a_same_named_query_source():
+    context = DialectContext("sqlite", "main")
+    sql = "WITH x AS (SELECT 1) SELECT total FROM main.report CROSS JOIN x"
+    with sqlite3.connect(":memory:") as database:
+        database.executescript(
+            "CREATE TABLE base(n); INSERT INTO base VALUES(1),(2);"
+            "CREATE VIEW leaf AS SELECT n FROM base;"
+            "CREATE VIEW report AS WITH q AS (SELECT n FROM leaf), "
+            "x AS (SELECT COUNT(1) AS total FROM q) SELECT total FROM x;"
+        )
+        assert database.execute(sql).fetchall() == [(2,)]
+        with pytest.raises(DatabaseQueryError) as denied:
+            build_read_guard(database, grant("main.report"), context, analyze_sql(sql, context))
+        assert denied.value.error_code == "view_scope_unresolved"
+
+
+def test_stored_view_cte_edges_leave_schema_qualified_names_physical():
+    definition = (
+        "CREATE VIEW report AS WITH q AS (SELECT 1 AS n), "
+        "x AS (SELECT n FROM q), other AS (SELECT n FROM main.q) "
+        "SELECT x.n FROM x CROSS JOIN other"
+    )
+    analysis = analyze_sql(definition, DialectContext("sqlite", "main"), view_definition=True)
+    assert analysis.complete
+    assert {(use.source, use.name) for use in analysis.cte_uses} == {
+        ("x", "q"), (None, "x"), (None, "other"),
+    }
+    assert [(use.source, use.reference) for use in analysis.relation_uses] == [
+        ("other", RelationReference("q", "main")),
+    ]
 
 
 @pytest.mark.parametrize("schema", ["main", "temp", "aux"])

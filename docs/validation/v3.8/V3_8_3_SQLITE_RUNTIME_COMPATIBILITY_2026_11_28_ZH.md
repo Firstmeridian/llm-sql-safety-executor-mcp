@@ -100,11 +100,11 @@ SQLite 记录了正常的内层列读取，也为未提取列值的关系发出�
 
 #### 同类复查中确认的独立待办
 
-| 场景 | 复现与后续边界 |
-| --- | --- |
-| 同一个存储视图内，CTE `x` 从 CTE `q` 读取并计算 `COUNT(1)`，`q` 从内层视图读取 | 仅授权外层时，3.45.1 和 3.53.1 的上一份 wheel 与本批源码均报 `table_access_denied`。原生返回 4，内层去掉 UNION 的简化案例也可复现，原生返回 2。SQLite 将补充空列读取归到 `x`。独立补修需记录存储视图内 CTE 之间的词法引用并检查准确路径，避免把整个视图的依赖合并授予单个 CTE 来源。 |
-| SQLite 3.45.1 的非执行触发器 `EXPLAIN`，触发器从已授权 JSON 视图读取 `COUNT(*)` | `json_each` 和无列过滤的 `json_tree` 在上一份 wheel 与本批源码都报 `view_scope_unresolved`。该回调无 schema，来源是已验证触发器。3.53.1 的带 schema 回调通过。独立补修需确认从该触发器的显式授权视图到对应模块的依赖路径，并保留所有目录的同名遮蔽检查。普通表、FTS5 和直接在触发器中调用 JSON 模块的对照通过。 |
-| 只授权一个从 `main.sqlite_schema` 读取 `name` 的无过滤视图 | 用本批 wheel 经进程内 MCP `query` 复验。两版都能通过视图读出 `approved` 和 `orders`。原生 `COUNT(*)`、`COUNT(1)`、`SUM(1)` 均为 2。受管查询在 3.45.1 上均返回 2，在 3.53.1 上均误报 `table_access_denied`。已有目录视图用例带 `WHERE type='table'`，需要实际读取过滤列，未覆盖这个无过滤计划。[已有目录视图用例](../../../tests/test_external_read_review_v382.py) |
+| 场景 | 基线复现与授权边界 | 状态 |
+| --- | --- | --- |
+| 同一个存储视图内，CTE `x` 从 CTE `q` 读取并计算 `COUNT(1)`，`q` 从内层视图读取 | 仅授权外层时，两版均报 `table_access_denied`。带 UNION 和去掉 UNION 的简化案例原生分别返回 4 和 2。SQLite 将补充空列读取归到 `x`，需要核验实际的词法引用。 | 双版本专项通过。[跨 CTE 补修](#sqlite-stored-cte-count-fix) |
+| 只授权一个从 `main.sqlite_schema` 读取 `name` 的无过滤视图 | 两版都能读出 `approved` 和 `orders`。原生 `COUNT(*)`、`COUNT(1)`、`SUM(1)` 均为 2。受管查询在 3.45.1 返回 2，在 3.53.1 误报 `table_access_denied`。已有带 `WHERE type='table'` 的用例会读取过滤列。[目录视图用例](../../../tests/test_external_read_review_v382.py) | 待补修。 |
+| SQLite 3.45.1 的非执行触发器 `EXPLAIN`，触发器从已授权 JSON 视图读取 `COUNT(*)` | `json_each` 和无列过滤的 `json_tree` 均报 `view_scope_unresolved`。该回调无 schema，来源为触发器。3.53.1 的带 schema 回调通过。普通表、FTS5 和直接在触发器中调用 JSON 模块的对照通过。 | 待补修。 |
 
 <a id="sqlite-persistent-denial-audit"></a>
 
@@ -120,4 +120,16 @@ SQLite 记录了正常的内层列读取，也为未提取列值的关系发出�
 
 两版共同拒绝 258 项，仅 3.53.1 拒绝的 32 项均为有真实空名列时的 `COUNT(*)`。将同名的查询层 CTE 改名后，两版各恢复 90 项，其余 30 项仍触发空名列限制。对表中最后一组使用相同数据、没有空名列的配对夹具，两版分别恢复 138 项和 170 项。未授权物理依赖、无关视图分支和真实空名列另有边界对照，两版各 6 项通过。
 
-这 900 项中的拒绝均符合已记录的两项歧义限制。上表未涵盖的跨 CTE 聚合、触发器读取 JSON 视图、无过滤目录视图仍是三个独立的合法查询误拒，详见[待办记录](#sqlite-count-source-open)。[歧义处理约定](../../security/DESIGN_RISK_REGISTER_ZH.md) · [复查方法](../../../scripts/validation/README.md#sqlite-authorizer-compatibility)
+这 900 项中的拒绝均符合已记录的两项歧义限制。上表未涵盖的三个独立误拒另按[逐项清单](#sqlite-count-source-open)验收。[歧义处理约定](../../security/DESIGN_RISK_REGISTER_ZH.md) · [复查方法](../../../scripts/validation/README.md#sqlite-authorizer-compatibility)
+
+### 三项来源与目录误拒的分步补修（2026-11-29）
+
+`9330a43` 封存上述两批视图计数补修及其验收记录。以该提交对应的正常安装 wheel 为比较基线。版本仍为 v3.8.3，SQLite 最低版本保持现行要求。
+
+<a id="sqlite-stored-cte-count-fix"></a>
+
+#### 1. 存储视图内跨 CTE 聚合
+
+在 3.45.1 和 3.53.1 的基线 wheel 中，仅授权外层视图时，简单和 `UNION ALL` 夹具通过 MCP `query` 均误报 `table_access_denied`。修订从已有 SQL 分析保留存储视图内实际发生的词法引用，将补充回调的 CTE 来源绑定到唯一的所属视图和声明，并沿 `x → q → 内层视图` 核验依赖。每种来源仍使用同一读快照的列目录证明。
+
+修后两版的 `query` 和 Query Skill 读取外层视图结果列，分别返回 **2／4**，与原生一致。实际空名列、同名来源、同视图内无关兄弟 CTE 和未获授权的底表仍受原授权边界约束。已有 900 项矩阵逐例结果与基线一致。目录视图和旧版触发器计划继续按公开待办顺序跟踪。[专项回归](../../../tests/test_sqlite_cte_count_v382.py)

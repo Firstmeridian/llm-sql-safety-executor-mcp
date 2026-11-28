@@ -59,6 +59,12 @@ class CTEDeclaration:
 
 
 @dataclass(frozen=True)
+class CTEUse:
+    name: str
+    source: str | None  # Innermost CTE body; None means the view body.
+
+
+@dataclass(frozen=True)
 class RelationUse:
     reference: RelationReference
     scope: int
@@ -99,6 +105,7 @@ class SQLAnalysis:
     has_locking_read: bool = False
     has_session_assignment: bool = False
     virtual_relations: tuple[VirtualRelationUse, ...] = ()
+    cte_uses: frozenset[CTEUse] = frozenset()
 
     @property
     def complete(self) -> bool:
@@ -539,6 +546,7 @@ def analyze_sql(sql: str, context: DialectContext, *, view_definition: bool = Fa
     scopes = 0
     scope_records: list[QueryScope] = []
     cte_records: list[CTEDeclaration] = []
+    cte_uses: set[CTEUse] = set()
     relation_uses: list[RelationUse] = []
     virtual_relations: list[VirtualRelationUse] = []
     token_at = {token.start: token for token in tokens}
@@ -625,7 +633,10 @@ def analyze_sql(sql: str, context: DialectContext, *, view_definition: bool = Fa
         occurrence(parts[-1], "cte" if is_cte else "relation", scope)
         if schema is not None:
             occurrence(parts[0], "schema", scope)
-        if not is_cte:
+        if is_cte:
+            if view_definition and context.dialect == "sqlite":
+                cte_uses.add(CTEUse(context.cte_key(name), context.cte_key(source) if source is not None else None))
+        else:
             ref = RelationReference(name, schema)
             relations.add(ref)
             relation_uses.append(RelationUse(ref, scope, source))
@@ -736,6 +747,7 @@ def analyze_sql(sql: str, context: DialectContext, *, view_definition: bool = Fa
         type(tree).__name__.lower() if explained else None,
         locking_read, session_assignment,
         tuple(virtual_relations),
+        frozenset(cte_uses),
     )
 
 

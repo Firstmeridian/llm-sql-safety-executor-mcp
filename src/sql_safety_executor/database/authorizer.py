@@ -16,14 +16,20 @@ from .sqlite_virtual import fts5_definition
 PlanRead = tuple[str | None, str | None, str | None]  # table (None: source only), database, source
 
 
+@dataclass(frozen=True)
+class ViewCountScope:
+    view: RelationReference
+    cte: str | None = None
+
+
 @dataclass
 class SQLiteReadGuard:
     policy: ConnectionPolicy
     default_schema: str
     cte_names: frozenset[str] = frozenset()
     view_edges: set[tuple[str, RelationReference]] = field(default_factory=set)
-    count_view_sources: dict[str, RelationReference] = field(default_factory=dict)
-    view_dependencies: dict[RelationReference, set[RelationReference]] = field(default_factory=dict)
+    count_view_sources: dict[str, ViewCountScope] = field(default_factory=dict)
+    view_dependencies: dict[ViewCountScope, set[RelationReference | ViewCountScope]] = field(default_factory=dict)
     resolved_bindings: dict[str, set[RelationReference]] = field(default_factory=dict)
     ephemeral_ctes: frozenset[str] = frozenset()
     explain_dml: bool = False
@@ -64,18 +70,19 @@ class SQLiteReadGuard:
         )
 
     def has_view_count_dependency(self, source: str, target: RelationReference) -> bool:
-        owner = self.count_view_sources.get(source)
-        if owner is None:
+        scope = self.count_view_sources.get(source)
+        if scope is None:
             return False
-        pending = [owner]
-        seen = {owner}
+        pending = [scope]
+        seen = {scope}
         while pending:
             for dependency in self.view_dependencies.get(pending.pop(), ()):
                 if dependency == target:
                     return True
-                if dependency in self.view_dependencies and dependency not in seen:
-                    seen.add(dependency)
-                    pending.append(dependency)
+                child = ViewCountScope(dependency) if isinstance(dependency, RelationReference) else dependency
+                if child in self.view_dependencies and child not in seen:
+                    seen.add(child)
+                    pending.append(child)
         return False
 
     def authorize(self, action: int, first: str | None, second: str | None,
@@ -330,7 +337,11 @@ def build_read_guard(connection: sqlite3.Connection, policy: ConnectionPolicy,
             guard.resolved_bindings.setdefault(alias.name, set()).add(alias)
         return aliases
 
-    def record_virtuals(result, owner: RelationReference | None = None):
+    def view_count_dependencies(owner: RelationReference, source: str | None):
+        scope = ViewCountScope(owner, fold(source) if source is not None else None)
+        return guard.view_dependencies.setdefault(scope, set())
+
+    def record_virtuals(result, owner: RelationReference | None = None, *, view_definition: bool = False):
         for use in result.virtual_relations:
             if use.kind == "sqlite_named":
                 target = resolve(RelationReference(use.name, use.schema), owner.schema if owner is not None else None)
@@ -360,6 +371,8 @@ def build_read_guard(connection: sqlite3.Connection, policy: ConnectionPolicy,
                     raise DatabaseQueryError("view_scope_unresolved")
                 if owner is not None:
                     guard.view_edges.add((fold(use.source) if use.source is not None else owner.name, stored))
+                    if view_definition:
+                        view_count_dependencies(owner, use.source).add(stored)
                 visit(stored)
                 continue
             if use.schema is not None and fold(use.schema) != schema:
@@ -370,10 +383,15 @@ def build_read_guard(connection: sqlite3.Connection, policy: ConnectionPolicy,
             guard.virtual_edges.add((source, target))
             guard.resolved_bindings.setdefault(target.name, set()).add(target)
             guard.json_count_bindings[target] = target
+            if owner is not None and view_definition:
+                view_count_dependencies(owner, use.source).add(target)
             if owner is not None and owner.schema not in {None, "temp"}:
                 # A persistent attached view can supply its schema on the
                 # supplemental READ. The module's column READs still use main.
-                guard.json_count_bindings[RelationReference(target.name, owner.schema)] = target
+                alias = RelationReference(target.name, owner.schema)
+                guard.json_count_bindings[alias] = target
+                if view_definition:
+                    view_count_dependencies(owner, use.source).add(alias)
 
     visited: set[RelationReference] = set()
     source_schemas: dict[str, str | None] = {}
@@ -457,22 +475,27 @@ def build_read_guard(connection: sqlite3.Connection, policy: ConnectionPolicy,
         code = restricted_function_code(result.functions)
         if code is not None:
             raise DatabaseQueryError(code)
-        record_virtuals(result, reference)
+        record_virtuals(result, reference, view_definition=True)
         labels = [fold(cte.name) for cte in result.ctes]
         if len(labels) != len(set(labels)):
             raise DatabaseQueryError("view_scope_unresolved")
         for label in labels:
             source_owner(label, reference)
             candidate_ctes.add(label)
+        # Scope visibility was checked by the analyzer. Unique declarations
+        # within this catalog view let us use their names as local identities.
+        for use in result.cte_uses:
+            view_count_dependencies(reference, use.source).add(ViewCountScope(reference, use.name))
         for use in result.relation_uses:
             if fold(use.reference.name) in _SQLITE_PRAGMA_OBJECTS:
                 raise DatabaseQueryError("server_state_denied")
             target = resolve(use.reference, reference.schema)
             if target is None:
                 raise DatabaseQueryError("unknown_table")
-            guard.view_edges.add((fold(use.source) if use.source is not None else reference.name, target))
-            guard.view_edges.update((fold(use.source) if use.source is not None else reference.name, alias)
-                                    for alias in catalog_aliases(target))
+            dependencies = catalog_aliases(target) | {target}
+            source = fold(use.source) if use.source is not None else reference.name
+            guard.view_edges.update((source, edge) for edge in dependencies)
+            view_count_dependencies(reference, use.source).update(dependencies)
             if len(guard.view_edges) > 1024:
                 raise DatabaseQueryError("view_scope_unresolved")
             visit(target)
@@ -562,23 +585,13 @@ def build_read_guard(connection: sqlite3.Connection, policy: ConnectionPolicy,
                 guard.prepared_sources.add(source)
             else:
                 raise DatabaseQueryError("view_scope_unresolved")
-    # Keep source labels for column READs and catalog owners for supplemental
-    # reads separate. A view-local CTE's direct edges belong to its owner view.
+    # Start supplemental reads at a verified view or, for SELECT, at its
+    # unambiguous local CTE. SQLite supplies no schema or scope for this label.
     guard.count_view_sources = {
-        owner.name: owner for owner in visited
+        owner.name: ViewCountScope(owner) for owner in visited
         if owner.name not in candidate_ctes and owner.name not in guard.cte_names
         and owner.name not in trigger_labels
     }
-    for label, target in guard.view_edges | guard.virtual_edges:
-        owner = source_owners.get(label) if label is not None else None
-        if owner is None or owner not in visited:
-            continue
-        dependencies = guard.view_dependencies.setdefault(owner, set())
-        dependencies.add(target)
-        if (label, target) in guard.virtual_edges:
-            alias = RelationReference(target.name, owner.schema)
-            if guard.json_count_bindings.get(alias) == target:
-                dependencies.add(alias)
     if guard.explain_dml:
         for name, database, source in sorted(plan_reads, key=repr):
             if name is None or database is not None or (name, source) in guard.trigger_cte_reads:
@@ -608,6 +621,11 @@ def build_read_guard(connection: sqlite3.Connection, policy: ConnectionPolicy,
         if not any(lookup(RelationReference(name, schema).key(case_sensitive=False))
                    is not None for schema in schemas)
     )
+    if not guard.explain_dml:
+        for label in guard.ephemeral_ctes:
+            owner = source_owners.get(label)
+            if owner is not None and owner in visited:
+                guard.count_view_sources[label] = ViewCountScope(owner, label)
     for target in sorted(count_reads, key=repr):
         guard.checked_count_reads[target] = False
         column_source = guard.json_count_bindings.get(target, target)

@@ -94,6 +94,11 @@ When SQLite attributes supplemental reads to a containing view, nested
 outer-view grant. The authorizer checks the verified dependency path and
 column metadata on both SQLite runtimes. [Nested-view compatibility checks](../validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#nested-union-view-count-fix)
 
+Stored views with aggregates across CTEs now resolve supplemental reads
+through the referenced CTE declarations. Unrelated CTEs and ambiguous
+source labels retain their existing authorization boundaries.
+[CTE compatibility checks](../validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-stored-cte-count-fix)
+
 # v3.8.2 — Dialect/session semantics and execution authorization (October 16, 2026)
 
 ## Single managed-plan classifier (November 6, 2026)
