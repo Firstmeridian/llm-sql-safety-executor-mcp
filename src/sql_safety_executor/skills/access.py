@@ -12,7 +12,7 @@ from sql_safety_executor.database.relations import RelationReference
 from sql_safety_executor.database.outcomes import MetadataQueryError
 from sql_safety_executor.core.connections import read_access_enabled
 from sql_safety_executor.core.policy import _validate_sql_query_policy
-from sql_safety_executor.database.errors import DatabaseQueryError
+from sql_safety_executor.database.errors import DatabaseQueryError, SQLITE_RUNTIME_UNSUPPORTED
 from sql_safety_executor.skills.catalog import SkillMetadata
 
 logger = logging.getLogger(__name__)
@@ -203,6 +203,8 @@ def _get_skill_schema_snapshot(
         json_names = (connection.adapter.get_json_name_observation()
                         if connection.db_type == "sqlite" else None)
     except MetadataQueryError as exc:
+        if exc.error_code == SQLITE_RUNTIME_UNSUPPORTED:
+            raise
         logger.warning("Skills schema readiness check unavailable: %s", exc)
         return _SkillSchemaSnapshot(
             enabled=True,
@@ -556,7 +558,8 @@ def _related_available_skill_names(
 def _ensure_skill_schema_ready(
     runtime, meta: SkillMetadata, connection: ConnectionContext
 ) -> None:
-    """Raise a ToolError if the current database is missing required tables."""
+    """Check the runtime and required schema before admitting Skill execution."""
+    connection.adapter.require_supported_runtime()
     if not runtime.config.skills.readiness.check_schema or not _required_skill_tables(meta, connection):
         return
 

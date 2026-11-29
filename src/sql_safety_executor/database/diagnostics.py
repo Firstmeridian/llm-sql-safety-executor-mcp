@@ -17,6 +17,7 @@ from typing import Annotated, Callable, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from .errors import DatabaseQueryError, SQLITE_RUNTIME_UNSUPPORTED
 from .models import DatabaseConfig
 from .registry import create_adapter
 
@@ -41,6 +42,9 @@ class FailedCheck(_CheckBase):
     status: Literal["failed"]
     connected: Literal[False]
     error: str
+    error_code: Literal["sqlite_runtime_unsupported"] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
 
 class IncompleteCheck(_CheckBase):
@@ -107,7 +111,16 @@ def probe_connection(config: DatabaseConfig) -> ConnectedCheck | FailedCheck:
                 db_type=config.db_type, status="failed", connected=False, error=message
             )
     except Exception as exc:
-        logger.warning("Connection diagnostic failed: %s", type(exc).__name__)
+        if isinstance(exc, DatabaseQueryError) and exc.error_code == SQLITE_RUNTIME_UNSUPPORTED:
+            result = FailedCheck(
+                db_type=config.db_type,
+                status="failed",
+                connected=False,
+                error=str(exc),
+                error_code=SQLITE_RUNTIME_UNSUPPORTED,
+            )
+        else:
+            logger.warning("Connection diagnostic failed: %s", type(exc).__name__)
     finally:
         if adapter is not None:
             try:

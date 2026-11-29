@@ -2,9 +2,47 @@ name: tests-and-wheel
 on: [push, pull_request]
 permissions:
   contents: read
+env:
+  FLOOR_CPYTHON: cpython-3.12.14-linux-x86_64-gnu
 jobs:
+  sqlite-authorizer-compatibility:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4 # v10.1.0
+        with:
+          version: '0.12.19'
+          enable-cache: true
+      - name: Install one wheel for the floor and the system-linked Python
+        id: install
+        shell: bash
+        run: |
+          uv python install --no-bin "$FLOOR_CPYTHON"
+          floor_python="$(uv python find --managed-python "$FLOOR_CPYTHON")"
+          uv build --python "$floor_python" --wheel --out-dir "$RUNNER_TEMP/sqlite-wheel"
+          sha256sum "$RUNNER_TEMP"/sqlite-wheel/*.whl
+          install_wheel() {
+            local environment="$RUNNER_TEMP/sqlite-$1"
+            # The validate job runs Pyright with its Node.js runtime.
+            UV_PROJECT_ENVIRONMENT="$environment" uv sync --python "$2" --frozen --group dev \
+              --no-install-project --no-install-package pyright --no-install-package nodejs-wheel-binaries
+            uv pip install --python "$environment/bin/python" --no-deps "$RUNNER_TEMP"/sqlite-wheel/*.whl
+          }
+          install_wheel floor "$floor_python"
+          install_wheel system /usr/bin/python3.12
+      - name: Minimum SQLite 3.53.1 authorizer regressions
+        run: '"$RUNNER_TEMP/sqlite-floor/bin/python" -I scripts/validation/sqlite_compatibility.py 3.53.1'
+      - name: Newer SQLite 3.54.1 authorizer regressions
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          /usr/bin/python3.12 scripts/validation/build_ci_sqlite.py "$RUNNER_TEMP/sqlite-library"
+          LD_LIBRARY_PATH="$RUNNER_TEMP/sqlite-library" "$RUNNER_TEMP/sqlite-system/bin/python" -I scripts/validation/sqlite_compatibility.py 3.54.1
+
   validate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -26,9 +64,14 @@ jobs:
       - uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4 # v10.1.0
         with:
           version: '0.12.19'
-          python-version: '3.12'
           enable-cache: true
-      - run: uv sync --frozen --group dev
+      - name: Select and verify the runtime used by fast and browser tests
+        run: |
+          uv python install --no-bin "$FLOOR_CPYTHON"
+          floor_python="$(uv python find --managed-python "$FLOOR_CPYTHON")"
+          echo "UV_PYTHON=$floor_python" >> "$GITHUB_ENV"
+          uv sync --frozen --group dev --python "$floor_python"
+          .venv/bin/python -I scripts/validation/sqlite_compatibility.py --runtime-only
       - name: Browser Apps contracts (simulated Host; GUI compatibility remains unverified)
         working-directory: frontend
         env:
@@ -60,7 +103,8 @@ jobs:
         shell: bash
         run: |
           uv export --frozen --no-dev --no-emit-project --format requirements-txt --output-file /tmp/server-requirements.txt > /dev/null
-          uv venv /tmp/sql-safety-wheel
+          uv venv --python "$UV_PYTHON" /tmp/sql-safety-wheel
+          /tmp/sql-safety-wheel/bin/python -I scripts/validation/sqlite_compatibility.py --runtime-only
           uv pip sync --python /tmp/sql-safety-wheel/bin/python /tmp/server-requirements.txt
           uv pip install --python /tmp/sql-safety-wheel/bin/python --no-deps dist/*.whl
           /tmp/sql-safety-wheel/bin/python scripts/verify_installed.py

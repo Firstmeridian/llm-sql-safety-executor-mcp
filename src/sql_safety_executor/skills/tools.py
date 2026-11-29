@@ -25,8 +25,10 @@ from sql_safety_executor.core.constants import (
 from sql_safety_executor.core.connections import _resolve_connection_context
 from sql_safety_executor.core.policy import _prepare_sql_read
 from sql_safety_executor.database.errors import DatabaseQueryError
+from sql_safety_executor.database.outcomes import MetadataQueryError
 from sql_safety_executor.core.results import (
     _context_client_id,
+    _metadata_failure_result,
     _prepare_read_result,
     ReadResultError,
     _skill_tool_result,
@@ -129,7 +131,13 @@ async def list_skills(
     )
 
     skills = runtime.catalog.get_skills_cache()
-    schema_snapshot = _get_skill_schema_snapshot(runtime, connection)
+    try:
+        schema_snapshot = _get_skill_schema_snapshot(runtime, connection)
+    except MetadataQueryError as error:
+        return await _metadata_failure_result(
+            runtime, ctx=ctx, tool_name="list_skills", start_time=start_time,
+            connection=connection, error=error,
+        )
     category_catalog = [
         meta
         for name, meta in sorted(skills.items())
@@ -285,7 +293,13 @@ async def get_skill_detail(
         raise ToolError(msg)
 
     meta = skills[skill_name]
-    schema_snapshot = _get_skill_schema_snapshot(runtime, connection)
+    try:
+        schema_snapshot = _get_skill_schema_snapshot(runtime, connection)
+    except MetadataQueryError as error:
+        return await _metadata_failure_result(
+            runtime, ctx=ctx, tool_name="get_skill_detail", start_time=start_time,
+            connection=connection, error=error,
+        )
     availability = _skill_availability_state(runtime, meta, schema_snapshot, connection)
     if meta.type == "query" and availability["executable"]:
         usage_hint = (
@@ -408,8 +422,8 @@ async def execute_query_skill(
     if not decision.allowed:
         failure = decision.error_payload()
     else:
-        _ensure_skill_schema_ready(runtime, meta, connection)
         try:
+            _ensure_skill_schema_ready(runtime, meta, connection)
             result = connection.adapter.execute_read(sql_template, params=validated_params, policy=connection.policy, analysis=plan.analysis if plan is not None else None)
             prepared = _prepare_read_result(runtime, result)
         except (DatabaseQueryError, ReadResultError) as error:

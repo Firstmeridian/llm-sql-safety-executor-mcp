@@ -514,6 +514,7 @@ GitHub Copilot Chat in VS Code can call this project's SQL tools. For a new Copi
 
 #### 1. Preparation
 *   Use a VS Code version with MCP support, Python ≥3.12, and uv.
+*   For the SQLite example, choose a Python that loads SQLite ≥3.53.1. Run `uv run python -c "import sqlite3; print(sqlite3.sqlite_version)"` in the project environment before configuring the Host.
 *   Use the built-in **GitHub Copilot Chat** in VS Code 1.116 or later; older supported VS Code versions may require a compatible standalone extension. See the [official change](https://code.visualstudio.com/updates/v1_116#_github-copilot-is-now-builtin).
 *   Ensure project dependencies are installed (run `uv sync --frozen --group dev` in the project path).
 *   Check the SQLite example with `uv run sql-safety-executor config check --config config/examples/sqlite/server.toml`; create your own TOMLs using [Configuration](#configuration) for real targets.
@@ -2459,6 +2460,7 @@ For complete design details, execution flow diagrams, and industry best practice
 ## Requirements
 
 - Python 3.12+ and a MySQL or SQLite database.
+- SQLite connections require SQLite 3.53.1 or later in the Python interpreter that launches the server. Check that interpreter with `python -c "import sys, sqlite3; print(sys.executable, sqlite3.sqlite_version)"`. The first SQLite connection attempt on an older runtime returns `sqlite_runtime_unsupported` with both versions. MySQL aliases remain usable. [Configuration and rollout](docs/guides/CONFIGURATION_ZH.md#sqlite-runtime-minimum)
 - FastMCP 4.0.10 / MCP SDK 2.2.0; SQLAlchemy, SQLGlot, PyMySQL, Pydantic and PyYAML are managed by `pyproject.toml` and locked in `uv.lock`.
 - AutoGen examples use a separate environment. Indirect python-dotenv installation does not imply support for old environment configuration.
 

@@ -3,14 +3,21 @@ import logging
 from enum import Enum
 from typing import Any, Callable
 
+from .errors import DatabaseQueryError, SQLITE_RUNTIME_UNSUPPORTED
+
 logger = logging.getLogger(__name__)
 
 
 class MetadataQueryError(RuntimeError):
     """Signal that adapter metadata could not be read without exposing DB details."""
 
-    def __init__(self, operation: str):
-        super().__init__(f"Database metadata query failed while {operation}.")
+    def __init__(self, operation: str, *, query_error: DatabaseQueryError | None = None):
+        if query_error is not None and query_error.error_code == SQLITE_RUNTIME_UNSUPPORTED:
+            self.error_code = query_error.error_code
+            super().__init__(str(query_error))
+        else:
+            self.error_code = "metadata_query_failed"
+            super().__init__(f"Database metadata query failed while {operation}.")
 
 
 class WriteExecutionOutcome(str, Enum):

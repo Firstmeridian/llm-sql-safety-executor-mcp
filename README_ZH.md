@@ -505,6 +505,7 @@ VS Code 中的 GitHub Copilot Chat 可以调用本项目的 SQL 工具。首次�
 
 #### 1. 准备工作
 *   使用支持 MCP 的 VS Code，并安装 Python ≥3.12 和 uv。
+*   若使用 SQLite 示例，请选用实际加载 SQLite ≥3.53.1 的 Python。配置 Host 前，在项目环境中运行 `uv run python -c "import sqlite3; print(sqlite3.sqlite_version)"` 核对。
 *   VS Code 1.116 及以后使用内置 **GitHub Copilot Chat**；较早且仍受支持的版本可能需要安装相匹配的独立扩展，见[官方变更说明](https://code.visualstudio.com/updates/v1_116#_github-copilot-is-now-builtin)。
 *   确保本项目已安装依赖 (在本项目路径下运行 `uv sync --frozen --group dev`)。
 *   先运行 `uv run sql-safety-executor config check --config config/examples/sqlite/server.toml` 验证 SQLite 示例；实际数据库按下方[配置](#配置)创建三份 TOML。
@@ -2307,6 +2308,7 @@ execute_query_skill("sample-monthly-sales-report", {"year": 2026, "month": 1})
 ## 依赖要求
 
 - Python 3.12+，MySQL 或 SQLite 数据库。
+- SQLite 连接要求实际启动服务的 Python 加载 SQLite 3.53.1 或以上。可用该解释器执行 `python -c "import sys, sqlite3; print(sys.executable, sqlite3.sqlite_version)"`。低于下限时，首次尝试使用 SQLite 别名会返回 `sqlite_runtime_unsupported` 并报告两个版本。MySQL 别名仍可使用。[配置与迁移](docs/guides/CONFIGURATION_ZH.md#sqlite-runtime-minimum)
 - FastMCP 4.0.10 / MCP SDK 2.2.0；SQLAlchemy、SQLGlot、PyMySQL、Pydantic 和 PyYAML 等依赖由 `pyproject.toml` 管理、`uv.lock` 锁定。
 - AutoGen 示例采用独立环境，不进入核心运行依赖。间接依赖中可能存在 python-dotenv，不代表项目继续支持旧配置。
 

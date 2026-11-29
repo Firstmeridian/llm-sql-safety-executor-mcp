@@ -1,8 +1,13 @@
 """Typed read failures with fixed public categories, independent of SQL text."""
 
 import sqlite3
+from typing import Final
+
+MINIMUM_SQLITE_VERSION: Final = (3, 53, 1)
+SQLITE_RUNTIME_UNSUPPORTED: Final = "sqlite_runtime_unsupported"
 
 _MESSAGES = {
+    SQLITE_RUNTIME_UNSUPPORTED: "SQLite runtime {actual} is unsupported. SQLite {minimum} or newer is required.",
     "session_semantics_unavailable": "Execution session semantics could not be established.",
     "table_access_denied": "The resolved database object is not authorized.",
     "server_state_denied": "Server state access is not allowed through raw SQL.",
@@ -51,7 +56,13 @@ class DatabaseQueryError(RuntimeError):
             raise ValueError("Unknown query error category")
         self.error_code = error_code
         self.hint = _HINTS.get(error_code)
-        super().__init__(_MESSAGES[error_code])
+        message = _MESSAGES[error_code]
+        if error_code == SQLITE_RUNTIME_UNSUPPORTED:
+            message = message.format(
+                actual=sqlite3.sqlite_version,
+                minimum=".".join(map(str, MINIMUM_SQLITE_VERSION)),
+            )
+        super().__init__(message)
 
     def error_payload(self) -> dict:
         payload = {"success": False, "error_code": self.error_code, "error": str(self)}

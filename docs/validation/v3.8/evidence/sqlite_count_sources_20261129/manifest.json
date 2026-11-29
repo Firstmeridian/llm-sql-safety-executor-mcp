@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-29",
+  "version": "3.8.3",
+  "base_commit": "3e43f4e7c932f3cc2a63328fea28ce6838e87063",
+  "catalog_fix_wheel_sha256": "51233d27c77ccdd8b6253ead0663e56a1a858352657ae7cbe0fa0bd1493e401a",
+  "merged_wheel_sha256": "e61675c114e8834e03fe0be8fc85af261b069ccb22e9fe1df39b1d4d5fa04a21",
+  "wheel_bytes": 392823,
+  "runtime_files_checked": 86,
+  "changed_runtime_files_since_catalog_fix": [
+    "database/authorizer.py"
+  ],
+  "runtimes": {
+    "3.45.1": {
+      "python": "3.12.3",
+      "focused_tests_passed": 73,
+      "prior_matrix": {
+        "cases": 900,
+        "native_matches": 642,
+        "expected_denials": 258,
+        "changed": 0
+      },
+      "trigger_plans": {
+        "inprocess": {
+          "cases": 12,
+          "corrected": 4,
+          "success_preserved": 8,
+          "data_unchanged": true
+        },
+        "stdio": {
+          "cases": 4,
+          "corrected": 4,
+          "success_preserved": 0,
+          "data_unchanged": true
+        }
+      },
+      "catalog_stdio_auto_and_legacy": {
+        "query": 2,
+        "query_skill": 2,
+        "direct_catalog": "table_access_denied"
+      }
+    },
+    "3.53.1": {
+      "python": "3.12.14",
+      "focused_tests_passed": 73,
+      "prior_matrix": {
+        "cases": 900,
+        "native_matches": 610,
+        "expected_denials": 290,
+        "changed": 0
+      },
+      "trigger_plans": {
+        "inprocess": {
+          "cases": 12,
+          "corrected": 0,
+          "success_preserved": 12,
+          "data_unchanged": true
+        },
+        "stdio": {
+          "cases": 4,
+          "corrected": 0,
+          "success_preserved": 4,
+          "data_unchanged": true
+        }
+      },
+      "catalog_stdio_auto_and_legacy": {
+        "query": 2,
+        "query_skill": 2,
+        "direct_catalog": "table_access_denied"
+      }
+    }
+  },
+  "installed_protocol": {
+    "wheel": "3.8.3",
+    "outside_repository": true,
+    "protocols": [
+      "2026-07-28",
+      "2025-11-25"
+    ],
+    "packaged_prompts": true,
+    "independent_mutation_descriptions": true,
+    "expiry_output_field_guidance": true,
+    "apps_on_and_off": true,
+    "packaged_ui_sha256": "a7ea8085e66e00af634b23147dceede419094e6a468e9fc500e52d3483373c0c",
+    "packaged_ui_bytes": 452540,
+    "resource_mime_and_csp": true,
+    "safe_integer_contract": true,
+    "node_available_at_runtime": false,
+    "gui_host_compatibility": "unverified"
+  },
+  "pyright": {
+    "source_files": 62,
+    "errors": 0,
+    "warnings": 0
+  },
+  "release": {
+    "release_ready": true,
+    "scenarios": {
+      "fast": "passed",
+      "sqlite_semantics": "passed",
+      "sqlite_reads": "passed",
+      "sqlite_writes": "passed",
+      "mysql_writes": "passed",
+      "mysql_unknown": "passed",
+      "mysql_reads": "passed"
+    },
+    "pytest": {
+      "passed": 4268,
+      "failed": 0,
+      "skipped": 4
+    },
+    "previous_hosted_failures_passing": 45,
+    "mysql_version": "8.0.46-0ubuntu0.24.04.5",
+    "mysql_integration_passed": 4,
+    "mysql_fixture_removed": true,
+    "report_sha256": "4a315a79dbd6a9d0ed98626e0aa0110ffaed18246312602c726dd26cfa65a512",
+    "python": "3.12.14",
+    "sqlite": "3.53.1"
+  }
+}

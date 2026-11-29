@@ -37,8 +37,10 @@ permissions:
   contents: read
 jobs:
   release-contracts:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
+    env:
+      FLOOR_CPYTHON: cpython-3.12.14-linux-x86_64-gnu
     services:
       mysql:
         # Record the actual server identity; a rolling tag is not evidence reuse.
@@ -72,15 +74,18 @@ jobs:
       - uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4 # v10.1.0
         with:
           version: '0.12.19'
-          python-version: '3.12'
           enable-cache: true
       - name: Build and normally install frozen release wheel
         shell: bash
         run: |
-          uv sync --frozen --group dev
-          uv build
+          uv python install --no-bin "$FLOOR_CPYTHON"
+          floor_python="$(uv python find --managed-python "$FLOOR_CPYTHON")"
+          uv sync --frozen --group dev --python "$floor_python"
+          .venv/bin/python -I scripts/validation/sqlite_compatibility.py --runtime-only
+          uv build --python "$floor_python"
           uv export --frozen --group dev --no-emit-project --format requirements-txt --output-file /tmp/contracts-requirements.txt > /dev/null
-          uv venv /tmp/contracts-wheel
+          uv venv --python "$floor_python" /tmp/contracts-wheel
+          /tmp/contracts-wheel/bin/python -I scripts/validation/sqlite_compatibility.py --runtime-only
           uv pip sync --python /tmp/contracts-wheel/bin/python /tmp/contracts-requirements.txt
           uv pip install --python /tmp/contracts-wheel/bin/python --no-deps dist/*.whl
           /tmp/contracts-wheel/bin/python scripts/verify_installed.py
@@ -91,6 +96,16 @@ jobs:
         run: |
           npx playwright install --with-deps chromium
           npm run test:browser
+      - name: Check the installed wheel on below-minimum SQLite and live MySQL
+        env:
+          RELEASE_MYSQL_HOST: 127.0.0.1
+          RELEASE_MYSQL_USER: root
+          RELEASE_MYSQL_PASSWORD: disposable-contract-fixture
+        run: |
+          UV_PROJECT_ENVIRONMENT="$RUNNER_TEMP/contracts-legacy" uv sync --frozen --no-dev --no-install-project --python /usr/bin/python3.12
+          legacy_python="$RUNNER_TEMP/contracts-legacy/bin/python"
+          uv pip install --python "$legacy_python" --no-deps dist/*.whl
+          "$legacy_python" -I scripts/validation/sqlite_minimum_contract.py --mysql-env
       - name: Explicit installed-wheel release contracts
         env:
           RELEASE_MYSQL_HOST: 127.0.0.1
@@ -104,7 +119,7 @@ jobs:
           if test -f /tmp/contracts-release/summary.md; then
             cat /tmp/contracts-release/summary.md >> "$GITHUB_STEP_SUMMARY"
           else
-            echo 'Release UNVERIFIED: setup failed before a report was produced.' >> "$GITHUB_STEP_SUMMARY"
+            echo 'Release UNVERIFIED: a prerequisite failed before the release matrix produced a report.' >> "$GITHUB_STEP_SUMMARY"
           fi
       - name: Retain release evidence
         if: always()

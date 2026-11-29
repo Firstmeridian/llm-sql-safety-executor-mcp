@@ -8,6 +8,8 @@ from fastmcp import Client
 from sql_safety_executor import create_server, load_config
 from sql_safety_executor.core.analysis import analyze_sql
 from sql_safety_executor.core.policy import _validate_sql_query_policy
+from sql_safety_executor.database.authorizer import build_read_guard
+from sql_safety_executor.database.errors import DatabaseQueryError
 from sql_safety_executor.database.models import ConnectionPolicy
 from sql_safety_executor.database.mysql import MySQLAdapter
 from sql_safety_executor.database.relations import RelationReference
@@ -235,14 +237,287 @@ async def test_json_cte_correlated_and_membership_roles(review_server, mode, sql
 
 @pytest.mark.parametrize("mode", ["auto", "legacy"])
 @pytest.mark.parametrize("catalog", ["sqlite_schema", "sqlite_master"])
-async def test_catalog_aliases_in_view_preserve_view_only_permission(review_server, mode, catalog):
+@pytest.mark.parametrize("filtered", [True, False], ids=["filtered", "unfiltered"])
+async def test_catalog_aliases_in_view_preserve_view_only_permission(review_server, mode, catalog, filtered):
+    predicate = " WHERE type='table'" if filtered else ""
+    names = ["orders"] if filtered else ["approved", "orders"]
     server = review_server("SELECT COUNT(*) AS n FROM approved",
-        ddl=f"CREATE VIEW approved AS SELECT name FROM main.{catalog} WHERE type='table';",
+        ddl=f"CREATE VIEW approved AS SELECT name FROM main.{catalog}{predicate};",
         read={"mode": "allowlist", "tables": ["approved"]})
     async with Client(server, mode=mode) as client:
-        result = await client.call_tool("query", {"sql": "SELECT COUNT(*) AS n FROM approved"})
-        assert result.structured_content["data"] == [{"n": 1}]
-        result = await client.call_tool("query", {"sql": "SELECT name FROM approved"})
-        assert result.structured_content["data"] == [{"name": "orders"}]
-        result = await client.call_tool("query", {"sql": f"SELECT name FROM {catalog}"})
-        assert result.structured_content["error_code"] == "table_access_denied"
+        result = await client.call_tool("query", {"sql": "SELECT name FROM approved ORDER BY name"})
+        assert result.structured_content["data"] == [{"name": name} for name in names]
+        for aggregate in ("COUNT(*)", "COUNT(1)", "SUM(1)"):
+            result = await client.call_tool("query", {"sql": f"SELECT {aggregate} AS n FROM approved"})
+            assert result.structured_content.get("data") == [{"n": len(names)}], result.structured_content
+        skill = await client.call_tool("execute_query_skill", {"skill_name": "review-probe", "params": {}})
+        assert skill.structured_content.get("data") == [{"n": len(names)}], skill.structured_content
+        for sql in (
+            f"SELECT name FROM {catalog}",
+            f"SELECT COUNT(*) FROM main.{catalog}",
+            "SELECT approved.name FROM approved CROSS JOIN main.sqlite_master",
+        ):
+            result = await client.call_tool("query", {"sql": sql})
+            assert result.structured_content["error_code"] == "table_access_denied"
+
+
+@pytest.mark.parametrize("schema,catalog", [
+    ("temp", "sqlite_schema"),
+    ("temp", "sqlite_master"),
+    ("temp", "sqlite_temp_schema"),
+    ("temp", "sqlite_temp_master"),
+    ("aux", "sqlite_schema"),
+    ("aux", "sqlite_master"),
+])
+async def test_nonprimary_catalog_view_counts_and_preserves_schema_scope(review_server, schema, catalog):
+    view = f"{schema}.approved"
+    server = review_server(f"SELECT name FROM {view}",
+        read={"mode": "allowlist", "tables": [view]})
+    adapter = server.gateway_runtime.registry.get_adapter("demo")
+    adapter.connect()
+    with adapter._engine.begin() as db:
+        db.exec_driver_sql("ATTACH ':memory:' AS aux")
+        db.exec_driver_sql("CREATE TABLE aux.aux_marker(n)")
+        db.exec_driver_sql("CREATE TEMP TABLE temp_marker(n)")
+        db.exec_driver_sql(f"CREATE VIEW {view} AS SELECT name FROM {schema}.{catalog}")
+        expected = [{"name": name} for name, in db.exec_driver_sql(f"SELECT name FROM {view} ORDER BY name")]
+    assert expected == [{"name": "approved"}, {"name": f"{schema}_marker"}]
+
+    async with Client(server) as client:
+        result = await client.call_tool("query", {"sql": f"SELECT name FROM {view} ORDER BY name"})
+        assert result.structured_content["data"] == expected
+        for aggregate in ("COUNT(*)", "COUNT(1)", "SUM(1)"):
+            result = await client.call_tool("query", {"sql": f"SELECT {aggregate} AS n FROM {view}"})
+            assert result.structured_content.get("data") == [{"n": 2}], result.structured_content
+        for sql in (
+            f"SELECT COUNT(*) FROM {schema}.{catalog}",
+            f"SELECT COUNT(*) FROM {view} CROSS JOIN main.sqlite_schema",
+        ):
+            result = await client.call_tool("query", {"sql": sql})
+            assert result.structured_content["error_code"] == "table_access_denied"
+
+
+@pytest.mark.parametrize("schema", ["main", "temp", "aux"])
+def test_catalog_count_proof_only_matches_the_dependency_schema(schema):
+    context = DialectContext("sqlite", default_schema="main")
+    policy = ConnectionPolicy(allowed_tables=frozenset({f"{schema}.approved"}))
+    analysis = analyze_sql(f"SELECT COUNT(*) FROM {schema}.approved", context)
+    targets = frozenset(RelationReference("sqlite_schema", name) for name in ("main", "temp", "aux"))
+    with sqlite3.connect(":memory:") as db:
+        db.executescript(
+            "CREATE TABLE main.orders(n);"
+            "CREATE TEMP TABLE temp_orders(n);"
+            "ATTACH ':memory:' AS aux;"
+            "CREATE TABLE aux.aux_orders(n);"
+            f"CREATE VIEW {schema}.approved AS SELECT name FROM {schema}.sqlite_master;"
+        )
+        guard = build_read_guard(db, policy, context, analysis, count_reads=targets)
+        assert guard.authorize(sqlite3.SQLITE_READ, "sqlite_schema", "", schema, None) == sqlite3.SQLITE_OK
+        for target in targets:
+            if target.schema != schema:
+                assert guard.authorize(sqlite3.SQLITE_READ, target.name, "", target.schema, None) == sqlite3.SQLITE_DENY
+        assert guard.authorize(sqlite3.SQLITE_READ, "sqlite_master", "name", schema, None) == sqlite3.SQLITE_DENY
+
+
+async def assert_count_results(client, adapter, policy, queries):
+    for sql, rows in queries.items():
+        with adapter._engine.connect() as db:
+            native = db.exec_driver_sql(sql)
+            expected = [dict(row) for row in native.mappings()]
+        assert [tuple(row.values()) for row in expected] == rows
+        result = await client.call_tool("query", {"sql": sql})
+        assert result.structured_content.get("data") == expected, (sql, result.structured_content)
+        assert adapter.execute_read(sql, policy=policy) == rows
+
+
+async def assert_count_denied(client, adapter, policy, sql, codes=("table_access_denied",)):
+    result = await client.call_tool("query", {"sql": sql})
+    code = result.structured_content.get("error_code")
+    assert code in codes, (sql, result.structured_content)
+    with pytest.raises(DatabaseQueryError) as exc:
+        adapter.execute_read(sql, policy=policy)
+    assert exc.value.error_code == code
+
+
+@pytest.mark.parametrize("mode", ["auto", "legacy"])
+@pytest.mark.parametrize("unrelated_ddl", [
+    pytest.param("CREATE TABLE other.distinct_name(n)", id="distinct-table"),
+    pytest.param("CREATE TABLE other.q(n)", id="table-named-like-cte"),
+    pytest.param("CREATE VIEW other.q AS SELECT n FROM marker", id="view-named-like-cte"),
+    pytest.param("CREATE TRIGGER other.q AFTER INSERT ON marker BEGIN SELECT 1; END", id="trigger-named-like-cte"),
+])
+async def test_authorized_catalog_views_count_rows_across_schemas(review_server, mode, unrelated_ddl):
+    left, right, same_schema = "main.primary_report", "aux.secondary_report", "main.second_report"
+    server = review_server(
+        "SELECT 1", read={"mode": "allowlist", "tables": [left, right, same_schema]},
+    )
+    adapter = server.gateway_runtime.registry.get_adapter("demo")
+    policy = server.gateway_runtime.registry.get_config("demo").policy
+    adapter.connect()
+    scalar = f"SELECT (SELECT COUNT(*) FROM {left}) AS a, (SELECT COUNT(*) FROM {right}) AS b"
+    joined = f"SELECT COUNT(*) AS n FROM {left} CROSS JOIN {right}"
+    queries = {
+        scalar: [(3, 2)],
+        joined: [(6,)],
+        f"WITH q AS ({scalar}) SELECT a, b FROM q": [(3, 2)],
+        f"WITH q AS ({joined}) SELECT n FROM q": [(6,)],
+        f"WITH q AS MATERIALIZED ({joined}) SELECT n FROM q": [(6,)],
+        f"SELECT (SELECT COUNT(name) FROM {left}) AS a, (SELECT COUNT(name) FROM {right}) AS b": [(3, 2)],
+        f"SELECT COUNT(*) AS n FROM {left} CROSS JOIN {same_schema}": [(9,)],
+    }
+    with adapter._engine.begin() as db:
+        db.exec_driver_sql("ATTACH ':memory:' AS aux")
+        db.exec_driver_sql("ATTACH ':memory:' AS other")
+        db.exec_driver_sql("CREATE TABLE aux.marker(n)")
+        db.exec_driver_sql("CREATE TABLE other.marker(n)")
+        # These stored objects never participate in the query or its count.
+        db.exec_driver_sql(unrelated_ddl)
+        db.exec_driver_sql("CREATE VIEW other.ungranted AS SELECT name FROM other.sqlite_schema")
+        for view, catalog in ((left, "main.sqlite_schema"), (right, "aux.sqlite_master"),
+                              (same_schema, "main.sqlite_schema")):
+            db.exec_driver_sql(f"CREATE VIEW {view} AS SELECT name FROM {catalog}")
+
+    async with Client(server, mode=mode) as client:
+        await assert_count_results(client, adapter, policy, queries)
+        for sql in (
+            "SELECT COUNT(*) FROM main.sqlite_schema",
+            "WITH q AS (SELECT COUNT(*) AS n FROM aux.sqlite_schema) SELECT n FROM q",
+            f"SELECT COUNT(*) FROM {left} CROSS JOIN {right} CROSS JOIN aux.sqlite_master",
+            f"SELECT COUNT(*) FROM {left} CROSS JOIN {right} CROSS JOIN other.sqlite_schema",
+            f"SELECT COUNT(*) FROM {left} CROSS JOIN {right} CROSS JOIN other.ungranted",
+        ):
+            await assert_count_denied(client, adapter, policy, sql)
+
+
+@pytest.mark.parametrize("left,right,ungranted", [
+    ("main.sqlite_schema", "aux.aux_report", "aux.sqlite_schema"),
+    ("main.main_report", "aux.sqlite_schema", "main.sqlite_schema"),
+])
+async def test_cross_schema_count_with_direct_catalog_and_view_grants(review_server, left, right, ungranted):
+    server = review_server("SELECT 1", read={"mode": "allowlist", "tables": [left, right]})
+    adapter = server.gateway_runtime.registry.get_adapter("demo")
+    policy = server.gateway_runtime.registry.get_config("demo").policy
+    adapter.connect()
+    with adapter._engine.begin() as db:
+        db.exec_driver_sql("ATTACH ':memory:' AS aux")
+        db.exec_driver_sql("CREATE VIEW main.main_report AS SELECT name FROM main.sqlite_schema")
+        db.exec_driver_sql("CREATE VIEW aux.aux_report AS SELECT name FROM aux.sqlite_schema")
+
+    # main has orders and a view. aux contains only its own view.
+    queries = {
+        f"SELECT (SELECT COUNT(*) FROM {left}) AS a, (SELECT COUNT(*) FROM {right}) AS b": [(2, 1)],
+        f"SELECT COUNT(*) AS n FROM {left} CROSS JOIN {right}": [(2,)],
+        f"SELECT (SELECT COUNT(name) FROM {left}) AS a, (SELECT COUNT(name) FROM {right}) AS b": [(2, 1)],
+    }
+    async with Client(server) as client:
+        await assert_count_results(client, adapter, policy, queries)
+        await assert_count_denied(client, adapter, policy, f"SELECT COUNT(*) FROM {ungranted}")
+
+
+@pytest.mark.parametrize("empty_name", [False, True], ids=["ordinary", "real-empty-column"])
+async def test_cross_schema_view_counts_over_same_named_tables(review_server, empty_name):
+    left, right = "main.first_report", "aux.second_report"
+    server = review_server("SELECT 1", read={"mode": "allowlist", "tables": [left, right]})
+    adapter = server.gateway_runtime.registry.get_adapter("demo")
+    policy = server.gateway_runtime.registry.get_config("demo").policy
+    adapter.connect()
+    with adapter._engine.begin() as db:
+        db.exec_driver_sql("ATTACH ':memory:' AS aux")
+        db.exec_driver_sql('CREATE TABLE aux.orders(n, "" TEXT)' if empty_name else "CREATE TABLE aux.orders(n)")
+        db.exec_driver_sql("INSERT INTO main.orders(n) VALUES (NULL)")
+        db.exec_driver_sql("INSERT INTO aux.orders(n) VALUES (8), (9), (NULL)")
+        db.exec_driver_sql(f"CREATE VIEW {left} AS SELECT n FROM main.orders")
+        db.exec_driver_sql(f"CREATE VIEW {right} AS SELECT n FROM aux.orders")
+
+    counts = {
+        f"SELECT (SELECT COUNT(*) FROM {left}) AS a, (SELECT COUNT(*) FROM {right}) AS b": [(2, 3)],
+        f"SELECT COUNT(*) AS n FROM {left} CROSS JOIN {right}": [(6,)],
+    }
+    named = f"SELECT (SELECT COUNT(n) FROM {left}) AS a, (SELECT COUNT(n) FROM {right}) AS b"
+    async with Client(server) as client:
+        await assert_count_results(client, adapter, policy, {named: [(1, 2)]})
+        if empty_name:
+            # A real empty column makes the supplemental READ ambiguous.
+            for sql, rows in counts.items():
+                with adapter._engine.connect() as db:
+                    assert db.exec_driver_sql(sql).fetchall() == rows
+                await assert_count_denied(client, adapter, policy, sql, ("view_scope_unresolved", "table_access_denied"))
+        else:
+            await assert_count_results(client, adapter, policy, counts)
+        await assert_count_denied(client, adapter, policy, "SELECT COUNT(*) FROM aux.orders")
+
+
+@pytest.mark.skipif(sqlite3.sqlite_version_info < (3, 53, 1), reason="requires the supported SQLite runtime")
+@pytest.mark.parametrize(("grants", "query"), [
+    pytest.param(["main.primary_report", "aux.secondary_report"],
+                 "WITH q AS (SELECT COUNT(*) AS n FROM main.primary_report), "
+                 "r AS (SELECT COUNT(*) AS n FROM aux.secondary_report) "
+                 "SELECT q.n AS a, r.n AS b FROM q CROSS JOIN r", id="separate-ctes"),
+    pytest.param(["temp.combined_report"], "SELECT a, b FROM temp.combined_report", id="outer-temp-view"),
+    pytest.param(["main.orders", "aux.secondary_report"],
+                 "SELECT (SELECT COUNT(*) FROM main.orders) AS a, "
+                 "(SELECT COUNT(*) FROM aux.secondary_report) AS b", id="direct-and-view"),
+])
+async def test_supported_sqlite_cross_schema_report_counts(review_server, grants, query):
+    server = review_server(query, read={"mode": "allowlist", "tables": grants})
+    adapter = server.gateway_runtime.registry.get_adapter("demo")
+    policy = server.gateway_runtime.registry.get_config("demo").policy
+    assert adapter.connect()
+    with adapter._engine.begin() as db:
+        db.exec_driver_sql("ATTACH ':memory:' AS aux")
+        db.exec_driver_sql("INSERT INTO main.orders VALUES (NULL)")
+        db.exec_driver_sql("CREATE TABLE aux.orders(n)")
+        db.exec_driver_sql("INSERT INTO aux.orders VALUES (8), (9), (NULL)")
+        db.exec_driver_sql("CREATE VIEW main.primary_report AS SELECT n FROM main.orders")
+        db.exec_driver_sql("CREATE VIEW aux.secondary_report AS SELECT n FROM aux.orders")
+        db.exec_driver_sql("CREATE TEMP VIEW combined_report AS "
+                           "SELECT (SELECT COUNT(*) FROM main.primary_report) AS a, "
+                           "(SELECT COUNT(*) FROM aux.secondary_report) AS b")
+
+    async with Client(server) as client:
+        await assert_count_results(client, adapter, policy, {query: [(2, 3)]})
+        await assert_count_denied(client, adapter, policy, "SELECT COUNT(*) FROM aux.orders")
+
+
+def test_unscoped_catalog_count_requires_proof_of_every_view_dependency():
+    context = DialectContext("sqlite", default_schema="main")
+    policy = ConnectionPolicy(allowed_tables=frozenset({"main.approved", "aux.approved_aux"}))
+    analysis = analyze_sql("SELECT COUNT(*) FROM main.approved CROSS JOIN aux.approved_aux", context)
+    primary = RelationReference("sqlite_schema", "main")
+    attached = RelationReference("sqlite_schema", "aux")
+    with sqlite3.connect(":memory:") as db:
+        db.executescript(
+            "ATTACH ':memory:' AS aux;"
+            "CREATE VIEW main.approved AS SELECT name FROM main.sqlite_schema;"
+            "CREATE VIEW aux.approved_aux AS SELECT name FROM aux.sqlite_schema;"
+        )
+        for proofs in (frozenset(), frozenset({primary})):
+            guard = build_read_guard(db, policy, context, analysis, count_reads=proofs)
+            assert guard.authorize(sqlite3.SQLITE_READ, "sqlite_schema", "", None, None) == sqlite3.SQLITE_DENY
+            assert guard.pending_count_reads == {primary, attached} - proofs
+        guard = build_read_guard(db, policy, context, analysis, count_reads=frozenset({primary, attached}))
+        assert guard.authorize(sqlite3.SQLITE_READ, "sqlite_schema", "", None, None) == sqlite3.SQLITE_OK
+        assert guard.authorize(sqlite3.SQLITE_READ, "sqlite_schema", "", "aux", None) == sqlite3.SQLITE_OK
+        assert guard.authorize(sqlite3.SQLITE_READ, "sqlite_schema", "", "other", None) == sqlite3.SQLITE_DENY
+        assert guard.authorize(sqlite3.SQLITE_READ, "sqlite_schema", "name", None, None) == sqlite3.SQLITE_DENY
+
+
+def test_query_cte_count_matches_only_catalogs_read_by_that_cte():
+    context = DialectContext("sqlite", default_schema="main")
+    policy = ConnectionPolicy(allowed_tables=frozenset({"main.left_report", "aux.right_report"}))
+    analysis = analyze_sql(
+        "WITH q AS (SELECT COUNT(*) AS n FROM main.left_report) "
+        "SELECT n, (SELECT COUNT(*) FROM aux.right_report) AS other FROM q", context,
+    )
+    with sqlite3.connect(":memory:") as db:
+        db.executescript(
+            "ATTACH ':memory:' AS aux;"
+            "CREATE TABLE aux.q(n);"
+            "CREATE VIEW main.left_report AS SELECT name FROM main.sqlite_schema;"
+            "CREATE VIEW aux.right_report AS SELECT name FROM aux.sqlite_schema;"
+        )
+        proofs = frozenset(RelationReference("sqlite_schema", schema) for schema in ("main", "aux"))
+        guard = build_read_guard(db, policy, context, analysis, count_reads=proofs)
+        assert guard.authorize(sqlite3.SQLITE_READ, "sqlite_schema", "", "main", "q") == sqlite3.SQLITE_OK
+        assert guard.authorize(sqlite3.SQLITE_READ, "sqlite_schema", "", "aux", "q") == sqlite3.SQLITE_DENY
+        assert guard.authorize(sqlite3.SQLITE_READ, "sqlite_schema", "", None, "q") == sqlite3.SQLITE_DENY

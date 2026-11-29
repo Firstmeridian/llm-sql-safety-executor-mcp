@@ -80,6 +80,35 @@ idle_timeout_seconds = 1200
 
 建议先保持默认关闭。如果 Copilot 或 Codex 启动的服务经常常驻数小时，而某个 MySQL 别名一天只查几次，或多个服务进程长期占用该别名对应的 MySQL 连接槽位，可以只为该别名开启并从 `1200` 秒开始观察。经常连续查询且连接槽位充足时，保留暖连接更合适。开启后重点观察空闲连接数及空闲后首次查询的延迟。
 
+<a id="sqlite-runtime-minimum"></a>
+
+## SQLite 后端首发兼容约定
+
+v3.8.3 的 SQLite 后端要求 Host 实际启动 MCP 的 Python 加载 **SQLite 3.53.1 或以上**。用启动命令中的解释器执行 `-c "import sys, sqlite3; print(sys.executable, sqlite3.sqlite_version)"`。Python 版本约束仍为 3.12 或以上，系统 `sqlite3` 命令显示的版本可能不同。
+
+检查发生在 SQLite 别名取得连接时，早于访问数据库文件。低于下限时，受影响的工具结果返回 `sqlite_runtime_unsupported` 并给出实际版本和最低要求，连接诊断按别名报告失败。离线 `config check` 校验配置，混合部署仍可启动、列举连接并查询 MySQL 别名。[CI 验收约定](../../scripts/validation/README.md#sqlite-authorizer-compatibility)
+
+迁移已有实例时，先保留当前 Host 启动配置、旧解释器和旧安装包。为候选 wheel 建独立环境，用实际解释器核对 SQLite 版本与 `SELECT sqlite_source_id()`，再在在线备份副本上验证业务报表、已注册 Skill 及使用中的 Apps 重查。副本验收通过后，在维护窗口逐一更新启动命令并重启实例。每次用该 Host 核对工具调用、关键业务结果及实际加载的库，再迁移下一个。回退时恢复该 Host 的旧启动命令并重启。数据库文件继续使用原有日志模式。[SQLite 在线备份](https://sqlite.org/backup.html)
+
+<a id="sqlite-wal-reset"></a>
+
+## SQLite 文件库的 WAL-reset 升级方案
+
+WAL-reset 是 SQLite 引擎的一项罕见竞态，可能损坏数据。下表用于评估该风险。MCP 自身的运行库另须满足上面的首发兼容约定。WAL 风险的处置优先级取决于同一数据库文件上实际执行写入或 checkpoint（将已提交的 WAL 页写回主库）的连接。普通只读连接的数量本身不触发该问题。[SQLite 官方风险说明](https://www.sqlite.org/wal.html#walresetbug)
+
+先用运维连接对目标文件执行只读查询 `PRAGMA main.journal_mode;`。若返回 `wal`，列出指向同一文件的 MCP 实例、连接别名、其他应用和定时任务，确认谁会写入或执行 checkpoint。SQLite 默认可以自动 checkpoint，单个适配器的操作锁只覆盖该实例。[日志模式查询](https://www.sqlite.org/pragma.html#pragma_journal_mode) · [自动 checkpoint](https://www.sqlite.org/wal.html#automatic_checkpoint)
+
+| 已确认的部署情况 | 维护安排 |
+| --- | --- |
+| 文件使用非 WAL 模式 | 按常规维护节奏更新。以后启用 WAL 时重新评估。 |
+| 使用 WAL，所有写入和 checkpoint 均由同一连接串行承担 | 按常规节奏更新。新增独立写入连接或 checkpoint 任务时重新评估。 |
+| 使用 WAL，多个连接可能同时写入或执行 checkpoint | 核对每个参与进程实际加载的 SQLite 构建。全部已有修复的，继续常规维护。对仍缺补丁的进程优先安排定向升级。 |
+| 日志模式、写入来源或补丁状态未知 | 标记为待核实，先补齐缺失信息，再选择上述分支。 |
+
+**需要定向升级时**，选用明确包含修复且仍受维护的构建。上游从 3.51.3 起包含修复，发行版可回移补丁。以 Ubuntu 24.04 为例，`3.45.1-1ubuntu2.10` 在 `noble-proposed` 中包含此修复，进入 `noble-updates` 的 `.11` 明确排除了它。评估时核对软件包变更记录和应用实际加载的库。若升级暂时无法安排，可将该文件的全部写入与 checkpoint 暂时集中到同一串行连接。[SQLite 发布记录](https://www.sqlite.org/releaselog/3_51_3.html) · [Ubuntu .10 变更记录](https://lists.ubuntu.com/archives/noble-changes/2026-November/060747.html) · [Ubuntu .11 变更记录](https://lists.ubuntu.com/archives/noble-changes/2026-November/061241.html)
+
+用 SQLite 在线备份生成一致副本，在副本上使用拟部署的 MCP 构建和 SQLite 运行库验证正常写入、关闭后重开的关键数据和业务查询。若依赖 JSON 或 FTS5 视图，使用业务实际授予的权限核对列读取和行数。副本演练验证应用兼容性，构建记录用于确认补丁。演练通过后，在维护窗口切换并重启相关进程，重新核对各进程实际加载的库和补丁来源。[在线备份](https://www.sqlite.org/backup.html) · [项目视图计数复现及补修验证](../validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md)
+
 ## 密钥
 
 ```toml

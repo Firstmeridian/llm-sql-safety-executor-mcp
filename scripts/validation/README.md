@@ -1,8 +1,9 @@
 # Contract validation entry points
 
-Run from a checkout after `uv sync --frozen --group dev`. The entry points and
-portable tests below do not need `local_archive`, historical commits or a
-developer's absolute directory.
+Use a Python interpreter that loads SQLite 3.53.1 or later for the SQLite
+contracts. From the checkout, select it with `uv sync --frozen --group dev --python /path/to/python`.
+The entry points and portable tests below do not need `local_archive`,
+historical commits or a developer's absolute directory.
 Historical reports remain evidence for their original inputs, not current runs.
 
 ## Current Codex Host maintenance
@@ -56,12 +57,71 @@ retains JUnit skip details and writes `report.json` plus `summary.md`. Successfu
 fast regression has `release_ready=false`; the live scenarios are `not_run`
 (**UNVERIFIED**). It does not read private TOMLs or configured business databases.
 
+### Design tests for decisions with significant user impact
+
+Before implementing a change that can affect returned data, permissions, or
+the outcome of a write, describe one user action, the promised result, and
+any side effect that must be absent. Name the conditions that jointly decide
+that outcome, including assumptions held constant by current fixtures. For
+example, a single request cannot test whether an older response overwrites a
+newer one. A single permitted object cannot test whether results from two
+objects are attributed correctly.
+
+Exercise the affected combination through the public entry point, then change
+one deciding condition and predict the new outcome. Choose inputs that make
+a wrong decision visible: two different totals, a NULL, or two requests that
+finish in reverse order. Check returned values and relevant side effects
+against an independent reference, such as fixture records or the state of an
+isolated database after the call. Record which user paths and environments
+passed, which remain unverified, and keep the smallest regression that would
+have caught the error. Apply this to the combinations the change can affect.
+[Worked example from the SQLite review](../../docs/validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-count-coverage-design)
+
+### Prioritize findings by the user task
+
+For a component finding, identify the affected report or other promised task,
+the public tool or registered Skill used to complete it, the connection and
+grants, and the expected result. Give priority to a wrong result or a blocked
+task confirmed on this path, especially when the caller has only one permitted
+way to obtain the data. For a finding observed only in an exploratory fixture,
+keep the reproducer, the affected query shapes and the evidence that would
+raise its priority, such as a deployed Skill using that shape.
+
+Recheck the task through its public entry point and compare the delivered
+values with an independent reference. For an Apps workflow that includes a
+card re-query, verify the parameters and returned values on the card as well.
+A registered Query Skill fixes its SQL template. For caller-authored SQL,
+count an alternative as usable only after checking that the same connection
+and grants give the required rows, NULL semantics and read consistency. Two
+separate calls can observe different snapshots. A scripted alternative shows
+what the client can express. To claim that an agent can recover independently,
+record a run in which it completes the task and returns the expected values.
+[Monthly report and coverage review](../../docs/validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-count-coverage-design)
+
 ### SQLite authorizer compatibility
 
-When a SQLite upgrade changes an authorizer callback, or a patch adds a branch
-for a new callback shape, identify which dependency types the old branch
-supported. For each affected type, check an authorized read and a read the
-same policy must deny.
+#### Design a read-authorization change
+
+Before changing a read decision, write down the conditions it uses together.
+Revisit those cases when a SQLite upgrade changes the observed callbacks.
+For each relation in a representative statement, identify the object the grant
+covers, how the query reaches it, and the evidence SQLite supplies for that
+read. For counts, vary where the aggregate runs (top level or inside a CTE),
+direct and view-derived grants, ordinary tables and built-in catalogs, and
+same-named objects in different schemas. Record the observed callback source,
+schema and column on both runtimes. A filter that reads a named column can
+produce a different callback from an unfiltered row count.
+
+Give each changed decision at least one fixture combining its conditions
+and a nearby case that changes one condition. For example, count the same
+two authorized catalog views first at the top level and then inside a CTE.
+Compare a CTE that reaches both views with separate count scopes.
+Use different row counts in the two schemas so that counting the wrong object
+twice is observable. Assert each schema's scalar result to detect swapped
+bindings, since a join count is symmetric. Include a read the same policy must
+deny. List which fixture choices are held fixed and which combinations still
+require separate review.
+[Worked example and expected results](../../docs/validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-count-coverage-design)
 
 Include queries denied before and after the change, even when the error code
 stays the same. Group them by cause and trace a representative of each group.
@@ -78,8 +138,15 @@ of the ungranted object. For a documented ambiguity, vary only the ambiguous
 name or column and check whether the outcome changes as predicted. Report
 unexplained denials and the cases outside the matrix separately.
 
-For view counts, grant access only to the view. Use views over an ordinary
-table, the built-in `json_each` and `json_tree` modules, and a supported FTS5
+The previous wheel establishes whether behavior changed. If both wheels deny
+a query that the grants should allow, retain its expected native rows and
+track the discrepancy until resolved. Keep a minimal case for each repaired
+combination and its grant controls in a module run by the dual-runtime CI job.
+Close the review with the reviewed combinations checked on both runtimes,
+known discrepancies identified, and any remaining untested scope stated.
+
+For view-only count cases, grant access only to the view. Use views over an
+ordinary table, the built-in `json_each` and `json_tree` modules, and a supported FTS5
 table. With the same data and grant, compare a column projection, `SELECT 1`
 and `COUNT(*)` through each view with native SQLite results. Use a JSON fixture
 without a filter that reads a module column. Verify that direct reads of the
@@ -94,11 +161,40 @@ for supplemental events, and test denials for a sibling view's dependencies,
 unverified sources, same-named objects and ambiguous real empty-name columns.
 [Nested-view regression results](../../docs/validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#nested-union-view-count-fix)
 
-Run this focused comparison on runtimes exhibiting both callback shapes and
-record `sqlite3.sqlite_version` from each test interpreter. SQLite 3.45.1
-and 3.53.1 are the reference pair for the supplemental count callback.
-Current CI selects Python 3.12. A dedicated CI check for this SQLite pair is
-proposed. [Cross-version results for view counts](../../docs/validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#virtual-view-count-followup).
+For unfiltered schema-table views, cover the catalog aliases in main, TEMP
+and an attached database. Run scalar `COUNT(*)` subqueries and a `CROSS JOIN`
+count across two granted catalog views in separate schemas. Check
+`COUNT(name)` and the refusal of direct ungranted catalog reads. For trigger
+plans over JSON views, compare `EXPLAIN` and `EXPLAIN QUERY PLAN` with each
+runtime's native result and verify the fixture data before and after. Include unrelated or ambiguous
+trigger sources and ungranted views in the denial checks.
+[Merged candidate results](../../docs/validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-count-sources-merged-validation)
+
+On pushes and pull requests, `sqlite-authorizer-compatibility` builds one
+wheel and tests it at the selected SQLite floor (3.53.1) and on a newer
+release (3.54.1). The floor uses uv-managed CPython 3.12.14. The newer run
+uses Ubuntu 24.04's dynamically linked CPython and a temporary shared library
+built from the checksum-verified SQLite release. Its library path applies only
+to that test process and its children. Each run prints the loaded SQLite
+version, source ID and installed package path, then exercises the same four
+regression modules. At both supported versions the public report queries
+check three cases that motivated the floor: independent CTE counts, counts
+inside an outer TEMP view, and a direct table grant combined with a grant
+on a view in another schema. Each must return the two native counts.
+To reproduce, use the installed wheel's Python with
+`-I scripts/validation/sqlite_compatibility.py 3.53.1` or `3.54.1`.
+Fast tests, the Apps browser bridge and the installed-wheel release gate run
+at the floor. Their Python environments are checked with `--runtime-only`.
+[CI workflow](../../.github/workflows/ci.yml) · [SQLite 3.54.1 release](https://sqlite.org/releaselog/3_54_1.html)
+
+The release workflow also installs its wheel on Ubuntu's SQLite 3.45.1 and
+checks the public tools with a disposable MySQL service. A SQLite query must
+return a diagnostic naming the actual and minimum versions before creating
+the requested database file. The contract also queries MySQL successfully in
+the same mixed deployment and in a MySQL-only deployment.
+Historical 3.45.1 compatibility results remain available for comparison.
+[Release workflow](../../.github/workflows/release-contracts.yml) ·
+[Historical results](../../docs/validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#virtual-view-count-followup)
 
 ## Explicit release acceptance
 

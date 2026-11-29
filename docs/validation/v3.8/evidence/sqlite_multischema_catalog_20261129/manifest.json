@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-29",
+  "version": "3.8.3",
+  "baseline_wheel_sha256": "e61675c114e8834e03fe0be8fc85af261b069ccb22e9fe1df39b1d4d5fa04a21",
+  "candidate_wheel_sha256": "508d024076b3d367e2d8b7e03668c8b03c74d9f401e17e8ff1e0f61eb9a3144f",
+  "runtime_files_checked": 86,
+  "changed_runtime_files": [
+    "database/authorizer.py"
+  ],
+  "runtimes": {
+    "3.45.1": {
+      "python": "3.12.3",
+      "installed_focus_passed": 311,
+      "matrix_cases": 900,
+      "matrix_outcomes_changed": 0,
+      "native_matches": 642,
+      "expected_denials": 258,
+      "baseline_count_star_error": "view_scope_unresolved",
+      "scalar_count_star": [
+        3,
+        2
+      ],
+      "cross_join_count_star": 6,
+      "scalar_count_name": [
+        3,
+        2
+      ]
+    },
+    "3.53.1": {
+      "python": "3.12.14",
+      "installed_focus_passed": 311,
+      "matrix_cases": 900,
+      "matrix_outcomes_changed": 0,
+      "native_matches": 610,
+      "expected_denials": 290,
+      "baseline_count_star_error": "table_access_denied",
+      "scalar_count_star": [
+        3,
+        2
+      ],
+      "cross_join_count_star": 6,
+      "scalar_count_name": [
+        3,
+        2
+      ]
+    }
+  },
+  "initial_release": {
+    "status": "failed",
+    "reason": "stdio protocol negotiation timeout before the query",
+    "report_sha256": "83770ad04c7e373411f06cf3c0e712cc8e97f7adaefa2c6abd41629eaa1f80ae"
+  },
+  "stdio_lifecycle_rerun": {
+    "baseline_passed": 2,
+    "candidate_passed": 2
+  },
+  "release_retry": {
+    "report_sha256": "0ce3672778bedb903b040d3cfd6c3e1bdd20bd9b546d5afa265dffd3777e05e3",
+    "release_ready": true,
+    "checks": {
+      "fast": "passed",
+      "sqlite_semantics": "passed",
+      "sqlite_reads": "passed",
+      "sqlite_writes": "passed",
+      "mysql_writes": "passed",
+      "mysql_unknown": "passed",
+      "mysql_reads": "passed"
+    },
+    "pytest": {
+      "passed": 4271,
+      "failed": 0,
+      "skipped": 4
+    },
+    "mysql_integration_passed": 4,
+    "mysql_fixture_removed": true,
+    "sqlite": "3.53.1"
+  }
+}

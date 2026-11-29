@@ -21,6 +21,8 @@ Start with the project [README](../README.md) for the motivation, design, quick 
 - [Design risk register](security/DESIGN_RISK_REGISTER.md) / [中文](security/DESIGN_RISK_REGISTER_ZH.md).
 - [Skills security policy](security/SAFETY.md): original extension governance, with its version notice and current-contract links.
 - [Dialect/session semantics, SQLGlot and SQLite authorizer](architecture/V3_8_2_SQL_SEMANTICS_ZH.md).
+- [Designing SQLite read-authorization changes and choosing regression cases](../scripts/validation/README.md#design-a-read-authorization-change).
+- [Prioritizing findings by the affected user task](../scripts/validation/README.md#prioritize-findings-by-the-user-task).
 - [v3.8 implementation decisions (Chinese)](architecture/V3_8_IMPLEMENTATION_ZH.md): package structure, instance state and reference-plan review.
 - [v3.8.3 MCP Apps review and implementation plan (Chinese)](architecture/V3_8_3_MCP_APPS_PLAN_ZH.md): interactive read-only workflow, exact large-integer encoding, protocol and release gates; GUI acceptance remains separate.
 - Architecture background: [Skills](architecture/MCP_AGENTS_SKILLS_DESIGN.md), [SQLite adapter](architecture/SQLITE_ADAPTER_DESIGN.md), [LLM-to-MCP feasibility](architecture/LLM_TO_MCP_FEASIBILITY_ANALYSIS.md).
@@ -41,7 +43,7 @@ Dated records retain their original acceptance scope, failures and then-pending 
 
 - [v3.8.3 MCP Apps implementation and layered verification (Chinese)](validation/v3.8/V3_8_3_MCP_APPS_2026_11_07_ZH.md) covers installed browser, stdio and exact reads, plus the [Copilot Query Skill acceptance](validation/v3.8/V3_8_3_MCP_APPS_2026_11_07_ZH.md#host-acceptance-20261123).
 - [v3.8.3 MySQL idle reclamation and view lifecycle (Chinese)](validation/v3.8/V3_8_3_IDLE_RECLAMATION_2026_11_16_ZH.md): independent pool settings, teardown, live reclamation checks and the subsequent Engine initialization regression.
-- [v3.8.3 SQLite authorization callback compatibility (Chinese)](validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md): compare the CI failures across commits and SQLite runtimes, then verify the scoped repair.
+- v3.8.3 requires SQLite 3.53.1 or later for SQLite aliases. The validation report separates catalog and trigger repairs, the installed candidate, and Host rollout status. [Configuration](guides/CONFIGURATION_ZH.md#sqlite-runtime-minimum) · [Latest candidate and rollout record (Chinese)](validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-runtime-floor-rollout-results)
 - Query Skill: [Engineering acceptance](validation/v3.8/V3_8_2_QUERY_RELOAD_2026_10_28_ZH.md), [native14/14 and partial Luna tasks](validation/v3.8/V3_8_2_QUERY_RELOAD_RESTART_2026_10_28_ZH.md).
 - [Native Mutation workflows](validation/v3.8/V3_8_2_MUTATION_RELOAD_NATIVE_2026_10_29_ZH.md): three two-round tasks3/3, independent rows/triggers agree; exact configs restored, both original consumers/caller confirm unload, owned DB removed; snapshot/audit retained.
 - [New-turn full Agent acceptance](validation/v3.8/V3_8_2_NEW_TURN_BUSINESS_ACCEPTANCE_2026_10_29_REVISED_ZH.md):3/3 two-round workflows and all core query results complete; strict whole-task 2/3 retains one percentage-rounding error.13 business calls/693,155 tokens; no A/B or universal Host claim. [Separate single-child probe](validation/v3.8/V3_8_2_NEW_TURN_CHILD_PROBE_2026_10_29_ZH.md); earlier failures remain historical.

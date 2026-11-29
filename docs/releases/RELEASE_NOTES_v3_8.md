@@ -78,6 +78,15 @@ scenarios.
 
 ### SQLite authorization compatibility (November 28, 2026)
 
+**v3.8.3 SQLite runtime requirement.** The Python interpreter running MCP must
+load SQLite 3.53.1 or later to use a SQLite alias. On the first SQLite connection
+attempt, an older runtime returns `sqlite_runtime_unsupported` with the actual
+and minimum versions before opening the database file. MySQL remains available
+in MySQL-only and mixed deployments. The Python requirement stays at 3.12+.
+Check the interpreter configured in the Host and verify a backup copy before
+migrating existing instances. [Configuration and rollout](../guides/CONFIGURATION_ZH.md#sqlite-runtime-minimum)
+· [Installed-wheel verification](../validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-runtime-floor-rollout-results)
+
 SQLite 3.53.1 can include a schema in supplemental READ authorization events
 for view counts and trigger plans. The SQLite adapter now verifies the exact
 view dependency and its column metadata before retrying compilation of these
@@ -98,6 +107,27 @@ Stored views with aggregates across CTEs now resolve supplemental reads
 through the referenced CTE declarations. Unrelated CTEs and ambiguous
 source labels retain their existing authorization boundaries.
 [CTE compatibility checks](../validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-stored-cte-count-fix)
+
+Aggregates over unfiltered SQLite schema-table views now verify catalog
+aliases within the same database schema. A view-only grant continues to
+deny direct reads of the underlying catalog.
+[Catalog view compatibility checks](../validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-unfiltered-catalog-count-fix)
+
+Scalar `COUNT(*)` subqueries and `CROSS JOIN` counts work across granted
+catalog views, including inside a single query CTE that reads both views.
+At the top level they also support a directly granted catalog paired with a
+granted catalog view or two granted views over same-named ordinary tables in
+different schemas.
+For a supplemental read with multiple candidates and no schema, the executor
+checks the authorized route and column metadata for every candidate.
+[Cross-schema count regression](../validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-multi-schema-catalog-count-review)
+· [Coverage and dual-runtime results](../validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-count-coverage-results)
+
+Before the runtime requirement was enforced, the November 29 candidate passed
+non-executing trigger plans for counts over granted JSON views on SQLite 3.45.1.
+The authorizer traces the supplemental read
+from the verified trigger through its granted view to the built-in JSON module.
+[Trigger plan compatibility checks](../validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-trigger-json-view-count-fix)
 
 # v3.8.2 — Dialect/session semantics and execution authorization (October 16, 2026)
 

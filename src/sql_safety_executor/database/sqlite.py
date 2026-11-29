@@ -12,7 +12,12 @@ logger = logging.getLogger(__name__)
 
 from .models import ConnectionPolicy, DatabaseConfig
 from .base import DatabaseAdapter
-from .errors import DatabaseQueryError, classify_database_error
+from .errors import (
+    DatabaseQueryError,
+    MINIMUM_SQLITE_VERSION,
+    SQLITE_RUNTIME_UNSUPPORTED,
+    classify_database_error,
+)
 from .indexes import IndexMetadataBudget, MAX_INDEXES, MAX_INDEX_KEY_PARTS
 from .relations import ReadRelation, RelationReference, SQLiteJSONNameObservation, render_relation
 from .authorizer import SQLiteReadGuard, build_read_guard
@@ -157,11 +162,17 @@ class SQLiteAdapter(DatabaseAdapter):
     def metadata_schema(self) -> str:
         return "main"
 
+    def require_supported_runtime(self) -> None:
+        if sqlite3.sqlite_version_info < MINIMUM_SQLITE_VERSION:
+            raise DatabaseQueryError(SQLITE_RUNTIME_UNSUPPORTED)
+
     @exclusive_connection
     def connect(self) -> bool:
         """Create a business StaticPool or a disposable diagnostic NullPool."""
         if self._engine is not None:
             return True
+
+        self.require_supported_runtime()
 
         try:
             from sqlalchemy import create_engine, event
@@ -387,7 +398,17 @@ class SQLiteAdapter(DatabaseAdapter):
         """Execute one parameterized SQLite write with transaction evidence."""
         _validate_expected_rowcount(expected_rowcount)
         if not self._engine:
-            if not self.connect():
+            try:
+                connected = self.connect()
+            except DatabaseQueryError as error:
+                raise WriteExecutionError(
+                    str(error),
+                    execution_outcome=WriteExecutionOutcome.NOT_EXECUTED,
+                    phase=WriteExecutionPhase.SETUP,
+                    error_code=error.error_code,
+                    original_error=error,
+                ) from error
+            if not connected:
                 raise WriteExecutionError(
                     "Database engine could not be initialized.",
                     execution_outcome=WriteExecutionOutcome.NOT_EXECUTED,
@@ -665,8 +686,8 @@ class SQLiteAdapter(DatabaseAdapter):
             with operation_scope("metadata"):
                 rows = self.execute(f"PRAGMA main.{name}({literal})", timeout=timeout,
                                     params=None, _fetch_limit=row_limit)
-        except DatabaseQueryError:
-            raise MetadataQueryError(operation) from None
+        except DatabaseQueryError as error:
+            raise MetadataQueryError(operation, query_error=error) from None
         if len(rows) > row_limit and not overflow_ok:
             raise MetadataQueryError(operation)
         return rows
@@ -967,6 +988,8 @@ class SQLiteAdapter(DatabaseAdapter):
         try:
             self.execute("SELECT 1")
         except DatabaseQueryError as error:
+            if error.error_code == SQLITE_RUNTIME_UNSUPPORTED:
+                raise
             return False, str(error)
 
         return True, "SQLite connection successful"

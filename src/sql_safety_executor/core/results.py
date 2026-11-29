@@ -16,6 +16,7 @@ from sql_safety_executor.core.types import (
     ConnectionContext,
 )
 from sql_safety_executor.database.models import DatabaseConfig
+from sql_safety_executor.database.outcomes import MetadataQueryError
 from sql_safety_executor.skills.catalog import SkillMetadata
 
 logger = logging.getLogger(__name__)
@@ -227,9 +228,11 @@ async def _metadata_failure_result(
     start_time: float,
     connection: ConnectionContext,
     error: Exception,
-    error_code: str = "metadata_query_failed",
+    error_code: str | None = None,
 ) -> ToolResult:
     """Return a stable, sanitized failure instead of an empty metadata result."""
+    if error_code is None:
+        error_code = error.error_code if isinstance(error, MetadataQueryError) else "metadata_query_failed"
     await ctx.error(str(error))
     return _tool_result(
         runtime,

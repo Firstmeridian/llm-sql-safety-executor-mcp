@@ -76,6 +76,9 @@ class DatabaseAdapter(ABC):
         """Ordered SQLite JSON-name bindings; None means unobserved scope."""
         return None
 
+    def require_supported_runtime(self) -> None:
+        """Check a backend's local runtime requirements without database I/O."""
+
     @abstractmethod
     def connect(self) -> bool:
         """
@@ -83,6 +86,9 @@ class DatabaseAdapter(ABC):
 
         Returns:
             True if connection successful, False otherwise
+
+        Raises:
+            DatabaseQueryError: If the local backend runtime is unsupported.
         """
         pass
 
@@ -272,8 +278,8 @@ class DatabaseAdapter(ABC):
         try:
             with operation_scope("metadata"):
                 return self.execute(sql, timeout=timeout, params=params)
-        except DatabaseQueryError:
-            raise MetadataQueryError(operation) from None
+        except DatabaseQueryError as error:
+            raise MetadataQueryError(operation, query_error=error) from None
 
     def _handle_error(self, e: Exception, timeout: int | float | None = None) -> DatabaseQueryError:
         logger.warning("Database error: %s", e.__class__.__name__)

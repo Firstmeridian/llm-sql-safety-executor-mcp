@@ -4,6 +4,8 @@ English | [中文](README_ZH.md)
 
 These public v3.8 templates use the same strict TOML loader as the server. They contain no deployment secrets. Run the commands below from the repository root after `uv sync --frozen --group dev`; an installed executable can also run outside the repository with an absolute `--config` path.
 
+SQLite templates require the server interpreter to load SQLite 3.53.1 or later when using a SQLite alias. The MySQL template can run independently of the host's SQLite version. [Runtime check and migration](../../docs/guides/CONFIGURATION_ZH.md#sqlite-runtime-minimum)
+
 ## Choose a template
 
 | Directory | Connections / default | Skills | Mutation authorization |

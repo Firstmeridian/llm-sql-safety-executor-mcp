@@ -4,6 +4,8 @@
 
 本目录提供 v3.8 的公开 TOML 模板，与服务使用同一个严格配置加载器，不包含真实部署密钥。下方命令从仓库根目录运行，先执行 `uv sync --frozen --group dev`；安装后的命令也可在仓库外通过绝对 `--config` 路径使用。
 
+使用 SQLite 模板的 SQLite 别名时，启动服务的 Python 必须实际加载 SQLite 3.53.1 或以上。MySQL 模板独立于宿主的 SQLite 版本。[运行库检查与迁移](../../docs/guides/CONFIGURATION_ZH.md#sqlite-runtime-minimum)
+
 ## 选择模板
 
 | 目录 | 连接与默认目标 | Skills | 写入授权 |

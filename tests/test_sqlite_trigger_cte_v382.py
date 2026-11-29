@@ -6,9 +6,12 @@ from fastmcp import Client
 import pytest
 
 from sql_safety_executor import create_server, load_config
-from sql_safety_executor.database.authorizer import SQLiteReadGuard
+from sql_safety_executor.core.analysis import analyze_sql
+from sql_safety_executor.database.authorizer import SQLiteReadGuard, build_read_guard
 from sql_safety_executor.database.errors import DatabaseQueryError
 from sql_safety_executor.database.models import ConnectionPolicy
+from sql_safety_executor.database.relations import RelationReference
+from sql_safety_executor.database.semantics import DialectContext
 from tests.test_v38_config import bundle as bundle
 
 
@@ -23,6 +26,11 @@ def count_cte(body='SELECT 7', hint='MATERIALIZED', name='chosen'):
 
 def trigger(body, when='', name='log_orders', event='INSERT'):
     return f'CREATE TRIGGER {name} AFTER {event} ON orders {when} BEGIN {body}; END;'
+
+
+def without_virtual_table_addresses(rows):
+    # VOpen's P4 can include an address specific to this SQLite preparation.
+    return [(*row[:5], "vtab", *row[6:]) if row[1] == "VOpen" else row for row in rows]
 
 
 POSITIVE = [
@@ -147,11 +155,6 @@ def test_trigger_nested_union_view_count_keeps_independent_grants(bundle, tmp_pa
         policy = server.gateway_runtime.registry.get_config("demo").policy
         plan = adapter.execute_read(sql, policy=policy)
 
-        def without_virtual_table_addresses(rows):
-            # SQLite can instantiate the virtual module at a new address on
-            # preparation, even when both plans use the same connection.
-            return [(*row[:5], "vtab", *row[6:]) if row[1] == "VOpen" else row for row in rows]
-
         assert plan and without_virtual_table_addresses(plan) == without_virtual_table_addresses(adapter.execute(sql))
 
         with adapter._engine.begin() as connection:
@@ -165,6 +168,106 @@ def test_trigger_nested_union_view_count_keeps_independent_grants(bundle, tmp_pa
         assert adapter._active_guard is None and adapter._read_request is None
     finally:
         server.gateway_runtime.close()
+
+
+@pytest.mark.parametrize("view_query,ddl,granted", [
+    pytest.param("SELECT value AS n FROM json_each('[7, 8]')", "", True, id="json_each"),
+    pytest.param("SELECT value AS n FROM json_tree('[7, 8]')", "", True, id="json_tree"),
+    pytest.param("SELECT n FROM hidden", "", True, id="ordinary-table"),
+    pytest.param("SELECT n FROM searchable",
+                 "CREATE VIRTUAL TABLE searchable USING fts5(n); INSERT INTO searchable VALUES('seven');",
+                 True, id="fts5"),
+    pytest.param("SELECT value AS n FROM json_each('[7, 8]')", "", False, id="ungranted-json_each"),
+    pytest.param("SELECT value AS n FROM json_tree('[7, 8]')", "", False, id="ungranted-json_tree"),
+])
+@pytest.mark.parametrize("prefix", ["EXPLAIN", "EXPLAIN QUERY PLAN"])
+async def test_trigger_explain_count_through_view(bundle, tmp_path, view_query, ddl, granted, prefix):
+    _, connections, _, save = bundle
+    allowed = ["orders", "audit_log"]
+    if granted:
+        allowed.append("response")
+    connections["connections"]["demo"]["read"] = {"mode": "allowlist", "tables": allowed}
+    explain = f"{prefix} INSERT INTO orders VALUES(99)"
+    path = tmp_path / "db.sqlite"
+
+    def stored_data(database):
+        return [database.execute(f"SELECT n FROM {table}").fetchall()
+                for table in ("orders", "audit_log", "hidden")]
+
+    with sqlite3.connect(path) as native:
+        native.executescript(
+            BASE + ddl + "INSERT INTO audit_log VALUES(23);"
+            + f"CREATE VIEW response AS {view_query};"
+            + trigger("INSERT INTO audit_log SELECT COUNT(*) FROM response")
+        )
+        before = stored_data(native)
+        plan = native.execute(explain)
+        names = [column[0] for column in plan.description]
+        expected = plan.fetchall()
+        assert stored_data(native) == before == [[(7,)], [(23,)], [(17,)]]
+
+    server = create_server(load_config(save()))
+    try:
+        async with Client(server) as client:
+            payload = (await client.call_tool("query", {"sql": explain})).structured_content
+        adapter = server.gateway_runtime.registry.get_adapter("demo")
+        with sqlite3.connect(path) as native:
+            assert stored_data(native) == before
+        assert adapter._active_guard is None and adapter._read_request is None
+
+        if granted:
+            assert payload["success"], payload
+            actual = [tuple(row[name] for name in names) for row in payload["data"]]
+            assert without_virtual_table_addresses(actual) == without_virtual_table_addresses(expected)
+        else:
+            assert payload["error_code"] == "table_access_denied", payload
+    finally:
+        server.gateway_runtime.close()
+
+
+@pytest.mark.parametrize("case", ["verified", "other-trigger", "shadowed-module", "ambiguous-trigger"])
+def test_schema_less_json_plan_read_requires_unambiguous_trigger_dependency(case):
+    context = DialectContext("sqlite", "main")
+    analysis = analyze_sql("EXPLAIN INSERT INTO orders VALUES(99)", context)
+    policy = ConnectionPolicy(allowed_tables=frozenset({"orders", "audit_log", "response"}))
+    with sqlite3.connect(":memory:") as native:
+        native.executescript(
+            BASE
+            + "CREATE VIEW response AS SELECT value AS n FROM json_each('[7, 8]');"
+            + trigger("INSERT INTO audit_log SELECT COUNT(*) FROM response", name="json_log")
+            + trigger("INSERT INTO audit_log VALUES(NEW.n)", name="plain_log")
+        )
+        source = "plain_log" if case == "other-trigger" else "json_log"
+        if case == "shadowed-module":
+            native.executescript("ATTACH ':memory:' AS aux; CREATE TABLE aux.json_each(n);")
+        elif case == "ambiguous-trigger":
+            native.executescript(
+                "CREATE TEMP TRIGGER json_log AFTER INSERT ON main.orders "
+                "BEGIN INSERT INTO audit_log VALUES(NEW.n); END;"
+            )
+        plan_reads = frozenset({
+            (None, None, "json_log"),
+            (None, None, "plain_log"),
+            ("json_each", None, source),
+        })
+        if case == "verified":
+            event = (sqlite3.SQLITE_READ, "json_each", "", None, source)
+            initial = build_read_guard(native, policy, context, analysis, plan_reads=plan_reads)
+            assert initial.authorize(*event) == sqlite3.SQLITE_DENY
+            assert initial.pending_count_reads == {RelationReference("json_each", "main")}
+            prepared = build_read_guard(
+                native, policy, context, analysis,
+                plan_reads=plan_reads, count_reads=frozenset(initial.pending_count_reads),
+            )
+            assert prepared.authorize(*event) == sqlite3.SQLITE_OK
+            assert prepared.authorize(sqlite3.SQLITE_READ, "json_each", "value", None, source) == sqlite3.SQLITE_DENY
+            return
+        try:
+            guard = build_read_guard(native, policy, context, analysis, plan_reads=plan_reads)
+        except DatabaseQueryError as denied:
+            assert denied.error_code == "view_scope_unresolved"
+        else:
+            assert guard.authorize(sqlite3.SQLITE_READ, "json_each", "", None, source) == sqlite3.SQLITE_DENY
 
 
 def test_cte_preparation_deadline_and_catalog_budget_clean_up(bundle,tmp_path,monkeypatch):

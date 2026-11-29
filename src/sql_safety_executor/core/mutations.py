@@ -10,6 +10,7 @@ from sql_safety_executor.core.types import (
     OperationContext as Context,
     OperationResult as ToolResult,
 )
+from sql_safety_executor.database.errors import DatabaseQueryError
 from sql_safety_executor.skills.catalog import validate_name, validate_params
 from sql_safety_executor.skills.mutation import (
     MutationBase,
@@ -119,7 +120,27 @@ async def execute_mutation_skill(
         validated_params = validate_params(params, meta.params)
 
         _ensure_skill_profile_allowed(runtime, meta)
-        _ensure_skill_schema_ready(runtime, meta, connection)
+        try:
+            _ensure_skill_schema_ready(runtime, meta, connection)
+        except DatabaseQueryError as error:
+            await ctx.warning(f"Mutation skill setup failed: {error.error_code}")
+            return _skill_tool_result(
+                {
+                    **error.error_payload(),
+                    "skill_name": skill_name,
+                    "mode": mode,
+                    "connection_id": connection.connection_id,
+                    "db_type": connection.db_type,
+                    "execution_outcome": "not_executed",
+                },
+                meta,
+                mode=mode,
+                start_time=start_time,
+                connection=connection,
+                preview_token_required=resolved_confirm,
+                preview_token_validated=False,
+                preview_token_consumed=False,
+            )
 
         adapter = connection.adapter
         client_id = _context_client_id(ctx)

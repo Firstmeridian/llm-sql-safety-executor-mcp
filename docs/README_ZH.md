@@ -21,6 +21,8 @@
 - [设计风险登记](security/DESIGN_RISK_REGISTER_ZH.md) / [English](security/DESIGN_RISK_REGISTER.md)。
 - [Skills 安全策略](security/SAFETY.md)：原扩展治理约定；适用版本和当前契约入口见文首。
 - [名称／会话语义、SQLGlot 与 SQLite authorizer](architecture/V3_8_2_SQL_SEMANTICS_ZH.md).
+- [SQLite 读取授权改动的设计与回归用例选择](../scripts/validation/README.md#design-a-read-authorization-change)。
+- [按受影响的用户任务评估修复优先级](../scripts/validation/README.md#prioritize-findings-by-the-user-task)。
 - [v3.8 实施决策](architecture/V3_8_IMPLEMENTATION_ZH.md)：包结构、实例状态与参考稿评审。
 - [v3.8.3 MCP Apps 审阅与实施计划](architecture/V3_8_3_MCP_APPS_PLAN_ZH.md)：完整只读交互闭环、统一大整数编码、协议与发布门槛；GUI 单独验收。
 - 架构背景：[Skills 设计](architecture/MCP_AGENTS_SKILLS_DESIGN.md)、[SQLite 适配器](architecture/SQLITE_ADAPTER_DESIGN.md)、[LLM 转 MCP 可行性](architecture/LLM_TO_MCP_FEASIBILITY_ANALYSIS.md)。
@@ -41,7 +43,7 @@
 
 - v3.8.3 MCP Apps 已验证精确读取、stdio、正常安装版浏览器和 Copilot Query Skill 卡片工作流。[实施与分层验收](validation/v3.8/V3_8_3_MCP_APPS_2026_11_07_ZH.md) · [Copilot 现场记录](validation/v3.8/V3_8_3_MCP_APPS_2026_11_07_ZH.md#host-acceptance-20261123)
 - [v3.8.3 MySQL 空闲回收与视图生命周期](validation/v3.8/V3_8_3_IDLE_RECLAMATION_2026_11_16_ZH.md)：独立连接配置、关闭边界、实库回收补验及后续 Engine 初始化回归。
-- [v3.8.3 SQLite 授权回调兼容性补修](validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md)记录云端失败的同环境提交对照、授权边界和补修验证。
+- v3.8.3 的 SQLite 别名要求 SQLite 3.53.1 或以上。兼容性报告分开记录目录与触发器补修、最终安装包验证及 Host 迁移状态。[配置要求](guides/CONFIGURATION_ZH.md#sqlite-runtime-minimum) · [最新候选与迁移记录](validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-runtime-floor-rollout-results)
 - Query Skill：[工程验收](validation/v3.8/V3_8_2_QUERY_RELOAD_2026_10_28_ZH.md)、[原生14/14及Luna部分完成](validation/v3.8/V3_8_2_QUERY_RELOAD_RESTART_2026_10_28_ZH.md)。
 - [Mutation完整原生任务](validation/v3.8/V3_8_2_MUTATION_RELOAD_NATIVE_2026_10_29_ZH.md)：三个双轮3/3，独立业务／触发器一致；配置原字节恢复，两原消费者及当前Agent确认卸载，自有库删除、快照／审计保留。
 - [新父轮完整Agent验收](validation/v3.8/V3_8_2_NEW_TURN_BUSINESS_ACCEPTANCE_2026_10_29_REVISED_ZH.md)：双轮流程3/3、核心查询一致；严格完整任务2/3，保留一处降幅舍入误差。13业务请求／693155tokens，无A/B或通用Host保证；[单项定点](validation/v3.8/V3_8_2_NEW_TURN_CHILD_PROBE_2026_10_29_ZH.md)及历史失败独立归属。
