@@ -1,0 +1,10 @@
+schema_version = 1
+[files]
+connections = "connections.toml"
+skills = "skills.toml"
+[server]
+# Must be a SQL alias. MongoDB/Redis aliases are never a default target.
+default_connection = "demo"
+[apps]
+# NoSQL Query Skills do not produce MCP Apps views.
+enabled = false

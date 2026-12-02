@@ -16,6 +16,7 @@ from sql_safety_executor.database.registry import ConnectionRegistry
 from sql_safety_executor.database.diagnostics import ConnectionDiagnostics
 from sql_safety_executor.observability.audit import AuditLogger
 from sql_safety_executor.skills.catalog import SkillCatalog, SkillReloadError, skill_signature
+from sql_safety_executor.nosql.registry import NoSQLRegistry
 from .preview_tokens import InMemoryPreviewTokenStore
 from .policy import _validate_sql_template_startup_policy
 from .managed_sql import check_managed_sql
@@ -37,6 +38,7 @@ class GatewayRuntime:
         self.registry = ConnectionRegistry(
             config.connections, config.server.server.default_connection
         )
+        self.nosql = NoSQLRegistry(config.nosql_connections)
         self._catalog = SkillCatalog()
         self._catalog_snapshot: ContextVar[SkillCatalog | None] = ContextVar(
             "skill_catalog_snapshot", default=None
@@ -63,14 +65,16 @@ class GatewayRuntime:
                 )
                 for meta in self.catalog.get_skills_cache().values():
                     for alias in meta.connection_ids or ():
-                        target = config.connections.get(alias)
+                        target = config.connections.get(alias) or config.nosql_connections.get(alias)
                         if target is None:
                             logger.warning(
                                 "Skill '%s' declares connection_ids not configured in this deployment: %s",
                                 meta.name,
                                 alias,
                             )
-                        elif meta.databases and target.db_type not in meta.databases:
+                        elif (meta.databases and target.db_type not in meta.databases) or (
+                            not meta.databases and target.db_type not in {"mysql", "sqlite"}
+                        ):
                             logger.error(
                                 "Skill '%s' connection scope conflict: '%s' has database type '%s'; supports %s",
                                 meta.name,
@@ -195,5 +199,8 @@ class GatewayRuntime:
             try:
                 self.registry.close()
             finally:
-                self.tokens.clear()
-                self.classify_managed_plan.cache_clear()
+                try:
+                    self.nosql.close()
+                finally:
+                    self.tokens.clear()
+                    self.classify_managed_plan.cache_clear()

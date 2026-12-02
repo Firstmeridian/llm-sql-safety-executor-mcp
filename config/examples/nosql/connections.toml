@@ -1,0 +1,35 @@
+schema_version = 1
+# At least one SQL connection is still required.
+[connections.demo]
+type = "sqlite"
+sqlite.path = "../../../sample_data/demo.db"
+read.mode = "allowlist"
+read.tables = ["orders", "users", "products"]
+
+# MongoDB/Redis aliases live in a separate namespace. SQL tools, check_connection
+# and Mutation Skills reject them; only reviewed NoSQL Query Skills use them.
+[nosql_connections.orders_mongo]
+type = "mongodb"
+# Use a least-privilege read-only user. Export explicitly in the Host environment.
+mongodb.uri = { env = "ORDERS_MONGO_URI" }
+mongodb.database = "shop"
+# Explicit allowlist. An empty list denies every Skill read on this alias.
+read.collections = ["orders"]
+# Budget for one fetched document, checked after the driver has received it.
+limits.max_value_bytes = 16384
+timeouts.query_seconds = 5
+timeouts.connect_seconds = 3
+
+[nosql_connections.orders_cache]
+type = "redis"
+redis.host = "127.0.0.1"
+redis.port = 6379
+redis.db = 0
+# Prefer a Redis ACL user limited to +hmget on ~order:summary:*.
+# redis.username = "skill_reader"
+# redis.password = { env = "ORDERS_REDIS_PASSWORD" }
+redis.tls = false
+read.key_prefixes = ["order:summary:"]
+limits.max_value_bytes = 4096
+timeouts.query_seconds = 2
+timeouts.connect_seconds = 2

@@ -19,11 +19,16 @@ dependencies = [
   "PyYAML>=6,<7",
 ]
 
+[project.optional-dependencies]
+# Optional drivers for reviewed MongoDB/Redis Query Skills.
+mongodb = ["pymongo>=4.20,<5"]
+redis = ["redis>=8.2,<9"]
+
 [project.scripts]
 sql-safety-executor = "sql_safety_executor.cli:main"
 
 [dependency-groups]
-dev = ["pytest>=9,<10", "pytest-asyncio>=1,<2", "pyright[nodejs]>=1.1", "build>=1.2", "websockets>=15,<18"]
+dev = ["pytest>=9,<10", "pytest-asyncio>=1,<2", "pyright[nodejs]>=1.1", "build>=1.2", "websockets>=15,<18", "pymongo>=4.20,<5", "redis>=8.2,<9"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/sql_safety_executor"]

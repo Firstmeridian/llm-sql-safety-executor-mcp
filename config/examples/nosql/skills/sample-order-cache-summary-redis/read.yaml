@@ -1,0 +1,6 @@
+operation: hmget
+key:
+  prefix: "order:summary:"
+  param: order_id
+  max_length: 64
+fields: [status, updated_at, total]

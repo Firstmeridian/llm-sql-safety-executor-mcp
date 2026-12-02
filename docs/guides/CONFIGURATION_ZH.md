@@ -159,6 +159,71 @@ Skill 的 `databases`、`connection_ids`、profile、参数、就绪和托管计
 
 preview/execute 的人工交互由可信 Host 负责，可用专用 Host 代码强制执行；只在提示词中要求 Agent 询问，则仅是行为约定。MRTR 在自身入口强制校验批准响应，仍不能证明来自真人，也不会关闭旧入口。审批失败、取消、超时或结果未知后，不应自动改走另一入口写入；必须按原任务授权重新审阅，结果未知时先核对业务状态。需要防止客户端自行批准时，应采用尚未实现的独立授权设计，见[安全边界](../security/V3_8_SECURITY.md#where-approval-is-enforced)。
 
+<a id="nosql-read-skills"></a>
+## MongoDB/Redis 只读 Query Skills（实验性）
+
+本节对应 [NoSQL 网关 ADR](../architecture/NOSQL_GATEWAY_DECISION_ZH.md) 的阶段一和阶段二。它只增加经审查的固定读取，不增加公开工具，也不提供通用 MongoDB/Redis 查询接口。驱动是可选依赖：`pip install "llm-sql-safety-executor-mcp[mongodb]"` 或 `[redis]`；源码开发环境的 dev 依赖组已包含两者。未安装驱动时，配置和 Skill 目录仍可加载，执行返回 `nosql_driver_not_installed`。
+
+### 连接
+
+NoSQL 别名写在 `connections.toml` 的 `[nosql_connections.<alias>]` 下。它与 `[connections]` 是两个命名空间，别名不得重名（`nosql_alias_conflicts_with_sql_connection`）。`server.default_connection` 和 `skills.mutation.allowed_connections` 只能引用 SQL 别名。仍至少需要一个 SQL 连接。
+
+```toml
+[nosql_connections.orders_mongo]
+type = "mongodb"
+mongodb.uri = { env = "ORDERS_MONGO_URI" }   # 与其他密钥相同：value/env/file 三选一
+mongodb.database = "shop"
+read.collections = ["orders"]                # 显式白名单；为空则拒绝所有读取；禁止 system*
+limits.max_value_bytes = 16384               # 单个文档的数据预算，默认 16384，上限 16 MiB
+timeouts.query_seconds = 5                   # 省略时继承默认超时
+timeouts.connect_seconds = 3
+
+[nosql_connections.orders_cache]
+type = "redis"
+redis.host = "127.0.0.1"
+redis.port = 6379                            # 默认 6379；redis.db 默认 0
+# redis.username = "skill_reader"
+# redis.password = { env = "ORDERS_REDIS_PASSWORD" }
+redis.tls = false
+read.key_prefixes = ["order:summary:"]       # 显式白名单；Skill 前缀和最终 key 都必须落在其中
+limits.max_value_bytes = 4096                # 单个 hash 字段值的数据预算
+```
+
+`type` 必须与配置段一致；`read.collections` 只用于 MongoDB，`read.key_prefixes` 只用于 Redis。`config explain` 会脱敏 `mongodb.uri` 和 `redis.password`。`list_connections` 把这类别名单独列在 `nosql_connections` 中，只返回别名、类型、超时和非敏感的白名单摘要，不返回 URI、主机或凭据。完整模板见 [config/examples/nosql](../../config/examples/nosql/server.toml)。
+
+运维侧应同时使用最小权限账号：MongoDB 用只读角色，只授予目标集合的 `find`；Redis 用 ACL，只授予 `+hmget` 和对应前缀的 key 模式。网关的白名单是额外的一层，不能替代数据库自身的权限。
+
+### Skill 定义
+
+NoSQL Skill 仍是 `type: query`，`databases` 只能写一个值（`mongodb` 或 `redis`），`source` 指向 `.yaml` 读取规格，不能声明 `tables`、`relations` 或 `ui`。`params` 必须恰好包含一个 `required: true` 的 `str` 或 `int` 参数。字符串长度上限写在读取规格里。
+
+```yaml
+# MongoDB：按唯一业务键查一条
+operation: find_unique
+collection: orders
+match: {field: order_id, param: order_id, max_length: 64}
+projection: [order_id, status, updated_at]   # 1–32 个顶层字段；未声明 _id 时不返回 _id
+# index_hint: order_id_1                     # 可选
+
+# Redis：对服务端拼出的一个 hash key 执行一次 HMGET
+operation: hmget
+key: {prefix: "order:summary:", param: order_id, max_length: 64}
+fields: [status, updated_at, total]
+```
+
+规格字段严格校验，不接受过滤表达式、运算符、聚合、通配符或 Lua。示例 Skill 位于 `config/examples/nosql/skills/`，未放入根目录 `skills/`，因此不会改变现有 SQL 部署的目录内容。
+
+### 执行与结果
+
+- 必须显式传入 NoSQL `connection_id`；省略时报错，不回退到默认 SQL 连接。SQL 工具、`check_connection` 和 Mutation Skill 收到 NoSQL 别名时会拒绝，SQL Skill 也不能用于 NoSQL 别名。
+- 授权顺序：目标别名、Skill 的数据库类型与 `connection_ids`、profile、参数，然后是连接白名单。这些检查都在创建驱动客户端之前完成。
+- 参数必须已是声明的 JSON 类型：字符串参数不接受对象、数组或数字，整数参数不接受布尔值。字符串不得为空，不得含 NUL，不得超过 `max_length`。Redis 参数只允许 ASCII 字母、数字、`_` 和 `-`。
+- MongoDB 发出一次 `find`，`limit=2`，不计数。0 条返回 `matched=false` 并附说明（不能据此断言记录不存在）。2 条时返回 `nosql_duplicate_match`，不返回任何文档。只转换顶层的字符串、布尔、数字、Decimal128、日期和 null；嵌套文档、数组、ObjectId 等返回 `nosql_unsupported_value`。
+- Redis 发出一次 `HMGET`。全部字段为空时返回 `cache_hit=false`；部分字段缺失时返回 `nosql_partial_cache_entry`；key 不是 hash 时返回 `nosql_wrong_key_type`。结果总是带 `data_source="cache"` 和过期提示，不回源读取。
+- 驱动重试已关闭（MongoDB `retryReads=false`，redis-py 重试次数为 0），失败不自动重试。错误码包括 `nosql_timeout`、`nosql_connection_failed`、`nosql_permission_denied`、`nosql_query_failed`，均带 `failure_category`。
+- `max_value_bytes` 在驱动收到数据之后检查，用于限制返回内容，不能限制驱动内存。
+- 不支持 MCP Apps 结果视图、schema readiness、`check_connection` 和任何写入。审计记录与 SQL Query Skill 相同，包含别名和类型，不含 URI 或密码。
+
 ## 逐字段迁移
 
 | 旧字段 | TOML 归属 | 说明 |

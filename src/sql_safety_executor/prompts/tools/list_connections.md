@@ -23,3 +23,8 @@ connection writes to be enabled, and the Skill to be allowlisted for that
 connection. These requirements also apply to the default connection;
 there is no default-only compatibility grant. Discovery itself never
 authorizes writes. This tool takes no arguments.
+
+Configured MongoDB/Redis aliases appear only under nosql_connections. They
+are read-only and usable only by reviewed MongoDB/Redis Query Skills through
+list_skills, get_skill_detail and execute_query_skill with that explicit
+connection_id. SQL tools, check_connection and Mutation Skills reject them.
