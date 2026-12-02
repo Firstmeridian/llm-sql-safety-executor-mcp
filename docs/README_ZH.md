@@ -26,6 +26,7 @@
 - [v3.8 实施决策](architecture/V3_8_IMPLEMENTATION_ZH.md)：包结构、实例状态与参考稿评审。
 - [v3.8.3 MCP Apps 审阅与实施计划](architecture/V3_8_3_MCP_APPS_PLAN_ZH.md)：完整只读交互闭环、统一大整数编码、协议与发布门槛；GUI 单独验收。
 - 架构背景：[Skills 设计](architecture/MCP_AGENTS_SKILLS_DESIGN.md)、[SQLite 适配器](architecture/SQLITE_ADAPTER_DESIGN.md)、[LLM 转 MCP 可行性](architecture/LLM_TO_MCP_FEASIBILITY_ANALYSIS.md)。
+- [NoSQL（MongoDB / Redis）接入架构决策](architecture/NOSQL_GATEWAY_DECISION_ZH.md)：路线提议；中立比较官方 MCP 直连、代理、Skill 委托与驱动薄适配，优先保留网关保证，先固定只读 Skill，写入另行决策；尚未实现 NoSQL 支持。
 - [工具契约与评估方法](guides/PROMPT_ENGINEERING_BEST_PRACTICES.md)：参数 schema、工具说明、提示词与行为检查。
 - [Agent 编排行为验证方法](guides/MCP_AGENT_BEHAVIOR_VALIDATION_ZH.md)：可复用的路由、渐进披露和成本评估方法。
 - [命名连接、Skills 与批准流程（v3.5–v3.7）](guides/V3_5-V3_7_SKILLS_GUIDE_ZH.md)。

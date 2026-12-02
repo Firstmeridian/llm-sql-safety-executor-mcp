@@ -8,7 +8,7 @@ from collections.abc import Mapping
 from datetime import date, datetime, time as datetime_time, timedelta
 from decimal import Decimal
 from uuid import UUID
-from typing import Any, Literal
+from typing import Any, Literal, Protocol
 from pydantic_core import to_json, to_jsonable_python
 from sql_safety_executor.core.types import (
     OperationContext as Context,
@@ -23,6 +23,16 @@ logger = logging.getLogger(__name__)
 JS_MAX_SAFE_INTEGER = (1 << 53) - 1
 
 from sql_safety_executor.core.constants import _SCHEMA_DETAIL_LEVELS, SchemaDetailLevel
+
+
+class ConnectionIdentity(Protocol):
+    """The non-sensitive identity used by result metadata (SQL or NoSQL)."""
+
+    @property
+    def connection_id(self) -> str: ...
+
+    @property
+    def db_type(self) -> str: ...
 
 
 class ReadResultError(ValueError):
@@ -150,7 +160,7 @@ def _tool_result(
     tool_name: str,
     start_time: float,
     connection: ConnectionContext | None = None,
-    connection_config: DatabaseConfig | None = None,
+    connection_config: DatabaseConfig | ConnectionIdentity | None = None,
     connection_scope: Literal["single", "all"] = "single",
     **meta_extras: Any,
 ) -> ToolResult:
@@ -269,7 +279,7 @@ def _skill_tool_result(
     *,
     mode: str,
     start_time: float,
-    connection: ConnectionContext,
+    connection: ConnectionContext | ConnectionIdentity,
     row_count: int | None = None,
     total_rows: int | None = None,
     truncated: bool | None = None,

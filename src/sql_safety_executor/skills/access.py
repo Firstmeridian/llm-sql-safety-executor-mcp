@@ -24,7 +24,7 @@ from sql_safety_executor.core.constants import (
     SkillDetailProjection,
 )
 
-from sql_safety_executor.core.results import _require_boolean
+from sql_safety_executor.core.results import ConnectionIdentity, _require_boolean
 
 
 def _normalize_skill_detail_level(
@@ -93,7 +93,7 @@ def _skill_excluded_profiles(runtime, meta: SkillMetadata) -> list[str]:
 def _skill_connection_scope_state(
     runtime,
     meta: SkillMetadata,
-    connection: ConnectionContext,
+    connection: ConnectionContext | ConnectionIdentity,
 ) -> dict[str, Any]:
     """Return the restrictive Skill metadata scope for one target.
 
@@ -103,6 +103,10 @@ def _skill_connection_scope_state(
     _configured_skill_connection_types = {
         key: value.db_type for key, value in runtime.config.connections.items()
     }
+    _configured_skill_connection_types.update({
+        key: value.db_type
+        for key, value in getattr(runtime.config, "nosql_connections", {}).items()
+    })
     declared = meta.connection_ids
     configured_ids = (
         [
@@ -173,6 +177,13 @@ def _resolve_skill_connection(
     requested_connection_id: str | None,
 ) -> ConnectionContext:
     """Apply Skill scope before creating or accessing a database adapter."""
+    nosql = getattr(runtime, "nosql", None)
+    nosql_config = nosql.get_config(requested_connection_id) if nosql is not None else None
+    if nosql_config is not None:
+        raise ToolError(
+            f"Skill '{meta.name}' is not compatible with target connection database type "
+            f"'{nosql_config.db_type}'. Supported: {meta.databases or ['mysql', 'sqlite']}"
+        )
     try:
         config = runtime.registry.get_config(requested_connection_id)
     except ValueError as exc:
@@ -488,7 +499,7 @@ def _skill_availability_state(
             reasons.append(decision.message or "Managed mutation plan cannot use the target SQL semantics.")
 
     blocked_tables = _query_skill_blocked_tables(meta, connection)
-    if meta.type == "query":
+    if meta.type == "query" and meta.nosql_db_type is None:
         if meta._sql_template is None:
             policy_allowed = False
             reasons.append("Query skill SQL template is not cached (internal error).")

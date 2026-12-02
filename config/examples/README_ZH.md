@@ -15,6 +15,7 @@
 | [mysql](mysql/server.toml) | MySQL `reporting`，默认 `reporting` | 未引用 Skills 文件，关闭 | 无 |
 | [multi](multi/server.toml) | SQLite `demo`、MySQL `reporting`，默认 `demo` | 启用 Query Skills | 全局写入关闭 |
 | [mutation](mutation/server.toml) | 独立 SQLite `demo_write`，默认 `demo_write` | 启用 | 仅允许 `demo_write` 上的 `sample-update-order-status`，MRTR 关闭 |
+| [nosql](nosql/server.toml) | SQLite `demo`（默认）、MongoDB `orders_mongo`、Redis `orders_cache` | 启用，仅含两个 NoSQL 只读示例 Skill | 无；NoSQL 不支持写入 |
 
 SQLite demo 读取白名单为 `orders`、`users`、`products`，启用的 MySQL 示例和写入模板仅允许读 `orders`。各组模板均未启用 UNION。白名单表示授权范围，表是否可用取决于目标数据库。Query Skill 是否可执行还取决于数据库类型、声明的连接范围/profile 和 schema 就绪检查。
 

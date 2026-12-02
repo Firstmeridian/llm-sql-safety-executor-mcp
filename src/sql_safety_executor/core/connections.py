@@ -11,6 +11,19 @@ from sql_safety_executor.database.diagnostics import ConnectionScope
 logger = logging.getLogger(__name__)
 
 
+def _sql_connection_error(runtime, connection_id: object, exc: ValueError) -> ToolError:
+    """Explain why a MongoDB/Redis alias cannot reach a SQL-only path."""
+    nosql = getattr(runtime, "nosql", None)
+    config = nosql.get_config(connection_id) if nosql is not None else None
+    if config is None:
+        return ToolError(str(exc))
+    return ToolError(
+        f"Connection '{config.connection_id}' is a {config.db_type} connection. SQL tools "
+        "cannot use it; only reviewed MongoDB/Redis Query Skills accept it through "
+        "list_skills, get_skill_detail and execute_query_skill."
+    )
+
+
 def _resolve_connection_context(
     runtime, connection_id: str | None = None
 ) -> ConnectionContext:
@@ -19,7 +32,7 @@ def _resolve_connection_context(
         config = runtime.registry.get_config(connection_id)
         adapter = runtime.registry.get_adapter(config.connection_id)
     except ValueError as exc:
-        raise ToolError(str(exc)) from exc
+        raise _sql_connection_error(runtime, connection_id, exc) from exc
     return ConnectionContext(
         connection_id=config.connection_id,
         config=config,
@@ -53,7 +66,7 @@ def _select_diagnostic_configs(
     try:
         return [runtime.registry.get_config(connection_id)]
     except ValueError as exc:
-        raise ToolError(str(exc)) from exc
+        raise _sql_connection_error(runtime, connection_id, exc) from exc
 
 
 def _policy_summary(policy: ConnectionPolicy) -> dict[str, Any]:

@@ -63,12 +63,14 @@ import yaml
 
 if TYPE_CHECKING:
     from sql_safety_executor.core.analysis import SQLAnalysis
+    from sql_safety_executor.nosql.specs import NoSQLReadSpec
     from sql_safety_executor.skills.mutation import ManagedMutationPlan, MutationBase
 
 from sql_safety_executor.core.sql import classify_sql_statement
 from sql_safety_executor.core.decisions import PolicyDecision
 from sql_safety_executor.database.relations import RelationReference
 from sql_safety_executor.skills.ui import validate_ui
+from sql_safety_executor.nosql import NOSQL_DB_TYPES
 
 logger = logging.getLogger(__name__)
 
@@ -91,6 +93,8 @@ _SOURCE_FILENAME_MAX_LENGTH = 128
 _SOURCE_SUFFIX_MAP: dict[str, str] = {
     "query": ".sql",
     "mutation": ".py",
+    # Internal kind: Query Skills whose databases is exactly [mongodb] or [redis].
+    "nosql_query": ".yaml",
 }
 _SUPPORTED_PARAM_TYPES = {"int", "float", "str", "bool"}
 _SUPPORTED_PARAM_CONSTRAINTS = {
@@ -210,6 +214,15 @@ class SkillMetadata:
     )
     _mutation_source_digest: str | None = field(default=None, repr=False)
     _mutation_generation: str | None = field(default=None, repr=False)
+    _nosql_spec: "NoSQLReadSpec | None" = field(default=None, repr=False)
+
+    @property
+    def nosql_db_type(self) -> str | None:
+        """The single MongoDB/Redis backend of a NoSQL Query Skill, else None."""
+        if self.type == "query" and self.databases and len(self.databases) == 1 \
+                and self.databases[0] in NOSQL_DB_TYPES:
+            return self.databases[0]
+        return None
 
     @property
     def declared_relations(self) -> list[RelationReference]:
@@ -229,6 +242,8 @@ def skill_signature(meta: SkillMetadata) -> str:
     }
     payload["_sql_template"] = meta._sql_template
     payload["_mutation_source_digest"] = meta._mutation_source_digest
+    if meta._nosql_spec is not None:
+        payload["_nosql_spec"] = meta._nosql_spec.model_dump(mode="json")
 
     def encode(value: Any) -> Any:
         if is_dataclass(value) and not isinstance(value, type):
@@ -503,7 +518,7 @@ def _validate_source_filename(source: str, skill_type: str, path: Path) -> None:
 
 
 # Allowed database type values (normalized to lowercase)
-_VALID_DB_TYPES = {"mysql", "sqlite"}
+_VALID_DB_TYPES = {"mysql", "sqlite", *NOSQL_DB_TYPES}
 
 
 def _merge_unique(*items: list[str]) -> list[str]:
@@ -715,9 +730,24 @@ def _parse_skill_md(path: Path, dir_name: str) -> SkillMetadata:
             f"Invalid risk '{risk}' in {path}: must be 'low', 'medium', or 'high'"
         )
 
+    databases = _parse_databases(front.get("databases"), path)
+    nosql = bool(databases and set(databases) & NOSQL_DB_TYPES)
+    if nosql:
+        assert databases is not None
+        if skill_type != "query" or len(databases) != 1:
+            raise ValueError(
+                f"MongoDB/Redis Skills must be read-only query Skills declaring "
+                f"exactly one database type in {path}"
+            )
+        forbidden = sorted({"tables", "relations", "ui"} & set(front))
+        if forbidden:
+            raise ValueError(
+                f"Field(s) {forbidden} are not supported for MongoDB/Redis Skills in {path}"
+            )
+
     # Validate source filename (security: path traversal, hidden files, suffix)
     source = front["source"]
-    _validate_source_filename(source, skill_type, path)
+    _validate_source_filename(source, "nosql_query" if nosql else skill_type, path)
 
     from sql_safety_executor.config.models import RelationGrant
     declarations = front.get("relations", [])
@@ -764,7 +794,7 @@ def _parse_skill_md(path: Path, dir_name: str) -> SkillMetadata:
             "related_skills",
             path,
         ),
-        databases=_parse_databases(front.get("databases"), path),
+        databases=databases,
         connection_ids=(
             _parse_connection_ids(front["connection_ids"], path)
             if "connection_ids" in front
@@ -1121,6 +1151,15 @@ def _coerce_type(param_name: str, value, expected_type: str):
         ) from e
 
 
+def _load_nosql_spec(metadata: SkillMetadata, spec_path: Path) -> "NoSQLReadSpec":
+    """Parse the reviewed YAML source once; execution uses only this cache."""
+    from sql_safety_executor.nosql.specs import parse_read_spec
+
+    raw = yaml.load(spec_path.read_text(encoding="utf-8"), Loader=_UniqueKeySafeLoader)
+    assert metadata.nosql_db_type is not None
+    return parse_read_spec(metadata.nosql_db_type, raw, metadata.params)
+
+
 class SkillReloadError(ValueError):
     """A candidate failed; its diagnostics never include SQL or filesystem paths."""
 
@@ -1282,8 +1321,25 @@ class SkillCatalog:
                 logger.info(f"Skill '{metadata.name}' is disabled, skipping")
                 continue
 
+            if metadata.nosql_db_type is not None:
+                spec_path = entry / metadata.source
+                if not spec_path.is_file() or not _is_path_within(spec_path, entry):
+                    reject(metadata.name, "query_source_unavailable")
+                    logger.error(
+                        f"Skill '{metadata.name}': source file '{metadata.source}' "
+                        "is missing or resolves outside the skill directory"
+                    )
+                    continue
+                try:
+                    observe(spec_path)
+                    metadata._nosql_spec = _load_nosql_spec(metadata, spec_path)
+                except (OSError, ValueError, yaml.YAMLError) as e:
+                    reject(metadata.name, "invalid_nosql_read_spec")
+                    logger.error(f"Skill '{metadata.name}': invalid '{metadata.source}': {e}")
+                    continue
+
             # For query skills: read and validate source SQL file at startup
-            if metadata.type == "query":
+            elif metadata.type == "query":
                 query_sql_path = entry / metadata.source
                 if not query_sql_path.is_file():
                     reject(metadata.name, "query_source_unavailable")
@@ -1471,6 +1527,15 @@ class SkillCatalog:
             )
 
         return metadata._sql_template, metadata.params
+
+    def load_nosql_query(self, skill_name: str) -> tuple["NoSQLReadSpec", dict]:
+        """Return the cached (spec, param_schema) of a MongoDB/Redis Query Skill."""
+        metadata = self._skills_cache.get(skill_name)
+        if metadata is None:
+            raise FileNotFoundError(f"Skill '{skill_name}' not found")
+        if metadata.nosql_db_type is None or metadata._nosql_spec is None:
+            raise TypeError(f"Skill '{skill_name}' is not a MongoDB/Redis Query Skill")
+        return metadata._nosql_spec, metadata.params
 
     def load_mutation(self, skill_name: str, adapter, audit_logger) -> "MutationBase":
         """
