@@ -11,11 +11,42 @@ from .identifiers import ascii_identifier_lower as fold
 from .models import ConnectionPolicy
 from .relations import RelationReference
 from .semantics import DialectContext
-from .sqlite_virtual import fts5_definition
+from .sqlite_virtual import (
+    FTS5_SHADOW_SUFFIXES,
+    FTS5Definition,
+    fts5_definition,
+    fts5_shadow_ddl_matches,
+    sqlite_virtual_module,
+)
 
 PlanRead = tuple[str | None, str | None, str | None]  # table (None: source only), database, source
 _CATALOG_NAMES = frozenset({"sqlite_master", "sqlite_schema"})
 _TEMP_CATALOG_NAMES = frozenset({"sqlite_temp_master", "sqlite_temp_schema"})
+
+# Built-in xShadowName suffixes for known same-name virtual tables. The
+# FTS3/4 callback recognizes _content and _docsize used by FTS5 as well.
+_NO_SHADOW_SUFFIXES: frozenset[str] = frozenset()
+_RTREE_SHADOW_SUFFIXES = frozenset({"_node", "_parent", "_rowid"})
+_FTS3_SHADOW_SUFFIXES = frozenset({"_content", "_docsize", "_segdir", "_segments", "_stat"})
+_PEER_SHADOW_SUFFIXES = {
+    "dbstat": _NO_SHADOW_SUFFIXES,
+    "fts3tokenize": _NO_SHADOW_SUFFIXES,
+    "fts4aux": _NO_SHADOW_SUFFIXES,
+    "fts5vocab": _NO_SHADOW_SUFFIXES,
+    "rtree": _RTREE_SHADOW_SUFFIXES,
+    "rtree_i32": _RTREE_SHADOW_SUFFIXES,
+    "geopoly": _RTREE_SHADOW_SUFFIXES,
+    "fts3": _FTS3_SHADOW_SUFFIXES,
+    "fts4": _FTS3_SHADOW_SUFFIXES,
+}
+
+
+class SQLiteReadSnapshotRequired(Exception):
+    """Rebuild the guard under a read transaction before proving FTS5 storage."""
+
+    def __init__(self, catalog_lookups: int):
+        super().__init__()
+        self.catalog_lookups = catalog_lookups
 
 
 def _catalog_names(reference: RelationReference) -> frozenset[str]:
@@ -77,7 +108,7 @@ class SQLiteReadGuard:
         if binding not in candidates:
             return False
         if len(candidates) > 1:
-            if self.explain_dml or reference in self.json_count_bindings or reference in self.module_roots:
+            if self.explain_dml or reference in self.json_count_bindings:
                 return False
             # A named query CTE can use only the grants and view dependencies
             # reachable from its own body, in either callback format.
@@ -183,7 +214,14 @@ class SQLiteReadGuard:
             allowed = allowed or (source_key, key) in self.virtual_edges
             allowed = allowed or key in self.catalog_reads
             allowed = allowed or key in self.module_reads
-            allowed = allowed or fold(second or "") in self.module_columns.get(key, set())
+            column = fold(second or "")
+            allowed = allowed or column in self.module_columns.get(key, set())
+            # FTS5 prepares a separate SELECT for ORDER BY rank. Its
+            # qualified reads of rowid and the two hidden columns carry no
+            # view source. Explicit relations were checked before execution.
+            if (not allowed and source_key is None and not unscoped and not self.explain_dml
+                    and key in self.module_roots and column in {"rowid", "rank", key.name}):
+                allowed = True
             if not allowed and second == "":
                 if count_source and unscoped:
                     # SQLite can drop the view source from an extra COUNT READ.
@@ -450,6 +488,67 @@ def build_read_guard(connection: sqlite3.Connection, policy: ConnectionPolicy,
             raise DatabaseQueryError("view_scope_unresolved")
         source_owners[key] = owner
 
+    def same_name_shadow_suffixes(reference: RelationReference) -> frozenset[str] | None:
+        # During schema load SQLite derives the shadow bit from an unqualified
+        # lookup of the root spelling. Only the first resolved object matters.
+        for schema in schemas:
+            candidate = RelationReference(reference.name, schema).key(case_sensitive=False)
+            if candidate == reference:
+                break
+            entry = lookup(candidate)
+            if entry is None:
+                continue
+            rows = catalog_pragma(schema, "table_list", candidate.name)
+            if not rows or RelationReference(rows[0][1], rows[0][0]).key(case_sensitive=False) != candidate:
+                return None
+            kind = rows[0][2]
+            # A shadow table is itself a stored table. It supplies no
+            # xShadowName callback for a same-named root in another schema.
+            if kind in {"table", "view", "shadow"}:
+                return _NO_SHADOW_SUFFIXES
+            if kind == "virtual":
+                return _PEER_SHADOW_SUFFIXES.get(sqlite_virtual_module(entry[1]) or "")
+            return None
+        return None
+
+    def fts5_shadow_reads(reference: RelationReference, contract: FTS5Definition) -> set[RelationReference]:
+        schema = reference.schema or "main"
+        shadows: dict[str, tuple[RelationReference, str]] = {}
+        for suffix in FTS5_SHADOW_SUFFIXES:
+            expected = RelationReference(reference.name + suffix, schema)
+            for actual_schema, actual_name, kind, *_ in catalog_pragma(schema, "table_list", expected.name):
+                target = RelationReference(actual_name, actual_schema).key(case_sensitive=False)
+                if target != expected or kind not in {"shadow", "table"}:
+                    raise DatabaseQueryError("virtual_relation_unsupported")
+                shadows[suffix] = (target, kind)
+        table_suffixes = {suffix for suffix, (_, kind) in shadows.items() if kind == "table"}
+        if table_suffixes:
+            # A shadowed root can lose its internal shadow flags on reopen.
+            # Require the exact qualified virtual root and every catalog row
+            # of its expected FTS5 layout in the same read snapshot.
+            root = catalog_pragma(schema, "table_list", reference.name)
+            layout = dict(contract.shadow_layout)
+            if (not root or root[0][2] != "virtual"
+                    or RelationReference(root[0][1], root[0][0]).key(case_sensitive=False) != reference
+                    or shadows.keys() != layout.keys()):
+                raise DatabaseQueryError("virtual_relation_unsupported")
+            peer_suffixes = same_name_shadow_suffixes(reference)
+            # Connecting the real FTS5 table can set more shadow flags.
+            # Plain tables must have a suffix the earlier module would miss.
+            if peer_suffixes is None or not table_suffixes.isdisjoint(peer_suffixes):
+                raise DatabaseQueryError("virtual_relation_unsupported")
+            if not connection.in_transaction:
+                raise SQLiteReadSnapshotRequired(guard.catalog_lookups)
+            for suffix, (target, _) in shadows.items():
+                rows = catalog_query(schema, target.name, "('table','view')")
+                if len(rows) != 1:
+                    raise DatabaseQueryError("virtual_relation_unsupported")
+                actual_name, kind, definition = rows[0]
+                if (kind != "table" or fold(actual_name) != target.name
+                        or not fts5_shadow_ddl_matches(actual_name, layout[suffix], definition)):
+                    raise DatabaseQueryError("virtual_relation_unsupported")
+        return {target for target, _ in shadows.values()}
+
     def visit(reference: RelationReference):
         if reference in visited or reference in guard.module_roots:
             return
@@ -463,18 +562,9 @@ def build_read_guard(connection: sqlite3.Connection, policy: ConnectionPolicy,
             guard.module_pragmas.add(("data_version", reference.schema or "main"))
             # Verify actual shadow identities of this known module, not a
             # blanket prefix grant. This is fixed catalog work outside callbacks.
-            shadow_names = tuple(reference.name + suffix for suffix in ("_data", "_idx", "_content", "_docsize", "_config"))
-            for name in shadow_names:
-                # Statement PRAGMAs cannot be shadowed by pragma_* business
-                # objects. Bind the actual module schema, not lookup order.
-                rows = catalog_pragma(reference.schema or "main", "table_list", name)
-                for actual_schema, actual_name, kind, *_ in rows:
-                    target = RelationReference(actual_name, actual_schema).key(case_sensitive=False)
-                    expected = RelationReference(name, reference.schema).key(case_sensitive=False)
-                    if kind != "shadow" or target != expected:
-                        raise DatabaseQueryError("virtual_relation_unsupported")
-                    guard.module_reads.add(target)
-                    guard.resolved_bindings.setdefault(target.name, set()).add(target)
+            for target in fts5_shadow_reads(reference, contract):
+                guard.module_reads.add(target)
+                guard.resolved_bindings.setdefault(target.name, set()).add(target)
             if contract.content is not None:
                 content = resolve(RelationReference(contract.content, reference.schema))
                 if content is None:
@@ -708,11 +798,14 @@ def build_read_guard(connection: sqlite3.Connection, policy: ConnectionPolicy,
         else:
             aliases = _catalog_names(target)
             lookup_name = target.name
-            kinds = {"virtual"} if target in guard.module_roots else {"table", "view"}
-            if len(guard.resolved_bindings.get(target.name, ())) > 1:
-                # Extend same-name proofs only to real ordinary tables.
-                # table_list distinguishes them from virtual and shadow tables.
+            if target in guard.module_roots:
+                # visit() proved module ownership. Require this exact virtual
+                # root before checking its columns, even with a same-name peer.
+                kinds = {"virtual"}
+            elif len(guard.resolved_bindings.get(target.name, ())) > 1:
                 kinds = {"table"}
+            else:
+                kinds = {"table", "view"}
             if aliases:
                 # table_list finds the built-in catalog by its historical
                 # name but can report a different spelling for the same schema.

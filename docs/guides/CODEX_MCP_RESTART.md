@@ -86,6 +86,42 @@ trusted local process check, not remote authentication or atomic isolation. If t
 old process lacks this field, `restart` refuses. Independently select `recreate`
 when its conditions apply; otherwise use maintainer action.
 
+<a id="python-module-launch"></a>
+#### A pip launcher serves queries but fails the process check
+
+Some pip launchers start with `#!/bin/sh` and then use `exec` to run Python.
+The PID stays the same, while Linux now sees Python as the executable. Plain
+`verify` can receive a valid query result from the current chat. When the helper
+checks the launcher file's first line, it expects a shell and may find no matching
+child. A process-count mismatch on its own also warrants checking the actual
+launch command. [Process matching implementation](../../scripts/dev/restart_codex_mcp.py)
+
+If you need the helper to identify this process, you can change the Host launch
+entry during the next maintenance window. The table shows two fields of the
+existing service entry. Substitute your deployment's absolute paths, using the
+same virtual environment that contains the target package. Keep the service
+name, absolute `cwd`, environment and other settings.
+
+| Launch entry | `command` | `args` |
+| --- | --- | --- |
+| pip launcher | `"/absolute/project/.venv/bin/sql-safety-executor"` | `["serve", "--config", "/absolute/project/config/server.toml"]` |
+| Direct Python module | `"/absolute/project/.venv/bin/python"` | `["-m", "sql_safety_executor", "serve", "--config", "/absolute/project/config/server.toml"]` |
+
+`-m sql_safety_executor` tells Python to run the installed service module. Both
+entries call the same CLI and read the same database configuration. After saving
+the Host settings, reconnect the service through the Host during the agreed
+window so it starts a new process using the new entry.
+
+For a single chat, run this read-only check using an existing test connection
+in place of `YOUR_TEST_ALIAS`. On a shared Host, add `--allow-shared-host` when
+the conditions in the next section hold. Check that both `read_probe_verified`
+and `process_binding_verified` are `true`. A later restart still requires checking
+the scope of the Host-wide refresh as described below.
+
+```bash
+python scripts/dev/restart_codex_mcp.py verify --check-process --connection YOUR_TEST_ALIAS
+```
+
 ### `--allow-shared-host`: exclusive current consumer, shared refresh scope
 
 This mode is mutually exclusive with `--all-loaded-targets`. It supports at most

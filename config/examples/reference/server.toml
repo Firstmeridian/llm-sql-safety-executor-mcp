@@ -1,4 +1,4 @@
-# v3.8.3 configuration reference with a read-only SQLite demo.
+# v3.8.4 configuration reference with a read-only SQLite demo.
 # Uncomment optional settings only to override their defaults. Paths resolve
 # relative to the TOML file where they are set.
 schema_version = 1

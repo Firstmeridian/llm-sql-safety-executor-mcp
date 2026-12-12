@@ -6,6 +6,7 @@ on:
       - src/**
       - skills/**
       - tests/fixtures/**
+      - tests/test_fts_*.py
       - frontend/**
       - .gitignore
       - scripts/verify_installed.py
@@ -22,6 +23,7 @@ on:
       - src/**
       - skills/**
       - tests/fixtures/**
+      - tests/test_fts_*.py
       - frontend/**
       - .gitignore
       - scripts/verify_installed.py
@@ -85,7 +87,7 @@ jobs:
           uv build --python "$floor_python"
           uv export --frozen --group dev --no-emit-project --format requirements-txt --output-file /tmp/contracts-requirements.txt > /dev/null
           uv venv --python "$floor_python" /tmp/contracts-wheel
-          /tmp/contracts-wheel/bin/python -I scripts/validation/sqlite_compatibility.py --runtime-only
+          /tmp/contracts-wheel/bin/python -I scripts/validation/sqlite_compatibility.py --runtime-only --require-fts-collision-modules
           uv pip sync --python /tmp/contracts-wheel/bin/python /tmp/contracts-requirements.txt
           uv pip install --python /tmp/contracts-wheel/bin/python --no-deps dist/*.whl
           /tmp/contracts-wheel/bin/python scripts/verify_installed.py

@@ -60,6 +60,7 @@ from typing import Any, Callable, Literal, TYPE_CHECKING
 from uuid import uuid4
 
 import yaml
+from yaml.constructor import ConstructorError
 
 if TYPE_CHECKING:
     from sql_safety_executor.core.analysis import SQLAnalysis
@@ -136,14 +137,14 @@ class _UniqueKeySafeLoader(yaml.SafeLoader):
             try:
                 duplicate = key in mapping
             except TypeError as exc:
-                raise yaml.constructor.ConstructorError(
+                raise ConstructorError(
                     "while constructing a mapping",
                     node.start_mark,
                     "found an unhashable mapping key",
                     key_node.start_mark,
                 ) from exc
             if duplicate:
-                raise yaml.constructor.ConstructorError(
+                raise ConstructorError(
                     "while constructing a mapping",
                     node.start_mark,
                     f"found duplicate key {key!r}",

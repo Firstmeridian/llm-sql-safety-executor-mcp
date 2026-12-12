@@ -72,6 +72,36 @@ Host 唯一性按已加载线程归属判断，与 MCP 目录是否可读取分�
 网络往返；这是可信本地身份检查，不是远程认证或原子隔离。旧驻留没有此字段时，
 `restart` 拒绝。可在条件满足时独立选择 `recreate`；否则转维护者处理。
 
+<a id="python-module-launch"></a>
+#### pip 包装入口能查询，但进程预检无法匹配
+
+有些 pip 入口以 `#!/bin/sh` 开头，再用 `exec` 运行 Python。PID 保持不变，
+此时 Linux 看到的可执行程序已经是 Python。普通 `verify` 能收到当前会话的查询结果。
+按包装文件首行核验进程身份时，辅助脚本预期看到 shell，因而可能找不到匹配的子进程。
+预检单独报告进程数量不匹配时，还应核对实际启动命令。[进程匹配实现](../../scripts/dev/restart_codex_mcp.py)
+
+如果需要让辅助脚本识别该进程，可在下次维护时调整 Host 的启动入口。
+下表只列出原服务条目中的两个字段。将示例绝对路径换成本机部署路径，
+使用安装了目标包的同一虚拟环境，保留原服务名、绝对 `cwd`、环境变量和其它设置。
+
+| 启动配置 | `command` | `args` |
+| --- | --- | --- |
+| pip 入口 | `"/absolute/project/.venv/bin/sql-safety-executor"` | `["serve", "--config", "/absolute/project/config/server.toml"]` |
+| 直接运行 Python 模块 | `"/absolute/project/.venv/bin/python"` | `["-m", "sql_safety_executor", "serve", "--config", "/absolute/project/config/server.toml"]` |
+
+`-m sql_safety_executor` 让 Python 加载已安装的服务模块。两个入口都调用同一 CLI，
+并读取原来的数据库配置。保存 Host 设置后，在约定的维护窗口通过 Host 正常重连服务，
+使其实际按新入口启动。已经运行的进程仍带有原启动命令。
+
+单会话可用以下命令只读核验新进程，把 `YOUR_TEST_ALIAS` 换成已有测试连接。
+共享 Host 满足下节条件时，加 `--allow-shared-host`。检查回执中的
+`read_probe_verified` 和 `process_binding_verified` 均为 `true`。
+实际重启涉及的 Host 全局刷新范围仍按下节核对。
+
+```bash
+python scripts/dev/restart_codex_mcp.py verify --check-process --connection YOUR_TEST_ALIAS
+```
+
 ### `--allow-shared-host`：当前消费者独占，刷新范围共享
 
 此模式与 `--all-loaded-targets` 互斥，最多支持八个同 cwd 已加载线程，其他线程

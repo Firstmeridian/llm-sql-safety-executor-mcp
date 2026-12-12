@@ -33,8 +33,10 @@ jobs:
           }
           install_wheel floor "$floor_python"
           install_wheel system /usr/bin/python3.12
-      - name: Minimum SQLite 3.53.1 authorizer regressions
-        run: '"$RUNNER_TEMP/sqlite-floor/bin/python" -I scripts/validation/sqlite_compatibility.py 3.53.1'
+      - name: Minimum SQLite 3.53.1 authorizer regressions with all six FTS collision modules
+        run: |
+          "$RUNNER_TEMP/sqlite-floor/bin/python" -I scripts/validation/sqlite_compatibility.py \
+            3.53.1 --require-fts-collision-modules
       - name: Newer SQLite 3.54.1 authorizer regressions
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |

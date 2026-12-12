@@ -84,9 +84,23 @@ idle_timeout_seconds = 1200
 
 ## SQLite 后端首发兼容约定
 
-v3.8.3 的 SQLite 后端要求 Host 实际启动 MCP 的 Python 加载 **SQLite 3.53.1 或以上**。用启动命令中的解释器执行 `-c "import sys, sqlite3; print(sys.executable, sqlite3.sqlite_version)"`。Python 版本约束仍为 3.12 或以上，系统 `sqlite3` 命令显示的版本可能不同。
+从 v3.8.3 起，SQLite 后端要求 Host 实际启动 MCP 的 Python 加载 **SQLite 3.53.1 或以上**。用启动命令中的解释器执行 `-c "import sys, sqlite3; print(sys.executable, sqlite3.sqlite_version)"`。Python 版本约束仍为 3.12 或以上，系统 `sqlite3` 命令显示的版本可能不同。
 
 检查发生在 SQLite 别名取得连接时，早于访问数据库文件。低于下限时，受影响的工具结果返回 `sqlite_runtime_unsupported` 并给出实际版本和最低要求，连接诊断按别名报告失败。离线 `config check` 校验配置，混合部署仍可启动、列举连接并查询 MySQL 别名。[CI 验收约定](../../scripts/validation/README.md#sqlite-authorizer-compatibility)
+
+SQLite 3.53.1 和 3.54.1 均已验证经授权视图读取跨库同名 FTS5 根的计数与存在性查询。[跨库同名 FTS5 验收](../validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-fts5-attached-report-fixes)
+
+仅授权附加库的 FTS5 视图时，若未被查询的主库同名普通对象、RTree 或 RTree_i32 导致 SQLite 把 FTS5 影子表标为普通表，执行器在同一读事务中核验目标 FTS5 根和实际存储定义。已验证 `col=0` 和 `loc=1` 分别与 `columnsize=0` 和 `locale=1` 等效，包括同名 RTree 与缩写并存的情况。存储定义无法核实时返回 `virtual_relation_unsupported`，可达视图或局部 CTE 的来源名无法唯一归属时返回 `view_scope_unresolved`。[RTree、选项缩写与授权对照](../validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-fts5-rtree-prefix-followup)
+
+未被报表引用的主库同名 `fts5vocab` 也可能影响附加库 FTS5 的影子表分类。执行器识别这个无影子表的内置模块，并按同一套规则核验获准视图的 FTS5 依赖。目录分类还取决于连接的 schema 初始化顺序。[同名词汇表验收](../validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-fts5-vocabulary-collision)
+
+运维连接可以用 `PRAGMA module_list` 核对实际运行库加载的模块。全模块 SQLite 3.53.1 和 3.54.1 已验证主库同名的 `dbstat`、`fts3tokenize`、`fts4aux`、`geopoly`、`fts3`、`fts4` 使用带参数的声明时，附加库的获准 FTS5 报表可读取普通明细、计数和排名。其中支持零参数的五种模块也可省略参数括号。执行器仍在同一读事务中逐项核验目标 FTS5 根及其存储定义。[模块清单与报表验收](../validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-fts5-mixed-shadow-collisions) · [无括号声明的逐项对照](../validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-fts5-peer-without-parentheses)
+
+v3.8.4 还覆盖两种情况。虚表声明在 `USING` 或模块名等词首出现 U+FEFF 时，执行器按 SQLite 的分词边界识别分隔符，保留名称内部的字符。主库已有的影子表若恰好与附加库的 FTS5 根同名，也按实际存储定义核验。升级时无需修改表名、重建索引或扩大读取范围。更新安装包并重启目标 MCP 后，用原别名和原授权复验业务报表。[版本验收](../validation/v3.8/V3_8_4_SQLITE_FTS5_2026_12_13_ZH.md)
+
+FTS5 的完整选项名和 SQLite 接受的前缀按相同规则解析。布局推导与外部内容表核验共用解析结果，覆盖无内容表、保留未索引列的无内容表，以及由独立业务键标识行的外部内容表。新建定义时可以使用 SQLite 文档列出的完整名，使选项含义一目了然。[存储选项及外部内容验收](../validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-fts5-storage-option-semantics)
+
+只授权 FTS5 报表视图时，可在视图内按 `rank` 取首条命中。声明解析保留 `0xCAFE`、`1_000` 等数字样式裸名称的原文，适用于 FTS5 列名、外部内容表名和行键。多个 `prefix` 选项可按 SQLite 的累加语义使用。验收搜索报表时，同时核对命中行和排序后的业务结果。[排名和声明验收](../validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-fts5-ranked-report-and-declaration-fixes)
 
 迁移已有实例时，先保留当前 Host 启动配置、旧解释器和旧安装包。为候选 wheel 建独立环境，用实际解释器核对 SQLite 版本与 `SELECT sqlite_source_id()`，再在在线备份副本上验证业务报表、已注册 Skill 及使用中的 Apps 重查。副本验收通过后，在维护窗口逐一更新启动命令并重启实例。每次用该 Host 核对工具调用、关键业务结果及实际加载的库，再迁移下一个。回退时恢复该 Host 的旧启动命令并重启。数据库文件继续使用原有日志模式。[SQLite 在线备份](https://sqlite.org/backup.html)
 

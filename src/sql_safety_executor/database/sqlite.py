@@ -20,7 +20,7 @@ from .errors import (
 )
 from .indexes import IndexMetadataBudget, MAX_INDEXES, MAX_INDEX_KEY_PARTS
 from .relations import ReadRelation, RelationReference, SQLiteJSONNameObservation, render_relation
-from .authorizer import SQLiteReadGuard, build_read_guard
+from .authorizer import SQLiteReadGuard, SQLiteReadSnapshotRequired, build_read_guard
 from .execution import exclusive_connection, operation_scope
 from .transport import statement_text
 from .outcomes import (
@@ -332,10 +332,21 @@ class SQLiteAdapter(DatabaseAdapter):
                                 # Hold a SQLite read snapshot from the column
                                 # proof through reprepare and result handling.
                                 connection.exec_driver_sql("BEGIN")
-                            guard = build_read_guard(sqlite_conn, policy, self.analysis_context, analysis,
-                                                     deadline=start_time + timeout, plan_reads=plan_reads,
-                                                     count_reads=count_reads,
-                                                     catalog_limit=catalog_limit)
+                            try:
+                                guard = build_read_guard(sqlite_conn, policy, self.analysis_context, analysis,
+                                                         deadline=start_time + timeout, plan_reads=plan_reads,
+                                                         count_reads=count_reads,
+                                                         catalog_limit=catalog_limit)
+                            except SQLiteReadSnapshotRequired as retry:
+                                catalog_limit -= retry.catalog_lookups
+                                if sqlite_conn.in_transaction:
+                                    raise DatabaseQueryError("view_scope_unresolved") from None
+                                # Retry all FTS5 ownership proof and run the
+                                # original statement in the same SQLite snapshot.
+                                connection.exec_driver_sql("BEGIN")
+                                if not sqlite_conn.in_transaction:
+                                    raise DatabaseQueryError("view_scope_unresolved") from None
+                                continue
                             catalog_limit -= guard.catalog_lookups
                             self._active_guard = guard
                         try:

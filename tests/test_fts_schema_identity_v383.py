@@ -1,0 +1,407 @@
+"""File-backed FTS5 shadow identity with same-named objects in another schema."""
+
+from contextlib import closing
+import sqlite3
+
+import pytest
+from fastmcp import Client
+
+from sql_safety_executor import create_server, load_config
+from sql_safety_executor.database.errors import DatabaseQueryError
+from sql_safety_executor.database.sqlite_virtual import fts5_definition
+from tests.test_v38_config import bundle as bundle
+
+
+REPORTS = {
+    "report-count": "SELECT COUNT(*) AS v FROM aux.report",
+    "report-nonnull": "SELECT COUNT(n) AS v FROM aux.report",
+    "report-values": "SELECT n AS v FROM aux.report WHERE n IS NOT NULL ORDER BY n",
+}
+
+REPORT_WITH_CONTENT = {
+    "report-count": [{"v": 3}],
+    "report-nonnull": [{"v": 2}],
+    "report-values": [{"v": "bb"}, {"v": "cc"}],
+}
+REPORT_WITHOUT_CONTENT = {
+    "report-count": [{"v": 3}],
+    "report-nonnull": [{"v": 0}],
+    "report-values": [],
+}
+
+OPTION_REPORTS = {
+    "report-count": REPORTS["report-count"],
+    "report-nonnull": REPORTS["report-nonnull"],
+    "report-rows": "SELECT id, n, label FROM aux.report ORDER BY id",
+}
+
+SEARCH_REPORTS = {
+    "report-count": "SELECT COUNT(*) AS v FROM aux.report WHERE search = 'all'",
+    "report-rows": "SELECT id, n FROM aux.report WHERE search = 'all' ORDER BY id",
+    "report-short-prefix": "SELECT id FROM aux.report WHERE search = 'ca' ORDER BY id",
+    "report-long-prefix": "SELECT id FROM aux.report WHERE search = 'car' ORDER BY id",
+}
+SEARCH_EXPECTED = {
+    "report-count": [{"v": 3}],
+    "report-rows": [{"id": 17, "n": "cabin"}, {"id": 25, "n": None}, {"id": 91, "n": "cart"}],
+    "report-short-prefix": [{"id": 17}, {"id": 91}],
+    "report-long-prefix": [{"id": 91}],
+}
+
+
+def search_report(column):
+    projection = f'SELECT rowid AS id, "{column}" AS n'
+    return (
+        f"CREATE VIEW report AS {projection}, 'all' AS search FROM documents"
+        f" UNION ALL {projection}, 'ca' FROM documents WHERE documents MATCH 'ca*'"
+        f" UNION ALL {projection}, 'car' FROM documents WHERE documents MATCH 'car*';"
+    )
+
+# The external table's physical rowids are 1, 2, and 3. The business IDs
+# cannot be substituted with those default rowids.
+EXTERNAL_ROWS = [
+    {"id": 17, "n": "bb", "label": "first"},
+    {"id": 25, "n": None, "label": None},
+    {"id": 91, "n": "cc", "label": "last"},
+]
+CONTENTLESS_ROWS = [
+    {"id": 17, "n": None, "label": None},
+    {"id": 25, "n": None, "label": None},
+    {"id": 91, "n": None, "label": None},
+]
+UNINDEXED_ROWS = [
+    {"id": 17, "n": None, "label": "first"},
+    {"id": 25, "n": None, "label": None},
+    {"id": 91, "n": None, "label": "last"},
+]
+
+
+@pytest.fixture
+def file_report(bundle, tmp_path):
+    _, connections, skills, save = bundle
+    servers = []
+
+    def build(collision, *, root="documents", options="", altered=False, setup_sql=None, reports=REPORTS):
+        main, aux = tmp_path / "db.sqlite", tmp_path / "aux.sqlite"
+        quoted = '"' + root.replace('"', '""') + '"'
+        with closing(sqlite3.connect(main)) as db, db:
+            db.execute({
+                "table": f"CREATE TABLE {quoted}(n)",
+                "view": f"CREATE VIEW {quoted} AS SELECT 'unrelated' AS n",
+                "renamed": "CREATE TABLE other_documents(n)",
+                "temp": "CREATE TABLE unrelated(n)",
+                "rtree": f"CREATE VIRTUAL TABLE {quoted} USING rtree(id, low, high)",
+                "renamed-rtree": "CREATE VIRTUAL TABLE other_documents USING rtree(id, low, high)",
+                "rtree-i32": f"CREATE VIRTUAL TABLE {quoted} USING rtree_i32(id, low, high)",
+                "renamed-rtree-i32": "CREATE VIRTUAL TABLE other_documents USING rtree_i32(id, low, high)",
+            }[collision])
+        with closing(sqlite3.connect(aux)) as db:
+            if setup_sql is None:
+                populate = f"INSERT INTO {quoted}(n) VALUES ('bb'),('cc'),(NULL);"
+                if "content='external_store'" in options:
+                    populate = (
+                        "CREATE TABLE external_store(id INTEGER PRIMARY KEY,n);"
+                        "INSERT INTO external_store VALUES (1,'bb'),(2,'cc'),(3,NULL);"
+                        f"INSERT INTO {quoted}(rowid,n) SELECT id,n FROM external_store;"
+                    )
+                setup_sql = (
+                    f"CREATE VIRTUAL TABLE {quoted} USING fts5(n{options});"
+                    f"{populate}CREATE VIEW report AS SELECT n FROM {quoted};"
+                )
+            db.executescript(setup_sql)
+            if altered:
+                db.execute(f'ALTER TABLE "{root}_docsize" ADD COLUMN extra TEXT')
+
+        def attach(db):
+            if collision == "temp":
+                db.execute(f"CREATE TEMP TABLE {quoted}(n)")
+            db.execute("ATTACH DATABASE ? AS aux", (str(aux),))
+
+        connections["connections"]["demo"]["read"] = {"mode": "allowlist", "tables": ["aux.report"]}
+        skills["skills"] = {
+            "enabled": True,
+            "directory": str(tmp_path / "skills"),
+            # The existing readiness preflight covers the default schema only.
+            # Query Skill execution still passes through the read authorizer.
+            "readiness": {"check_schema": False},
+            "audit": {"path": str(tmp_path / "audit.jsonl")},
+        }
+        for name, sql in reports.items():
+            directory = tmp_path / "skills" / name
+            directory.mkdir(parents=True)
+            (directory / "skill_def.md").write_text(
+                f"---\nname: {name}\ntype: query\nsource: query.sql\nrisk: low\n"
+                "description: Read the approved FTS5 report\nparams: {}\n---\n"
+            )
+            (directory / "query.sql").write_text(sql)
+
+        server = create_server(load_config(save(use_skills=True)))
+        servers.append(server)
+        adapter = server.gateway_runtime.registry.get_adapter("demo")
+        assert adapter.connect()
+        with adapter._engine.begin() as db:
+            attach(db.connection.dbapi_connection)
+        with closing(sqlite3.connect(main)) as db:
+            attach(db)
+            truth = {name: db.execute(sql).fetchall() for name, sql in reports.items()}
+        return server, adapter, truth
+
+    yield build
+    for server in servers:
+        server.gateway_runtime.close()
+
+
+async def assert_report_entries(client, adapter, policy, reports, native, expected):
+    assert native == {name: [tuple(row.values()) for row in values] for name, values in expected.items()}
+    for name, sql in reports.items():
+        assert adapter.execute_read(sql, policy=policy) == native[name]
+        for tool, arguments in (
+            ("query", {"sql": sql}),
+            ("execute_query_skill", {"skill_name": name, "params": {}}),
+        ):
+            result = (await client.call_tool(tool, arguments)).structured_content
+            assert result.get("data") == expected[name], result
+
+
+@pytest.mark.parametrize("collision,root,options,expected", [
+    pytest.param("table", "documents", "", REPORT_WITH_CONTENT, id="same-name-table"),
+    pytest.param("view", "documents", "", REPORT_WITH_CONTENT, id="same-name-view"),
+    pytest.param("renamed", "documents", "", REPORT_WITH_CONTENT, id="different-name-table"),
+    pytest.param("temp", "documents", "", REPORT_WITH_CONTENT, id="temp-table"),
+    pytest.param("table", "Doc' Names", ",columnsize=0", REPORT_WITH_CONTENT, id="quoted-root-without-docsize"),
+    pytest.param("table", "documents", ",content='external_store',content_rowid='id'", REPORT_WITH_CONTENT,
+                 id="external-content"),
+    pytest.param("table", "documents", ",content='',contentless_delete=1", REPORT_WITHOUT_CONTENT,
+                 id="contentless-delete"),
+    pytest.param("rtree-i32", "documents", ",col=0,loc=1", REPORT_WITH_CONTENT,
+                 id="same-name-rtree-i32-with-prefixes"),
+    pytest.param("renamed-rtree-i32", "documents", ",col=0,loc=1", REPORT_WITH_CONTENT,
+                 id="different-name-rtree-i32-with-prefixes"),
+    pytest.param("rtree", "documents", "", REPORT_WITH_CONTENT, id="same-name-rtree"),
+    pytest.param("renamed-rtree", "documents", "", REPORT_WITH_CONTENT, id="different-name-rtree"),
+    pytest.param("rtree-i32", "documents", "", REPORT_WITH_CONTENT, id="same-name-rtree-i32"),
+    pytest.param("renamed-rtree-i32", "documents", "", REPORT_WITH_CONTENT, id="different-name-rtree-i32"),
+    pytest.param("table", "documents", ",col=0", REPORT_WITH_CONTENT, id="col-prefix"),
+    pytest.param("table", "documents", ",columnsize=0", REPORT_WITH_CONTENT, id="col-full"),
+    pytest.param("renamed", "documents", ",col=0", REPORT_WITH_CONTENT, id="col-prefix-renamed"),
+    pytest.param("renamed", "documents", ",columnsize=0", REPORT_WITH_CONTENT, id="col-full-renamed"),
+    pytest.param("table", "documents", ",loc=1", REPORT_WITH_CONTENT, id="loc-prefix"),
+    pytest.param("table", "documents", ",locale=1", REPORT_WITH_CONTENT, id="loc-full"),
+    pytest.param("renamed", "documents", ",loc=1", REPORT_WITH_CONTENT, id="loc-prefix-renamed"),
+    pytest.param("renamed", "documents", ",locale=1", REPORT_WITH_CONTENT, id="loc-full-renamed"),
+    pytest.param("rtree", "documents", ",col=0,loc=1", REPORT_WITH_CONTENT, id="same-name-rtree-with-prefixes"),
+    pytest.param("renamed-rtree", "documents", ",col=0,loc=1", REPORT_WITH_CONTENT,
+                 id="different-name-rtree-with-prefixes"),
+])
+async def test_single_approved_fts_view_after_reopen(file_report, collision, root, options, expected):
+    server, adapter, truth = file_report(collision, root=root, options=options)
+    policy = server.gateway_runtime.registry.get_config("demo").policy
+    async with Client(server) as client:
+        await assert_report_entries(client, adapter, policy, REPORTS, truth, expected)
+
+
+@pytest.mark.parametrize("vocabulary", ["documents", "glossary_terms"], ids=["same-name", "renamed"])
+@pytest.mark.parametrize("suffix,ids", [
+    pytest.param("", [17, 25, 91], id="all"),
+    pytest.param(" WHERE documents MATCH 'sun' ORDER BY rank LIMIT 1", [91], id="rank"),
+])
+async def test_granted_fts_report_coexists_with_main_vocabulary(file_report, tmp_path, vocabulary, suffix, ids):
+    with closing(sqlite3.connect(tmp_path / "db.sqlite")) as main:
+        main.executescript(
+            "CREATE VIRTUAL TABLE glossary USING fts5(term);"
+            "INSERT INTO glossary VALUES ('separate dictionary');"
+            f"CREATE VIRTUAL TABLE {vocabulary} USING fts5vocab(glossary, 'row');"
+        )
+    setup = (
+        "CREATE VIRTUAL TABLE documents USING fts5(body);"
+        "INSERT INTO documents(rowid,body) VALUES"
+        " (17, 'sun quiet many other words go here today'),"
+        " (25, 'moon'), (91, 'sun sun sun sun sun');"
+        f"CREATE VIEW report AS SELECT rowid AS id FROM documents{suffix};"
+    )
+    reports = {
+        "items": "SELECT id FROM aux.report ORDER BY id",
+        "total": "SELECT COUNT(*) AS n FROM aux.report",
+    }
+    expected = {"items": [{"id": rowid} for rowid in ids], "total": [{"n": len(ids)}]}
+    server, adapter, truth = file_report("renamed", setup_sql=setup, reports=reports)
+    policy = server.gateway_runtime.registry.get_config("demo").policy
+    async with Client(server) as client:
+        await assert_report_entries(client, adapter, policy, reports, truth, expected)
+        for sql in (f"SELECT term FROM main.{vocabulary}", "SELECT body FROM aux.documents"):
+            with pytest.raises(DatabaseQueryError) as error:
+                adapter.execute_read(sql, policy=policy)
+            assert error.value.error_code == "table_access_denied"
+            result = (await client.call_tool("query", {"sql": sql})).structured_content
+            assert result.get("error_code") == "table_access_denied", result
+
+
+@pytest.mark.parametrize("collision", ["table", "renamed"], ids=["same-name", "renamed"])
+@pytest.mark.parametrize("options,mode,rows", [
+    pytest.param("c=''", "contentless", CONTENTLESS_ROWS, id="content-prefix"),
+    pytest.param("content=''", "contentless", CONTENTLESS_ROWS, id="content-full"),
+    pytest.param("c=", "contentless", CONTENTLESS_ROWS, id="content-prefix-empty"),
+    pytest.param("content=", "contentless", CONTENTLESS_ROWS, id="content-full-empty"),
+    pytest.param("content='',contentless_d=1", "delete", CONTENTLESS_ROWS, id="delete-prefix"),
+    pytest.param("content='',contentless_delete=1", "delete", CONTENTLESS_ROWS, id="delete-full"),
+    pytest.param("content='',contentless_u=1", "contentless", UNINDEXED_ROWS, id="unindexed-prefix"),
+    pytest.param("content='',contentless_unindexed=1", "contentless", UNINDEXED_ROWS, id="unindexed-full"),
+    pytest.param("CO='external_store',content_rowid='business_id'", "external", EXTERNAL_ROWS,
+                 id="external-content-prefix"),
+    pytest.param("content='external_store',content_r='business_id'", "external", EXTERNAL_ROWS,
+                 id="external-rowid-prefix"),
+    pytest.param("c='external_store',content_r='business_id'", "external", EXTERNAL_ROWS,
+                 id="external-both-prefixes"),
+    pytest.param("content='external_store',content_rowid='business_id'", "external", EXTERNAL_ROWS,
+                 id="external-full"),
+])
+async def test_fts_storage_options_preserve_business_results(file_report, collision, options, mode, rows):
+    create_fts = f"CREATE VIRTUAL TABLE documents USING fts5(n, label UNINDEXED, {options});"
+    if mode == "external":
+        setup_sql = (
+            "CREATE TABLE external_store(business_id INTEGER UNIQUE, n, label);"
+            "INSERT INTO external_store VALUES (17,'bb','first'),(25,NULL,NULL),(91,'cc','last');"
+            f"{create_fts}"
+            "INSERT INTO documents(rowid,n,label) SELECT business_id,n,label FROM external_store;"
+        )
+    else:
+        setup_sql = create_fts + (
+            "INSERT INTO documents(rowid,n,label) VALUES (17,'bb','first'),(25,NULL,NULL),(91,'cc','last');"
+        )
+        if mode == "delete":
+            setup_sql += (
+                "INSERT INTO documents(rowid,n,label) VALUES (43,'removed','removed');"
+                "DELETE FROM documents WHERE rowid=43;"
+            )
+    setup_sql += "CREATE VIEW report AS SELECT rowid AS id, n, label FROM documents;"
+    expected = {
+        "report-count": [{"v": len(rows)}],
+        "report-nonnull": [{"v": sum(row["n"] is not None for row in rows)}],
+        "report-rows": rows,
+    }
+    server, adapter, truth = file_report(collision, setup_sql=setup_sql, reports=OPTION_REPORTS)
+    policy = server.gateway_runtime.registry.get_config("demo").policy
+    async with Client(server) as client:
+        await assert_report_entries(client, adapter, policy, OPTION_REPORTS, truth, expected)
+        if mode == "external":
+            sql = "SELECT business_id, n, label FROM aux.external_store"
+            with pytest.raises(DatabaseQueryError) as error:
+                adapter.execute_read(sql, policy=policy)
+            assert error.value.error_code == "table_access_denied"
+            result = (await client.call_tool("query", {"sql": sql})).structured_content
+            assert result.get("error_code") == "table_access_denied", result
+
+
+@pytest.mark.parametrize("word", ["0xCAFE", "1_000", "a\u00a0b"], ids=["hex", "underscores", "non-ascii-space"])
+@pytest.mark.parametrize("quoted", [False, True], ids=["bare", "quoted"])
+@pytest.mark.parametrize("position", ["content", "content_rowid", "internal-column", "external-column"])
+async def test_fts_declaration_words_keep_their_original_identity(file_report, word, quoted, position):
+    spelling = f"'{word}'" if quoted else word
+    table = word if position == "content" else "external_store"
+    key = word if position == "content_rowid" else "business_id"
+    column = word if position.endswith("-column") else "body"
+    column_spelling = spelling if position.endswith("-column") else "body"
+    if position == "internal-column":
+        setup = (
+            f"CREATE VIRTUAL TABLE documents USING fts5({column_spelling});"
+            f'INSERT INTO documents(rowid,"{column}") VALUES (17,\'cabin\'),(25,NULL),(91,\'cart\');'
+        )
+    else:
+        table_arg = spelling if position == "content" else "'external_store'"
+        key_arg = spelling if position == "content_rowid" else "'business_id'"
+        setup = (
+            f'CREATE TABLE "{table}"("{key}" INTEGER UNIQUE, "{column}");'
+            f'INSERT INTO "{table}" VALUES (17,\'cabin\'),(25,NULL),(91,\'cart\');'
+            f"CREATE VIRTUAL TABLE documents USING fts5({column_spelling}, "
+            f"content={table_arg}, content_rowid={key_arg});"
+            f'INSERT INTO documents(rowid,"{column}") SELECT "{key}","{column}" FROM "{table}";'
+        )
+    server, adapter, truth = file_report(
+        "table", setup_sql=setup + search_report(column), reports=SEARCH_REPORTS,
+    )
+    policy = server.gateway_runtime.registry.get_config("demo").policy
+    async with Client(server) as client:
+        await assert_report_entries(client, adapter, policy, SEARCH_REPORTS, truth, SEARCH_EXPECTED)
+        if position != "internal-column":
+            sql = f'SELECT "{key}","{column}" FROM aux."{table}"'
+            with pytest.raises(DatabaseQueryError) as error:
+                adapter.execute_read(sql, policy=policy)
+            assert error.value.error_code == "table_access_denied"
+            result = (await client.call_tool("query", {"sql": sql})).structured_content
+            assert result.get("error_code") == "table_access_denied", result
+
+
+@pytest.mark.parametrize("collision", ["table", "renamed"], ids=["same-name", "renamed"])
+@pytest.mark.parametrize("prefix_options", [
+    pytest.param("prefix='2 3'", id="combined"),
+    pytest.param("prefix=2,prefix=3", id="repeated"),
+    pytest.param("pre=2,PRE=3", id="repeated-shortened"),
+])
+async def test_repeated_fts_prefix_options_keep_both_searches_available(file_report, collision, prefix_options):
+    setup = (
+        f"CREATE VIRTUAL TABLE documents USING fts5(body, {prefix_options});"
+        "INSERT INTO documents(rowid,body) VALUES (17,'cabin'),(25,NULL),(91,'cart');"
+        + search_report("body")
+    )
+    server, adapter, truth = file_report(collision, setup_sql=setup, reports=SEARCH_REPORTS)
+    policy = server.gateway_runtime.registry.get_config("demo").policy
+    async with Client(server) as client:
+        await assert_report_entries(client, adapter, policy, SEARCH_REPORTS, truth, SEARCH_EXPECTED)
+
+
+def test_repeating_a_storage_option_still_requires_one_spelling():
+    with closing(sqlite3.connect(":memory:")) as native:
+        native.execute("CREATE VIRTUAL TABLE documents USING fts5(body, columnsize=0, columnsize=1)")
+        definition, = native.execute("SELECT sql FROM sqlite_schema WHERE name = 'documents'").fetchone()
+    with pytest.raises(DatabaseQueryError) as error:
+        fts5_definition(definition)
+    assert error.value.error_code == "virtual_relation_unsupported"
+
+
+@pytest.mark.parametrize(("collision", "options", "main_column"), [
+    pytest.param("table", "", "n", id="ordinary-table"),
+    pytest.param("rtree", ",loc=1", "id", id="rtree-with-prefix"),
+])
+async def test_reopen_keeps_unverified_fts_storage_and_ungranted_reads_denied(
+    file_report, collision, options, main_column,
+):
+    server, adapter, truth = file_report(collision, options=options, altered=True)
+    assert truth["report-count"] == [(3,)]
+    policy = server.gateway_runtime.registry.get_config("demo").policy
+    async with Client(server) as client:
+        for sql, code in (
+            (REPORTS["report-count"], "virtual_relation_unsupported"),
+            (f"SELECT {main_column} FROM main.documents", "table_access_denied"),
+            ("SELECT n FROM aux.documents", "table_access_denied"),
+            ("SELECT block FROM aux.documents_data", "table_access_denied"),
+        ):
+            with pytest.raises(DatabaseQueryError) as error:
+                adapter.execute_read(sql, policy=policy)
+            assert error.value.error_code == code
+            result = (await client.call_tool("query", {"sql": sql})).structured_content
+            assert result.get("error_code") == code, result
+        result = (await client.call_tool("execute_query_skill", {"skill_name": "report-count", "params": {}})).structured_content
+        assert result.get("error_code") == "virtual_relation_unsupported", result
+
+
+@pytest.mark.parametrize(("collision", "options"), [
+    pytest.param("table", "", id="ordinary-table"),
+    pytest.param("rtree", ",col=0,loc=1", id="rtree-with-prefixes"),
+])
+def test_file_fts_projection_proof_and_execution_share_read_snapshot(file_report, collision, options):
+    server, adapter, truth = file_report(collision, options=options)
+    policy = server.gateway_runtime.registry.get_config("demo").policy
+    with adapter._engine.connect() as db:
+        raw = db.connection.dbapi_connection
+    trace = []
+    raw.set_trace_callback(lambda sql: trace.append((sql, raw.in_transaction)))
+    try:
+        assert adapter.execute_read(REPORTS["report-values"], policy=policy) == truth["report-values"]
+    finally:
+        raw.set_trace_callback(None)
+    assert sum(sql == "BEGIN" for sql, _ in trace) == 1
+    assert (REPORTS["report-values"], True) in trace
+    assert any("SELECT name, type, sql" in sql and "documents_content" in sql and in_transaction
+               for sql, in_transaction in trace)
+    assert trace[-1][0] == "ROLLBACK"
+    assert not raw.in_transaction

@@ -1,6 +1,6 @@
 # LLM Database Safety Gateway - MCP Service
 
-![Version](https://img.shields.io/badge/version-3.8.3-blue)
+![Version](https://img.shields.io/badge/version-3.8.4-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Python](https://img.shields.io/badge/python-3.12+-blue?logo=python)
 ![MCP](https://img.shields.io/badge/MCP-Protocol-orange)
@@ -18,6 +18,8 @@ English | [中文](README_ZH.md)
 > [Roadmap](#roadmap) · **v3.8 Update:** FastMCP 4, TOML configuration and optional MRTR approval  
 
 > **v3.8 deployment update**: FastMCP 4, explicit three-file TOML, an installed package and instance-owned state; optional managed MRTR is disabled by default. Legacy `.env` configuration and root launch scripts are retired. See [migration](docs/guides/CONFIGURATION_ZH.md), [implementation decisions](docs/architecture/V3_8_IMPLEMENTATION_ZH.md) and [validation scope](docs/validation/v3.8/V3_8_VALIDATION_ZH.md).
+
+> **v3.8.4** restores SQLite counts, ranked searches and detail rows through granted FTS5 views when another schema contains a same-named object. SQLite connections require SQLite 3.53.1 or later. [Developer review (中文)](docs/architecture/V3_8_4_SQLITE_REVIEW_ZH.md) · [Release notes](docs/releases/RELEASE_NOTES_v3_8.md)
 
 > **v3.8.3 MCP Apps** adds optional database result tables with Host themes, precise numeric display, configurable columns and charts. Filter, sort and prepare exports locally. Query Skill reruns use the existing `execute_query_skill` tool through the Host and refresh the current card. Enable `[apps] enabled=true`. Public read results tag integers beyond JavaScript's safe range. The SQLite report card and in-card reruns were verified on VS Code 1.147.0 with Copilot Chat 0.75.0. [Apps guide](docs/guides/MCP_APPS.md) · [Host acceptance](docs/validation/v3.8/V3_8_3_MCP_APPS_2026_11_07_ZH.md#host-acceptance-20261123)
 
@@ -492,6 +494,15 @@ In recent updates, multiple efficiency optimizations have been carried out for t
 - **Some "Total" fields have "Visible Range" semantics**: For example, `total_tables` represents the number of visible tables after allowlist filtering and **before** response truncation. It is not necessarily the physical database total; `returned_table_count` is the number actually returned after truncation.
 
 ### Best Practices
+
+**If the only response is a denial, tell the user the report result is unknown.** A
+successful report can return zero rows. It can also count orders whose amounts
+are all NULL. Use an alternative query or registered Query Skill only if it is
+independently authorized on the same connection within the original scope and has been
+verified to answer the same question. Report the source of a complete result
+and track any confirmed false denial on the original query.
+[Report recovery criteria](scripts/validation/README.md#prioritize-findings-by-the-user-task)
+
 - **We recommend starting with GitHub Copilot in VS Code.** GitHub Copilot in VS Code is a mature AI agent tool. Earlier trials used GPT-5 mini. Choose a model within your current account allowance and start with a test database to control risk and cost.
 - **Another benefit of using GitHub Copilot is that it empowers this coding-assistant AI with database access capabilities,** allowing it to understand the target database's structure and data distribution. This leads to better development assistance and suggestions when writing code.
 - **When using GitHub Copilot, you can add a prompt reminder such as "To make the data and reasoning accurate and sufficient, query step by step and refine the answer over multiple queries."** This nudges the AI toward a multi-step refinement process similar to a ReAct workflow, which is especially useful for complex tasks.

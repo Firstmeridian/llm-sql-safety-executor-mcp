@@ -17,6 +17,68 @@ from sql_safety_executor.database.semantics import DialectContext
 from tests.test_v38_config import bundle as bundle
 
 
+@pytest.mark.parametrize(("granted", "month"), [
+    pytest.param(False, 1, id="denial-has-no-report"),
+    pytest.param(True, 1, id="authorized-report-includes-null-orders"),
+    pytest.param(True, 3, id="authorized-empty-month"),
+])
+@pytest.mark.parametrize("tool", ["query", "execute_query_skill"])
+async def test_monthly_report_evidence_from_public_tools(bundle, tmp_path, granted, month, tool):
+    """Compare the fixed Skill and an independently specified report on frozen rows."""
+    _, connections, _, save = bundle
+    alias = "reports"
+    skill = "sample-monthly-sales-report-sqlite"
+    connections["connections"][alias] = {
+        "type": "sqlite", "sqlite": {"path": "reports.sqlite"},
+        "read": {"mode": "allowlist", "tables": ["orders"] if granted else ["other"]},
+    }
+    with sqlite3.connect(tmp_path / "reports.sqlite") as db:
+        db.executescript("""
+            CREATE TABLE other(id INTEGER);
+            CREATE TABLE orders(order_date TEXT, total_amount INTEGER);
+            INSERT INTO orders VALUES
+                ('2025-01-01', 999), ('2026-01-01', 12), ('2026-01-01', NULL),
+                ('2026-01-31', NULL), ('2026-02-01', 888);
+        """)
+
+    # Each trial requests all metrics in one statement on an identical fixture.
+    # Select the entry point before receiving any response.
+    if tool == "query":
+        arguments = {"sql": f"""
+            SELECT date(order_date) AS date, COUNT(*) AS order_count,
+                   SUM(COALESCE(total_amount, 0)) AS revenue,
+                   ROUND(AVG(total_amount), 2) AS avg_order_value
+            FROM orders
+            WHERE order_date >= '2026-{month:02d}-01'
+              AND order_date < date('2026-{month:02d}-01', '+1 month')
+            GROUP BY date(order_date) ORDER BY date(order_date)
+        """}
+    else:
+        arguments = {"skill_name": skill, "params": {"year": 2026, "month": month}}
+    expected = [
+        {"date": "2026-01-01", "order_count": 2, "revenue": 12, "avg_order_value": 12},
+        {"date": "2026-01-31", "order_count": 1, "revenue": 0, "avg_order_value": None},
+    ] if month == 1 else []
+    server = create_server(load_config(save(use_skills=True)))
+    try:
+        async with Client(server, mode="auto") as client:
+            response = await client.call_tool(tool, {"connection_id": alias, **arguments})
+            body = response.structured_content
+            assert body["connection_id"] == alias
+            if tool == "execute_query_skill":
+                assert body["skill_name"] == skill
+            assert body["success"] is granted
+            if granted:
+                assert body["data"] == expected
+                assert body["row_count"] == body["total_rows"] == len(expected)
+                assert body["truncated"] is False
+            else:
+                assert body["error_code"] == "table_access_denied"
+                assert {"data", "row_count", "total_rows"}.isdisjoint(body)
+    finally:
+        server.gateway_runtime.close()
+
+
 @pytest.fixture
 def review_server(bundle, tmp_path):
     main, connections, skills, save = bundle
@@ -43,6 +105,39 @@ def review_server(bundle, tmp_path):
     yield build
     for server in servers:
         server.gateway_runtime.close()
+
+
+async def test_denied_report_and_independently_granted_summary(review_server):
+    # Both reports count the same frozen rows, including NULLs. The summary
+    # is already registered and granted before the caller makes either request.
+    server = review_server(
+        "SELECT a, b FROM approved_summary",
+        ddl="""
+            CREATE TABLE returns(n);
+            INSERT INTO orders VALUES (NULL);
+            INSERT INTO returns VALUES (8), (8), (NULL);
+            CREATE VIEW sales_report AS WITH detail AS (SELECT n FROM orders) SELECT n FROM detail;
+            CREATE VIEW returns_report AS WITH detail AS (SELECT n FROM returns) SELECT n FROM detail;
+            CREATE VIEW approved_summary AS
+                SELECT (SELECT COUNT(*) FROM orders) AS a, (SELECT COUNT(*) FROM returns) AS b;
+        """,
+        read={"mode": "allowlist", "tables": ["sales_report", "returns_report", "approved_summary"]},
+    )
+    async with Client(server) as client:
+        original = await client.call_tool("query", {
+            "connection_id": "demo",
+            "sql": "SELECT (SELECT COUNT(*) FROM sales_report) AS a, (SELECT COUNT(*) FROM returns_report) AS b",
+        })
+        refusal = original.structured_content
+        assert refusal["error_code"] == "view_scope_unresolved"
+        assert {"data", "row_count", "total_rows"}.isdisjoint(refusal)
+        summary = await client.call_tool("execute_query_skill", {
+            "connection_id": "demo", "skill_name": "review-probe", "params": {},
+        })
+        body = summary.structured_content
+        assert body["success"] and body["connection_id"] == "demo"
+        assert body["data"] == [{"a": 2, "b": 3}]
+        assert body["truncated"] is False
 
 
 @pytest.mark.parametrize("mode", ["auto", "legacy"])
@@ -445,6 +540,117 @@ async def test_cross_schema_view_counts_over_same_named_tables(review_server, em
         else:
             await assert_count_results(client, adapter, policy, counts)
         await assert_count_denied(client, adapter, policy, "SELECT COUNT(*) FROM aux.orders")
+
+
+@pytest.mark.parametrize(("left_type", "right_type", "direct"), [
+    pytest.param("fts", "fts", None, id="two-fts-views"),
+    pytest.param("fts", "fts", "main", id="main-fts-direct"),
+    pytest.param("fts", "fts", "aux", id="aux-fts-direct"),
+    pytest.param("fts", "table", None, id="fts-and-ordinary-views"),
+    pytest.param("table", "fts", None, id="ordinary-and-fts-views"),
+    pytest.param("fts", "table", "aux", id="fts-view-and-ordinary-direct"),
+    pytest.param("table", "fts", "main", id="ordinary-direct-and-fts-view"),
+])
+async def test_cross_schema_reports_over_same_named_fts_roots(review_server, left_type, right_type, direct):
+    left = "main.documents" if direct == "main" else "main.left_report"
+    right = "aux.documents" if direct == "aux" else "aux.right_report"
+
+    def pair(aggregate):
+        return f"SELECT (SELECT {aggregate} FROM {left}) AS a, (SELECT {aggregate} FROM {right}) AS b"
+
+    count = pair("COUNT(*)")
+    server = review_server(count, read={"mode": "allowlist", "tables": [left, right]})
+    adapter = server.gateway_runtime.registry.get_adapter("demo")
+    policy = server.gateway_runtime.registry.get_config("demo").policy
+    assert adapter.connect()
+    with adapter._engine.begin() as db:
+        db.exec_driver_sql("ATTACH ':memory:' AS aux")
+        for schema, kind, view, values in (
+            ("main", left_type, "left_report", [("aa",), (None,)]),
+            ("aux", right_type, "right_report", [("bb",), ("cc",), (None,)]),
+        ):
+            root = f"{schema}.documents"
+            definition = f"CREATE VIRTUAL TABLE {root} USING fts5(n)" if kind == "fts" else f"CREATE TABLE {root}(n)"
+            db.exec_driver_sql(definition)
+            db.exec_driver_sql(f"INSERT INTO {root}(n) VALUES (?)", values)
+            db.exec_driver_sql(f"CREATE VIEW {schema}.{view} AS SELECT n FROM {root}")
+    exists = f"SELECT EXISTS(SELECT 1 FROM {left}) AS a, EXISTS(SELECT 1 FROM {right}) AS b"
+    queries = {
+        count: [(2, 3)],
+        f"WITH report AS ({count}) SELECT a, b FROM report": [(2, 3)],
+        f"WITH q AS (SELECT COUNT(*) AS n FROM {left}) SELECT n AS a, (SELECT COUNT(*) FROM {right}) AS b FROM q": [(2, 3)],
+        f"WITH q AS (SELECT COUNT(*) AS n FROM {left}), r AS (SELECT COUNT(*) AS n FROM {right}) "
+        "SELECT q.n AS a, r.n AS b FROM q CROSS JOIN r": [(2, 3)],
+        pair("COUNT(1)"): [(2, 3)],
+        pair("SUM(1)"): [(2, 3)],
+        pair("COUNT(n)"): [(1, 2)],
+        f"SELECT COUNT(*) AS n FROM {left} CROSS JOIN {right}": [(6,)],
+        exists: [(1, 1)],
+    }
+    async with Client(server) as client:
+        await assert_count_results(client, adapter, policy, queries)
+        for schema, kind in (("main", left_type), ("aux", right_type)):
+            if schema != direct:
+                await assert_count_denied(client, adapter, policy, f"SELECT COUNT(*) FROM {schema}.documents")
+            if kind == "fts":
+                await assert_count_denied(client, adapter, policy, f"SELECT COUNT(*) FROM {schema}.documents_data")
+        if direct is None and left_type == right_type == "fts":
+            # In this disposable fixture change only the number of rows on one side.
+            with adapter._engine.begin() as db:
+                db.exec_driver_sql("DELETE FROM aux.documents")
+            await assert_count_results(client, adapter, policy, {exists: [(1, 0)]})
+
+
+@pytest.mark.parametrize(("source_position", "right_schema"), [
+    pytest.param("outer", "aux", id="outer-view"),
+    pytest.param("intermediate", "aux", id="intermediate-view"),
+    pytest.param("cte", "aux", id="local-cte-cross-schema"),
+    pytest.param("cte", "main", id="local-cte-single-schema"),
+])
+@pytest.mark.parametrize("same_source", [True, False], ids=["same-source", "distinct-sources"])
+async def test_reports_preserve_ambiguous_source_boundary(review_server, source_position, right_schema, same_source):
+    left_name = "report" if source_position == "outer" and same_source else "left_report"
+    right_name = "report" if source_position == "outer" and same_source else "right_report"
+    left, right = f"main.{left_name}", f"{right_schema}.{right_name}"
+    server = review_server("SELECT 1", read={"mode": "allowlist", "tables": [left, right]})
+    adapter = server.gateway_runtime.registry.get_adapter("demo")
+    policy = server.gateway_runtime.registry.get_config("demo").policy
+    assert adapter.connect()
+    with adapter._engine.begin() as db:
+        if right_schema == "aux":
+            db.exec_driver_sql("ATTACH ':memory:' AS aux")
+        for side, schema, outer, values in (
+            ("left", "main", left, [("aa",), (None,)]),
+            ("right", right_schema, right, [("bb",), ("cc",), (None,)]),
+        ):
+            root = f"{schema}.{side}_docs"
+            detail = "detail" if same_source else f"{side}_detail"
+            db.exec_driver_sql(f"CREATE TABLE {root}(n)")
+            db.exec_driver_sql(f"INSERT INTO {root}(n) VALUES (?)", values)
+            body = f"SELECT n FROM {root}"
+            if source_position == "intermediate":
+                db.exec_driver_sql(f"CREATE VIEW {schema}.{detail} AS {body}")
+                body = f"SELECT n FROM {schema}.{detail}"
+            elif source_position == "cte":
+                body = f"WITH {detail} AS ({body}) SELECT n FROM {detail}"
+            db.exec_driver_sql(f"CREATE VIEW {outer} AS {body}")
+
+    queries = {
+        f"SELECT (SELECT COUNT(*) FROM {left}) AS a, (SELECT COUNT(*) FROM {right}) AS b": [(2, 3)],
+        f"SELECT (SELECT MIN(n) FROM {left}) AS a, (SELECT MIN(n) FROM {right}) AS b": [("aa", "bb")],
+    }
+    async with Client(server) as client:
+        await assert_count_results(client, adapter, policy, {
+            f"SELECT COUNT(*) AS n FROM {left}": [(2,)],
+            f"SELECT COUNT(*) AS n FROM {right}": [(3,)],
+        })
+        if same_source:
+            for sql, rows in queries.items():
+                with adapter._engine.connect() as db:
+                    assert db.exec_driver_sql(sql).fetchall() == rows
+                await assert_count_denied(client, adapter, policy, sql, ("view_scope_unresolved",))
+        else:
+            await assert_count_results(client, adapter, policy, queries)
 
 
 @pytest.mark.skipif(sqlite3.sqlite_version_info < (3, 53, 1), reason="requires the supported SQLite runtime")

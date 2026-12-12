@@ -2,22 +2,94 @@
 
 English | [中文](REFACTORING_LOG_ZH.md)
 
-**Date:** December 2, 2025 (Updated November 28, 2026)
+**Date:** December 2, 2025 (Updated December 13, 2026)
 
 ## Overview
 
 This log records refactoring, design decisions, trade-offs and validation from the original script to the installed `sql_safety_executor` package. Entries are grouped by the change's core objectives, newest first; dated interfaces, test counts and failures retain their historical meaning. Use the [documentation index](docs/README.md) and current guides for deployment.
 
-Commit `d26c439` retires the temporary managed-plan sqlparse mode and completes release-input fingerprints after checkpoint `bbdf322`, including the complete-Agent follow-up and public evidence. Shared-Host maintenance, scope guidance and read performance remain attributed to `bbdf322`. Committed Skill reload and earlier Codex maintenance work retain their own evidence; each model score, cost and unverified boundary keeps its original attribution. That checkpoint remains v3.8.2; the approved Apps candidate below is v3.8.3. Committing is not a formal release or evidence of a Hosted CI run.
+Commit `d26c439` records the v3.8.2 sqlparse retirement and release-input fingerprints. Commit `631e0a5` records the v3.8.3 Apps work. Subsequent commits through `d259cf0` record the SQLite aggregate fixes and runtime floor. Version 3.8.4 groups the FTS5 work tested in successive v3.8.3 development builds. Each validation result belongs to the build and runtime named in its report.
 
 The project is not formally released. Prefer a simpler supported design over hypothetical historical callers, and propose material compatibility changes for the maintainer's decision. The present Legacy protocol path is a measured workaround for the actual Host, not an old-package/SDK compatibility promise. Both language editions should track current decisions without overwriting sealed evidence.
 
+## v3.8.4 SQLite FTS5 reports and declarations (November 30–December 13, 2026)
+
+### Catalog identity and supplemental reads
+
+- Recover granted attached FTS5 views when an earlier same-named ordinary table,
+  view, RTree or RTree_i32 changes how SQLite classifies FTS5 shadow tables.
+  Verify the qualified root and complete storage definitions in the same read
+  transaction. Include the catalog retry in the existing lookup and time budgets.
+- Use the supported runtimes' meanings for `col=0` and `loc=1` when deriving
+  storage layout. For counts and existence checks, bind supplemental reads to
+  verified FTS5 roots reachable through the existing grants and view dependencies.
+  Direct reads of ungranted objects, unverifiable storage and ambiguous source
+  names retain their respective denial codes.
+
+### Validation and operating limits
+
+- The first FTS5 candidate restored 39 of the 198 reports per runtime.
+  The RTree follow-up `9c7a70d7…` wheel preserves all 198 outcomes from
+  `edf99d4f…` on SQLite 3.53.1 and 3.54.1, including 28 ambiguous-source
+  refusals. On each version, 126 disk-backed checks compare the adapter, public query and registered
+  Query Skill with native SQLite. Of those, 45 recover and 81 already matched.
+  Both local compatibility runs pass 372 tests. The complete local release gate
+  passes 7/7 on SQLite 3.53.1 with isolated MySQL 8.0.46.
+  [Installed-wheel evidence](docs/validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-fts5-rtree-prefix-followup)
+- A further repair resolves FTS5 storage options and external content
+  dependencies from one parse. It covers contentless storage, retained
+  unindexed values, deletes and external content keys distinct from physical
+  rowids. The paired fixtures compare full names, accepted prefixes and an
+  unreferenced same-named or renamed main object. The `6573dee5…` wheel
+  restores 13 of 24 new fixture layouts per runtime, passes both local
+  397-test compatibility suites, and passes the complete local release gate.
+  [Storage option verification](docs/validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-fts5-storage-option-semantics)
+- The December 3 follow-up verifies the qualified FTS5 root for SQLite's
+  internal ranked read. Paired reports select ID 91 by relevance and ID 17
+  by row key. Declaration parsing retains SQLite's spelling of bare names
+  and accepts repeated prefix-index options. The original report fixtures
+  state expected values directly. The `cf547403…` wheel passes 439
+  compatibility tests on each runtime and the complete local release gate.
+  [Ranking and declaration verification](docs/validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-fts5-ranked-report-and-declaration-fixes)
+- Include built-in `fts5vocab` in the shadow classification check for an
+  earlier same-named object. Verify the attached FTS5 root and its shadow
+  definitions in the existing read transaction. The paired vocabulary
+  fixtures cover ordinary and ranked results with only the report view granted.
+  The `1cfe94b…` wheel passes 443 checks per SQLite runtime and the full local
+  release gate.
+  [Vocabulary table verification](docs/validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-fts5-vocabulary-collision)
+- Verify FTS5 storage when a same-named built-in module causes mixed shadow
+  labeling. Use the earlier module's suffixes and compare all expected FTS5
+  definitions within the owned read transaction. The `6fa4ae48…` wheel passed
+  475 tests on each full-module runtime and the complete local release gate.
+  The slim 3.54.1 run passed 443 tests and skipped 32 for absent modules.
+  [Mixed shadow table verification](docs/validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-fts5-mixed-shadow-collisions)
+- Identify a same-named virtual table's module when its stored declaration
+  omits the argument list. FTS5 definitions still require a valid argument
+  list and the existing storage check. The `def8ddfd…` wheel restores
+  30 report reads per runtime, passes 490 checks on each full-module runtime,
+  and passes all seven local release stages. A BOM before the module name
+  still prevented identification in that build.
+  [Declaration checks](docs/validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-fts5-peer-without-parentheses)
+- Recognize U+FEFF at SQLite token boundaries while retaining characters
+  inside names. Verify attached FTS5 storage when a shadow table in an earlier
+  schema has the same name as the FTS5 root. Exercise renamed controls and
+  a separately granted summary report after a refusal. Import PyYAML's
+  constructor exception explicitly to resolve two type-checker diagnostics.
+  [Developer review (中文)](docs/architecture/V3_8_4_SQLITE_REVIEW_ZH.md) · [Combined validation (中文)](docs/validation/v3.8/V3_8_4_SQLITE_FTS5_2026_12_13_ZH.md)
+- Distinguish denial, a complete empty result and NULL values when reporting
+  outcomes. An equivalent report requires its own grant and a verified match
+  for the original question. Judge model-led recovery separately from query correctness.
+  The Codex CLI guide also records how to check process identity after switching
+  a pip shell launcher to the same environment's Python module entry point.
+  [Report recovery](docs/guides/MCP_AGENT_BEHAVIOR_VALIDATION_ZH.md#report-recovery-evidence) · [Codex CLI launcher guide](docs/guides/CODEX_MCP_RESTART.md#python-module-launch)
+
 ## v3.8.3 Optional MCP Apps and exact read values (November 7, 2026)
 
-Uncommitted implementation after `d26c439`, explicitly approved by the maintainer.
-Deliver a complete optional read-only analysis workflow while retaining one
-execution/authorization path. Current candidate version is 3.8.3; this is not a
-formal release or evidence of a Hosted CI run.
+Started after `d26c439` with maintainer approval and recorded in `631e0a5`.
+The initial implementation delivers optional read-only analysis through the
+shared execution and authorization path. Each validation entry below describes
+its dated build.
 
 ### Query interaction and authorization
 

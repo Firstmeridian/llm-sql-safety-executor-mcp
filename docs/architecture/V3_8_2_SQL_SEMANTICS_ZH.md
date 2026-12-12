@@ -179,7 +179,13 @@ SQLite 按原生语法把块注释（包括 hint／MySQL directive 形文本）�
 
 SQLite 表名适配保留实际 SELECT／WITH 查询分派；视图定义可完整分析派生关系，raw FROM 子查询仍由形态策略拒绝。新增 VirtualRelationUse，已知 JSON 调用与物理关系区别记录，参数表达式／相关子查询仍递归分析。SQLite 内置 JSON 的实际 main 绑定以原生回调验证，不从视图所在 schema 推断；同名存储对象不冒充内置模块。未知命名表调用只在执行连接目录核验为受支持 FTS5 后获得内部能力，其他虚表普通扫描继续既有检查。
 
-FTS5 能力在回调外、有界准备：核验实际模块声明、影子对象的名称及 shadow 类型、external-content 的实际身份和 FTS 列／rowid。每请求独立核验直接根，不把模块依赖写入用户 grant；仅在核验根存在时提供限定 data_version 内部能力。FTS PRAGMA 与直接 PRAGMA 的回调参数可完全相同，不能声称 source 证明模块来源。保留完整分析＋执行检查的分工、原 SQL／绑定、连接独占、每请求清理及模块缓存限制；不能用预热成功或 DBAPI cache=0 推断所有内部语句每次重报。
+FTS5 能力在回调外有界准备，核验实际模块声明、影子对象的名称及 `shadow` 类型，以及 external-content 的实际身份和 FTS 列／rowid。v3.8.4 在前序 schema 有同名普通对象、影子表、RTree 或内置 `fts5vocab`，且 SQLite 把影子表标为 `table` 时，还可在同一读快照内重新核验实际 FTS5 根和同 schema 的完整存储定义。完整选项名和前缀按 SQLite 的匹配顺序解析，存储布局与外部内容表及行键核验共用解析结果。每请求独立核验根对象，只给该次操作提供内部读取能力和 `data_version`，用户 grant 仍决定直接读取。FTS PRAGMA 与直接 PRAGMA 的回调参数可完全相同，须结合分析与执行检查。保留原 SQL／绑定、连接独占、每请求清理及模块缓存限制。
+
+对于 `ORDER BY rank`，SQLite 内部准备的排序查询会发送带 schema 且无视图来源的读取回调。只有在准备阶段已核验的 FTS5 根才能接受排序所需的 `rowid`、`rank` 和根同名隐藏列。显式关系的授权仍独立检查。FTS5 声明使用原始参数取得名字，`prefix` 可以按 SQLite 的规则重复声明。[排名与声明验收](../validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-fts5-ranked-report-and-declaration-fixes)
+
+虚表声明的模块名从目录原文读取。SQLite 在词首将 U+FEFF 视为空白，标识符内部的同一字符则是名称的一部分。允许零参数模块省略括号，FTS5 根仍需核验实际参数。[v3.8.4 开发回顾](V3_8_4_SQLITE_REVIEW_ZH.md)
+
+同名内置虚表的目录核验使用 SQLite 实际识别的影子后缀。FTS3/4 和 FTS5 的 `_content`、`_docsize` 重叠，获准的附加库 FTS5 布局可同时含 `shadow` 和 `table`。触发回退时，在同一读事务逐一核验声明要求的全部内部表，包括被标为 `shadow` 的成员。[混合影子表验收](../validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-fts5-mixed-shadow-collisions)
 
 分析另记录锁读和会话赋值：普通读取拒绝执行型锁读，确认不执行的 EXPLAIN 另判，执行型 ANALYZE 维持拒绝。SQLite 目录别名的 COUNT(*) 与列读取按相同授权处理；不新增目录禁令。MySQL 库名展示取配置绑定、固定连接诊断用 metadata，上层可信扩展／写事务的会话废弃不变。
 

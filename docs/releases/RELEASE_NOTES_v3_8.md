@@ -1,7 +1,60 @@
+# v3.8.4 — SQLite FTS5 report compatibility (December 13, 2026)
+
+This patch restores reads through granted SQLite report views. It keeps the
+SQLite 3.53.1 minimum from v3.8.3 and requires no new grants, configuration
+changes or database migration. Install the updated package and restart the
+consumer that runs it. Check the actual report with the same connection and
+permissions. A refusal provides no row count.
+
+The declaration reader now recognizes U+FEFF at a token boundary around
+`USING` and the module name. It preserves the character inside identifiers.
+An unrelated shadow table in an earlier schema can also share the name of
+an attached FTS5 root. The executor checks the target schema, root and
+storage definitions even when SQLite labels the internal tables as ordinary
+tables. Existing time and lookup limits apply.
+
+[Developer review (中文)](../architecture/V3_8_4_SQLITE_REVIEW_ZH.md) · [v3.8.4 installed-wheel checks (中文)](../validation/v3.8/V3_8_4_SQLITE_FTS5_2026_12_13_ZH.md)
+
+## FTS5 changes included in this version
+
+The following links preserve the individual v3.8.3 development builds
+used to test these changes before they were grouped into v3.8.4.
+
+Granted attached FTS5 views can be read when an earlier same-named ordinary
+object, RTree, RTree_i32, or built-in `fts5vocab` affects shadow-table
+classification. The executor verifies the exact qualified FTS5 root and its
+storage layout in one read transaction. For this check, `col=0` and `loc=1`
+have the same effect as `columnsize=0` and `locale=1`. Verified same-named FTS5 roots also support
+supplemental reads for counts and existence checks. Unverifiable storage and
+ambiguous view or CTE sources remain subject to denial.
+[Same-named FTS5 validation](../validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-fts5-attached-report-fixes) · [RTree and abbreviated option validation](../validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-fts5-rtree-prefix-followup) · [Vocabulary table validation](../validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-fts5-vocabulary-collision)
+
+The same catalog check covers `dbstat`, `fts3tokenize`, `fts4aux`, `geopoly`,
+`fts3`, and `fts4`. When the catalog mixes plain and shadow labels, the
+executor verifies each internal table required by the FTS5 declaration in
+the same read transaction. The five listed modules that accept zero
+arguments can also omit the argument parentheses. Ordinary report detail
+and counts match native SQLite for both spellings.
+[Mixed shadow table validation](../validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-fts5-mixed-shadow-collisions) · [Zero-argument declaration results](../validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-fts5-peer-without-parentheses)
+
+FTS5 storage checks and external-content dependency checks now share one option
+parser. SQLite's accepted prefixes for `content`, `content_rowid`,
+`contentless_delete`, and `contentless_unindexed` have the same meaning as
+the full names. This also covers an empty content value and external rows
+identified by a key distinct from SQLite's implicit rowid.
+[Storage option checks](../validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-fts5-storage-option-semantics)
+
+Granted FTS5 report views can select the first hit with `ORDER BY rank LIMIT 1`.
+The executor verifies the exact FTS5 root for the internal sorted read.
+Declaration parsing preserves numeric-looking and non-ASCII bare names for
+columns, external content tables and row keys. Repeated `prefix` options
+retain SQLite's additive index behavior.
+[Ranked search and declaration checks](../validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-fts5-ranked-report-and-declaration-fixes)
+
 # v3.8.3 — Optional MCP Apps read-only analysis (November 7, 2026)
 
-Current uncommitted candidate; not a formal release. Add a disabled-by-default
-fixed Viewer for tables, local sorting/filtering/pagination, line/bar/scatter
+The Apps implementation is recorded in `631e0a57`. The disabled-by-default
+Viewer provides tables, local sorting/filtering/pagination, line/bar/scatter
 charts, CSV/JSON exports and Query Skill parameter reruns through the existing
 query execution service. Raw query remains display-only. No database write UI,
 SQL editor or new authorization service is introduced.

@@ -462,7 +462,7 @@ def test_dependency_and_source_changes_trigger_explicit_live_workflow(event):
     workflow = yaml.load((gate.ROOT/'.github/workflows/release-contracts.yml').read_text(), Loader=yaml.BaseLoader)
     assert 'workflow_dispatch' in workflow['on']
     assert {'pyproject.toml', 'uv.lock', '.python-version', '.github/workflows/ci.yml',
-            'src/**', 'skills/**', 'tests/fixtures/**', 'frontend/**',
+            'src/**', 'skills/**', 'tests/fixtures/**', 'tests/test_fts_*.py', 'frontend/**',
             'scripts/verify_installed.py', '.gitignore'} <= set(workflow['on'][event]['paths'])
     steps = workflow['jobs']['release-contracts']['steps']
     assert any('--profile release --mysql-env' in step.get('run', '') for step in steps)

@@ -2,19 +2,37 @@
 
 [English](REFACTORING_LOG.md) | 中文
 
-创建于 2025-12-02，最近更新于 2026-11-28。
+创建于 2025-12-02，最近更新于 2026-12-13。
 
 ## 概述
 
 本文记录项目从最初脚本到当前可安装`sql_safety_executor`包的重构、设计决策、取舍与验收。按每次变更的核心目标分层，近期条目在前；各日期的接口、测试数量和失败保留历史身份。部署以[文档索引](docs/README_ZH.md)及当前指南为准。
 
-提交`d26c439`在`bbdf322`检查点后移除临时受管sqlparse模式，并补齐发布输入指纹，包含完整Agent补验及公开证据。共享Host维护、范围引导与读取性能仍归入`bbdf322`；已提交的Skill热加载及较早Codex辅助保留各自证据，各批模型评分、成本和未验范围保持原归属。该检查点仍为v3.8.2，下方已批准的Apps候选为v3.8.3；提交不等于正式发布或GitHub Hosted实际运行通过。
+提交 `d26c439` 记录 v3.8.2 的 sqlparse 退出和发布输入指纹补修。`631e0a5` 记录 v3.8.3 的 Apps 实现，其后截至 `d259cf0` 的提交记录 SQLite 聚合补修和运行库下限。附加库 FTS5 补修合并为 v3.8.4，保留开发阶段各 v3.8.3 候选的验收记录。各批验收结果沿用对应报告记录的构建和运行库。
 
 项目尚未正式发布，应优先选择更合适、简洁的设计，不为假想历史调用方增加兼容负担；实质性兼容变更先说明收益、影响和验证范围，交维护者决定。当前Legacy协议路径针对真实Host的实测问题，不代表旧包／旧SDK兼容承诺。后续实现同步两种语言，不覆写封存证据。
 
+## v3.8.4 SQLite FTS5 报表与声明补修（2026-11-30 至 12-13）
+
+### 目录身份与补充读取
+
+- 前序 schema 的同名普通表、视图、RTree 或 RTree_i32 影响 SQLite 的影子表分类时，在同一读事务内核验 FTS5 根和完整存储定义，恢复已授权附加库视图的读取。目录重查计入原有查找预算和超时。
+- 按受支持运行库对 `col=0` 和 `loc=1` 的解释推导 FTS5 内部布局。行数和存在性查询的补充读取须绑定到经原授权及视图依赖可达、已核实的 FTS5 根。未获准对象的直接读取、存储定义无法核实、来源名歧义分别沿用既有拒绝码。
+
+### 验收与使用边界
+
+- 首个 FTS5 候选在每版 198 项中恢复 39 项。RTree 补修 `9c7a70d7…` wheel 在 SQLite 3.53.1 和 3.54.1 各复跑 198 项，与 `edf99d4f…` 结果逐项一致，含 28 项来源歧义拒绝。每版另有 126 次磁盘夹具入口对照，直接适配器、公共查询和注册 Query Skill 均与原生 SQLite 一致，其中 45 次恢复、81 次保持原生结果。两版本地专项各通过 372 项，SQLite 3.53.1 和隔离 MySQL 8.0.46 的完整本地发布矩阵通过 7/7。[RTree 补修安装包验收](docs/validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-fts5-rtree-prefix-followup)
+- 后续让 FTS5 布局和外部内容依赖共用一次选项解析。覆盖无内容表、保留未索引值、删除及与物理 rowid 不同的外部业务键，保留完整拼写／缩写和主库对象同名／改名配对。`6573dee5…` wheel 在两个运行库上各恢复 24 个新布局中的 13 项，双版本地专项各 397 项通过，完整本地发布矩阵 7/7。[存储选项验收](docs/validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-fts5-storage-option-semantics)
+- 12 月 3 日补齐排序内部读取的 FTS5 根核验。配对报表按相关性选出 91，按行键选出 17。声明解析保留裸名称的原始拼写，接受 SQLite 的重复前缀索引选项。旧报表夹具直接声明预期值。`cf547403…` wheel 的双版本地专项各 439 项通过，完整本地发布矩阵 7/7。[排名与声明验收](docs/validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-fts5-ranked-report-and-declaration-fixes)
+- 将主库同名的内置 `fts5vocab` 纳入目录分类核验。在同一读事务内验证附加库目标 FTS5 根及影子表的存储定义。同名与改名夹具均只授权报表视图，核对普通报表和按相关性取首条的明细、计数。`1cfe94b…` wheel 在两个 SQLite 版本各通过 443 项专项，并通过完整本地发布矩阵。[词汇表冲突验收](docs/validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-fts5-vocabulary-collision)
+- 按同名内置模块实际识别的后缀解释混合目录，并在同一读事务核对全部预期 FTS5 内部表的磁盘定义。`6fa4ae48…` wheel 的两版全模块专项各 475 项通过，完整本地发布矩阵 7/7。精简 3.54.1 通过 443 项，32 项因缺模块跳过。[混合影子表验收](docs/validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-fts5-mixed-shadow-collisions)
+- 同名虚表的声明省略参数括号时仍识别模块名，实际 FTS5 根沿用参数及存储定义核验。`def8ddfd…` wheel 在两版各恢复 30 次报表读取，全模块专项各通过 490 项，完整本地发布矩阵 7/7。该候选仍会误拒模块名前带 BOM 的报表。[声明对照](docs/validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-fts5-peer-without-parentheses)
+- 12 月 13 日按 SQLite 词法边界识别虚表声明中的 U+FEFF，保留标识符内部的字符。主库已有的影子表若与附加库 FTS5 根同名，在同一读事务内核对目标存储。新增仅改变无关对象、原查询拒绝后调用已授权汇总报表的回归。另显式导入 PyYAML 的构造异常，消除两处静态检查误报。[开发回顾](docs/architecture/V3_8_4_SQLITE_REVIEW_ZH.md) · [合批验收](docs/validation/v3.8/V3_8_4_SQLITE_FTS5_2026_12_13_ZH.md)
+- 报表答复区分拒绝、完整空结果和 NULL。使用等价报表须有独立授权，并核对是否回答同一个问题。模型自主恢复与查询正确性分别验收。Codex CLI 指南另记录 pip shell 包装入口切换为同环境 Python 模块入口后的进程身份核验方法。[报表兜底](docs/guides/MCP_AGENT_BEHAVIOR_VALIDATION_ZH.md#report-recovery-evidence) · [Codex CLI 启动入口指南](docs/guides/CODEX_MCP_RESTART_ZH.md#python-module-launch)
+
 ## v3.8.3 可选 MCP Apps 与精确读取值（2026-11-07）
 
-`d26c439` 之后、维护者明确批准的未提交实现。核心目标是在保持单一执行／授权路径的前提下完成可关闭的只读交互分析闭环。当前候选版本为 3.8.3，不代表正式发布或 GitHub Hosted 已运行。
+维护者批准在 `d26c439` 后开始实施，内容归入 `631e0a5`。初版通过共用的执行与授权路径提供可关闭的只读交互分析。下方各项验收对应其记录日期的构建。
 
 ### 查询交互与授权
 

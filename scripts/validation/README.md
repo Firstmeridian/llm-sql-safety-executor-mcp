@@ -67,6 +67,28 @@ example, a single request cannot test whether an older response overwrites a
 newer one. A single permitted object cannot test whether results from two
 objects are attributed correctly.
 
+When a task crosses components, identify what must survive each handoff, such
+as an identifier's original spelling or the ordering that selects the first
+row. Before coding, name a plausible wrong implementation and the business
+assertion it would fail. For a search report, use two matches whose row IDs
+and relevance scores order them differently. Run the report with the user's
+actual view grant and assert the winning ID. A direct table search and a
+separate view count leave this combination untested.
+
+For inputs interpreted by another component, check a legal case where a
+generic rule changes the meaning. FTS5 preserves numeric-looking names and
+accepts multiple prefix-index directives. Test name preservation and repeat
+handling separately before exercising a report that depends on them.
+
+For a read-only report, keep the data, grants, view and parameters fixed.
+Rename only an unrelated catalog object that the report never resolves to.
+Check the same expected rows, count and ordering in both layouts. Identify
+which catalog classifications the implementation consumes. For each optional
+module covered by CI, require at least one build to register it and execute
+its cases. Record skips separately on builds that omit it. Vary legal stored
+declarations when a fixture builder always emits the same spelling.
+[FTS5 report comparisons (中文)](../../docs/validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-fts5-mixed-shadow-collisions)
+
 Exercise the affected combination through the public entry point, then change
 one deciding condition and predict the new outcome. Choose inputs that make
 a wrong decision visible: two different totals, a NULL, or two requests that
@@ -74,14 +96,19 @@ finish in reverse order. Check returned values and relevant side effects
 against an independent reference, such as fixture records or the state of an
 isolated database after the call. Record which user paths and environments
 passed, which remain unverified, and keep the smallest regression that would
-have caught the error. Apply this to the combinations the change can affect.
+have caught the error. If both versions refuse a task the contract allows,
+record the expected result and keep the case open for retesting.
+[Report requests completing out of order (中文)](../../docs/guides/MCP_AGENT_BEHAVIOR_VALIDATION_ZH.md#32-从用户任务设计测试假设) ·
 [Worked example from the SQLite review](../../docs/validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-count-coverage-design)
 
 ### Prioritize findings by the user task
 
 For a component finding, identify the affected report or other promised task,
 the public tool or registered Skill used to complete it, the connection and
-grants, and the expected result. Give priority to a wrong result or a blocked
+grants, and the expected result. Record evidence that the report is in use
+and whether the same caller can obtain the same complete result through an
+existing authorized route. Mark either fact as unknown while unverified.
+Give priority to a wrong result or a blocked
 task confirmed on this path, especially when the caller has only one permitted
 way to obtain the data. For a finding observed only in an exploratory fixture,
 keep the reproducer, the affected query shapes and the evidence that would
@@ -97,6 +124,15 @@ separate calls can observe different snapshots. A scripted alternative shows
 what the client can express. To claim that an agent can recover independently,
 record a run in which it completes the task and returns the expected values.
 [Monthly report and coverage review](../../docs/validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-count-coverage-design)
+
+The installed-wheel SQLite suite includes six monthly-report cases. It checks
+public `query` and a registered Query Skill against independently specified daily
+values, a complete empty month, and a denial with no result payload. A caller
+can evaluate an independently authorized alternative against the same business
+contract. A denial on its own supplies neither a business value nor permission
+for another route. Keep the failed request in the evidence when a later request
+succeeds. For model trials, record whether the caller chose the route or the
+task named it. [Caller acceptance criteria (中文)](../../docs/guides/MCP_AGENT_BEHAVIOR_VALIDATION_ZH.md#report-recovery-evidence)
 
 ### SQLite authorizer compatibility
 
@@ -176,13 +212,47 @@ release (3.54.1). The floor uses uv-managed CPython 3.12.14. The newer run
 uses Ubuntu 24.04's dynamically linked CPython and a temporary shared library
 built from the checksum-verified SQLite release. Its library path applies only
 to that test process and its children. Each run prints the loaded SQLite
-version, source ID and installed package path, then exercises the same four
-regression modules. At both supported versions the public report queries
-check three cases that motivated the floor: independent CTE counts, counts
+version, source ID and installed package path, then exercises the same
+regression modules. This suite includes reopened FTS5 file fixtures,
+cross-schema FTS5 reports and source-collision controls. At both supported
+versions the public report queries check three cases that motivated the floor:
+independent CTE counts, counts
 inside an outer TEMP view, and a direct table grant combined with a grant
 on a view in another schema. Each must return the two native counts.
-To reproduce, use the installed wheel's Python with
-`-I scripts/validation/sqlite_compatibility.py 3.53.1` or `3.54.1`.
+The floor job requires six modules in the running interpreter's
+`PRAGMA module_list`: `dbstat`, `fts3tokenize`, `fts4aux`, `geopoly`, `fts3`
+and `fts4`. For each module, a reopened file fixture exercises the same
+granted FTS5 report with a same-named or renamed object in the main database.
+The adapter, public query and registered Query Skill must agree with the
+expected detail rows, count and top-ranked hit. The newer job runs every
+case its build supports and skips cases for absent modules.
+The FTS3/4 cases also exercise FTS5 indexes with `columnsize=0` or
+`content='',contentless_delete=1` and check the IDs and count of matching rows.
+For modules that accept zero arguments, keep the report and grant fixed
+while comparing a same-named declaration with no argument list, the same
+declaration with empty parentheses, and a renamed declaration with no
+argument list. Check ordinary detail and counts through all three entry
+points and verify that direct reads of the ungranted objects are denied.
+
+Vary the separators around `USING` and the module name independently of
+the argument list. Keep U+FEFF inside identifiers significant. Include a
+case where an earlier schema's automatically created shadow table has the
+same name as the granted view's FTS5 root. Reopen the files and compare
+actual search hits with a renamed control. In the caller recovery test a
+refused query returns no data or count. A previously granted summary Skill
+must return both complete counts on the same fixture. This tests a specified
+route. Model-led recovery needs separate evidence.
+[SQLite developer review (中文)](../../docs/architecture/V3_8_4_SQLITE_REVIEW_ZH.md)
+
+Use the installed wheel's Python with
+`-I scripts/validation/sqlite_compatibility.py 3.53.1 --require-fts-collision-modules`
+to reproduce the floor job. Pass `3.54.1` without the module requirement to
+reproduce the slim newer job. For the full newer runtime, enable FTS3/4,
+DBSTAT and Geopoly alongside the existing CI build options and pass
+`3.54.1 --require-fts-collision-modules`. Each run prints the registered
+modules. Add `--runtime-only` to check runtime prerequisites alone.
+For the full release matrix, use a build with all six modules. The release
+gate rejects skipped regression cases apart from its designated MySQL tests.
 Fast tests, the Apps browser bridge and the installed-wheel release gate run
 at the floor. Their Python environments are checked with `--runtime-only`.
 [CI workflow](../../.github/workflows/ci.yml) · [SQLite 3.54.1 release](https://sqlite.org/releaselog/3_54_1.html)
@@ -277,7 +347,8 @@ contracts. Existing dependency/validation triggers and manual dispatch remain,
 including `pyproject.toml`, `uv.lock`, `.python-version`, both CI workflows,
 `scripts/validation/**`, `tests/test_contract_sentinels.py` and
 `tests/test_release_gate.py`. The input-fingerprint follow-up also adds
-`tests/fixtures/**` to both events; the gate tests assert these paths. A trigger
+`tests/fixtures/**` to both events. Changes to `tests/test_fts_*.py` also
+trigger full release validation on both events. The gate tests assert these paths. A trigger
 is not a passing gate, and fast regression is not live acceptance. A PR outside
 these paths can still require release acceptance. Repository branch protection/
 release approval remains the maintainer's responsibility.

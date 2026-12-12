@@ -1,6 +1,6 @@
 # 面向 AI Agent 的数据库安全访问入口 - MCP 服务
 
-![Version](https://img.shields.io/badge/version-3.8.3-blue)
+![Version](https://img.shields.io/badge/version-3.8.4-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Python](https://img.shields.io/badge/python-3.12+-blue?logo=python)
 ![MCP](https://img.shields.io/badge/MCP-Protocol-orange)
@@ -19,6 +19,8 @@
 > [项目路线图](#项目路线图) · **v3.8 更新：** FastMCP 4、TOML 配置与可选 MRTR 审批  
 
 > **v3.8 部署更新**：采用 FastMCP 4、显式三文件 TOML、可安装包与实例级状态；新增默认关闭的托管 MRTR 审批。原 `.env` 和根目录启动脚本不再作为运行入口。详见 [配置迁移](docs/guides/CONFIGURATION_ZH.md)、[实施决策](docs/architecture/V3_8_IMPLEMENTATION_ZH.md) 和 [验收范围](docs/validation/v3.8/V3_8_VALIDATION_ZH.md)。
+
+> **v3.8.4 SQLite 报表** 修复其他库的同名对象导致获准 FTS5 视图无法读取明细、计数和排名的问题。SQLite 连接要求运行库 3.53.1 或以上。[开发回顾](docs/architecture/V3_8_4_SQLITE_REVIEW_ZH.md) · [版本说明](docs/releases/RELEASE_NOTES_v3_8.md)
 
 > **v3.8.3 MCP Apps** 提供可选数据库结果表格，支持 Host 主题、精确数值展示、列设置与图表。筛选、排序和导出准备在本地完成。Query Skill 重查经 Host 调用现有 `execute_query_skill` 并刷新当前卡片。设置 `[apps] enabled=true` 开启。公共读取用类型标签表示超出 JavaScript 安全范围的整数。SQLite 月报卡片和卡片内重查已在 VS Code 1.147.0 与 Copilot Chat 0.75.0 验证。 [Apps 指南](docs/guides/MCP_APPS_ZH.md) · [宿主验收](docs/validation/v3.8/V3_8_3_MCP_APPS_2026_11_07_ZH.md#host-acceptance-20261123)
 
@@ -485,6 +487,9 @@ Agent **既是决策者又是执行者**，安全保障依赖于：
 读取结果要求输出列标签唯一；重复时返回 `duplicate_result_columns` 和唯一 `AS` 提示，不静默丢值。二进制统一表示为 `{"$type":"binary","encoding":"base64","data":"AP8="}`，包括恰好可解码为 UTF-8 的 BLOB；非有限数值表示为 `{"$type":"float","value":"Infinity"}`（也支持 `-Infinity`／`NaN`）。其他不支持值返回 `result_encoding_failed`。先编码再按紧凑 JSON 字符数计算数据限额；首行过大时可返回零行，并以 `truncated=true`、原因及缩小列投影提示说明，不等于数据库无数据。`result_chars` 为 0（关闭）或至少 2；不承诺整个 MCP 帧或模型 token 上限。`sample()` 仍最多请求 20 行。
 
 ### 使用本项目的最佳实践
+
+**只有拒绝回执时，告诉用户尚未取得报表结果。** 成功读取的报表可能返回零行，也可能统计到订单但金额全为 NULL。在原连接和授权范围内，若另有独立获准的查询或注册 Query Skill，且已验证数据范围与统计口径一致，可以使用该入口。取得完整结果后注明来源，原查询中已确认的误拒继续跟踪。[报表兜底与验收准则](docs/guides/MCP_AGENT_BEHAVIOR_VALIDATION_ZH.md#report-recovery-evidence)
+
 - **推荐首先接入VS Code的GitHub Copilot进行试用。** VS Code中的GitHub Copilot是一个成熟的AI Agent工具，你可以按当前账户可用模型和额度，在测试数据库中进行使用，并控制额外请求费用。
 - **在GitHub Copilot中使用的另一个好处是：可以赋予Copilot这种辅助编码AI进入数据库的能力，** 使其了解目标数据库的结构和数据分布。这在编写程序时可以提供更好的开发辅助和建议。
 - **（以GitHub Copilot为例）在使用时，可以在提示中加上类似“为了回答的数据和理由准确充分，你需要一步一步，多次进行查询。”** 的提醒。这会引导AI进行多次逐步求精的，类似ReAct模式的查询，以获得更好的效果。这在解决复杂问题时尤为有用。
