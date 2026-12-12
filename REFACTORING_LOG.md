@@ -12,6 +12,18 @@ Commit `d26c439` records the v3.8.2 sqlparse retirement and release-input finger
 
 The project is not formally released. Prefer a simpler supported design over hypothetical historical callers, and propose material compatibility changes for the maintainer's decision. The present Legacy protocol path is a measured workaround for the actual Host, not an old-package/SDK compatibility promise. Both language editions should track current decisions without overwriting sealed evidence.
 
+## v3.8.4 SQLite FTS5 repeated settings after `9998793` (December 13, 2026)
+
+- Group FTS5 directives by SQLite's option resolution order. Check five
+  boolean options and `detail` for equivalent values. Preserve the refusal
+  for conflicting values when a spelling repeats, the existing assignment
+  order for distinct spellings and the additive behavior of `prefix`.
+  Grants, storage checks and query budgets are unchanged.
+- Cover nondefault storage layouts and actual search hits and counts.
+  The previous conflict test left identical settings untested.
+  [Coverage review](docs/architecture/V3_8_4_SQLITE_REVIEW_ZH.md#fts5-repeat-coverage)
+  and [follow-up validation](docs/validation/v3.8/V3_8_4_SQLITE_FTS5_2026_12_13_ZH.md#fts5-equivalent-options).
+
 ## v3.8.4 SQLite FTS5 reports and declarations (November 30–December 13, 2026)
 
 ### Catalog identity and supplemental reads

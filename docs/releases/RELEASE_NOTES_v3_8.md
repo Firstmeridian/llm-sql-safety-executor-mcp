@@ -51,6 +51,14 @@ columns, external content tables and row keys. Repeated `prefix` options
 retain SQLite's additive index behavior.
 [Ranked search and declaration checks](../validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-fts5-ranked-report-and-declaration-fixes)
 
+An authorized report can also read an existing FTS5 table that repeats an
+equivalent setting for `columnsize`, `detail`, `locale`, `tokendata`,
+`contentless_delete` or `contentless_unindexed`. For example, two
+`columnsize=0` directives still describe a table without `_docsize`.
+If a spelling repeats and values for that option conflict, the executor
+continues to return `virtual_relation_unsupported`. No index rebuild is needed.
+[Repeated option checks](../validation/v3.8/V3_8_4_SQLITE_FTS5_2026_12_13_ZH.md#fts5-equivalent-options)
+
 # v3.8.3 — Optional MCP Apps read-only analysis (November 7, 2026)
 
 The Apps implementation is recorded in `631e0a57`. The disabled-by-default

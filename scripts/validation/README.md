@@ -80,6 +80,16 @@ generic rule changes the meaning. FTS5 preserves numeric-looking names and
 accepts multiple prefix-index directives. Test name preservation and repeat
 handling separately before exercising a report that depends on them.
 
+Before keeping an old assertion, ask what evidence supports the expected
+outcome. Use the product contract for permission decisions and the underlying
+component for the meaning of accepted inputs. An earlier build tells you
+whether behavior changed. When adding an exception to a shared rule, list
+the other cases it governs and test one example per distinct behavior.
+For repeated options, distinguish identical values, conflicting values and
+additive settings. Check that the generator actually emits each case. Use
+a nondefault value so silently dropping it changes an observable result.
+[FTS5 example (中文)](../../docs/architecture/V3_8_4_SQLITE_REVIEW_ZH.md#fts5-repeat-coverage)
+
 For a read-only report, keep the data, grants, view and parameters fixed.
 Rename only an unrelated catalog object that the report never resolves to.
 Check the same expected rows, count and ordering in both layouts. Identify

@@ -244,8 +244,12 @@ async def test_granted_fts_report_coexists_with_main_vocabulary(file_report, tmp
     pytest.param("content=", "contentless", CONTENTLESS_ROWS, id="content-full-empty"),
     pytest.param("content='',contentless_d=1", "delete", CONTENTLESS_ROWS, id="delete-prefix"),
     pytest.param("content='',contentless_delete=1", "delete", CONTENTLESS_ROWS, id="delete-full"),
+    pytest.param("content='',contentless_delete=1,contentless_delete='1'", "delete", CONTENTLESS_ROWS,
+                 id="repeated-delete"),
     pytest.param("content='',contentless_u=1", "contentless", UNINDEXED_ROWS, id="unindexed-prefix"),
     pytest.param("content='',contentless_unindexed=1", "contentless", UNINDEXED_ROWS, id="unindexed-full"),
+    pytest.param("content='',contentless_u=1,CONTENTLESS_U=1", "contentless", UNINDEXED_ROWS,
+                 id="repeated-unindexed"),
     pytest.param("CO='external_store',content_rowid='business_id'", "external", EXTERNAL_ROWS,
                  id="external-content-prefix"),
     pytest.param("content='external_store',content_r='business_id'", "external", EXTERNAL_ROWS,
@@ -349,10 +353,87 @@ async def test_repeated_fts_prefix_options_keep_both_searches_available(file_rep
         await assert_report_entries(client, adapter, policy, SEARCH_REPORTS, truth, SEARCH_EXPECTED)
 
 
-def test_repeating_a_storage_option_still_requires_one_spelling():
+@pytest.mark.parametrize("collision", ["table", "renamed"])
+@pytest.mark.parametrize("options,has_docsize", [
+    ("columnsize=1", True),
+    ("columnsize=1,columnsize=1", True),
+    ("columnsize=0,columnsize=0", False),
+    ("col=0,COL='0',columnsize=0", False),
+    ("detail=full", True),
+    ("detail=full,detail=full", True),
+    ("detail=columns,detail=columns", True),
+    ("detail=none,detail=none", True),
+    ("d=c,D='COLUMN'", True),
+    ("detail='F',DETAIL=ful", True),
+    ("locale=1,locale=1", True),
+    ("tokendata=1,tokendata=1", True),
+    # With distinct spellings the existing parser already follows SQLite order.
+    ("col=0,columnsize=1", True),
+    ("columnsize=1,col=0", False),
+])
+async def test_fts_repeated_scalar_reports(file_report, tmp_path, collision, options, has_docsize):
+    setup = (
+        f"CREATE VIRTUAL TABLE documents USING fts5(body,{options});"
+        "INSERT INTO documents(rowid,body) VALUES(17,'sun'),(25,'moon'),(91,'sun sun');"
+        "CREATE VIEW report AS SELECT rowid AS id FROM documents WHERE documents MATCH 'sun';"
+    )
+    reports = {"ids": "SELECT id FROM aux.report ORDER BY id", "total": "SELECT COUNT(*) AS n FROM aux.report"}
+    expected = {"ids": [{"id": 17}, {"id": 91}], "total": [{"n": 2}]}
+    server, adapter, truth = file_report(collision, setup_sql=setup, reports=reports)
+    policy = server.gateway_runtime.registry.get_config("demo").policy
+    async with Client(server) as client:
+        await assert_report_entries(client, adapter, policy, reports, truth, expected)
+        for sql in ("SELECT body FROM aux.documents", "SELECT block FROM aux.documents_data"):
+            result = (await client.call_tool("query", {"sql": sql})).structured_content
+            assert result["error_code"] == "table_access_denied"
+    # Dropping a nondefault columnsize could still give the same MATCH results.
+    with closing(sqlite3.connect(tmp_path / "aux.sqlite")) as native:
+        schema = dict(native.execute("SELECT name,sql FROM sqlite_schema"))
+    contract = fts5_definition(schema["documents"])
+    assert contract is not None
+    assert ("documents_docsize" in schema) is has_docsize
+    assert ("_docsize" in dict(contract.shadow_layout)) is has_docsize
+
+
+@pytest.mark.parametrize("detail,location", [
+    ("detail=none,detail='N'", (None, None)),
+    ("detail=columns,detail='c'", ("body", None)),
+    ("detail=full,detail='FUL'", ("body", 1)),
+])
+def test_repeated_detail_matches_sqlite_index_positions(detail, location):
     with closing(sqlite3.connect(":memory:")) as native:
-        native.execute("CREATE VIRTUAL TABLE documents USING fts5(body, columnsize=0, columnsize=1)")
+        native.execute(f"CREATE VIRTUAL TABLE documents USING fts5(body,{detail})")
+        native.execute("INSERT INTO documents(rowid,body) VALUES(17,'sun light')")
+        native.execute("CREATE VIRTUAL TABLE terms USING fts5vocab(documents,'instance')")
+        assert native.execute("SELECT col,offset FROM terms WHERE term='light'").fetchall() == [location]
+        definition, = native.execute("SELECT sql FROM sqlite_schema WHERE name='documents'").fetchone()
+    assert fts5_definition(definition) is not None
+
+
+@pytest.mark.parametrize("options", [
+    "columnsize=0,columnsize=1", "COL=1,col=0", "col=1,columnsize=0,col=1",
+    "columnsize=0,columnsize=0,col=1", "detail=full,detail=none",
+    "locale=0,locale=1", "tokendata=0,tokendata=1",
+    "content='',contentless_delete=0,contentless_delete=1",
+    "content='',contentless_unindexed=0,contentless_unindexed=1",
+])
+def test_conflicting_repeated_fts_options_still_refused(options):
+    with closing(sqlite3.connect(":memory:")) as native:
+        native.execute(f"CREATE VIRTUAL TABLE documents USING fts5(body,label UNINDEXED,{options})")
         definition, = native.execute("SELECT sql FROM sqlite_schema WHERE name = 'documents'").fetchone()
+    with pytest.raises(DatabaseQueryError) as error:
+        fts5_definition(definition)
+    assert error.value.error_code == "virtual_relation_unsupported"
+
+
+@pytest.mark.parametrize("options", [
+    "tokenize=ascii,tokenize=ascii", "content='',content=''", "content_rowid=id,content_rowid=id",
+    "columnsize=2,columnsize=2", "detail=x,detail=x", "detail=,detail=", "tokendata=00,tokendata=00",
+])
+def test_invalid_duplicate_fts_options_are_not_equivalent(options):
+    definition = f"CREATE VIRTUAL TABLE documents USING fts5(body,{options})"
+    with closing(sqlite3.connect(":memory:")) as native, pytest.raises(sqlite3.OperationalError):
+        native.execute(definition)
     with pytest.raises(DatabaseQueryError) as error:
         fts5_definition(definition)
     assert error.value.error_code == "virtual_relation_unsupported"
@@ -360,6 +441,7 @@ def test_repeating_a_storage_option_still_requires_one_spelling():
 
 @pytest.mark.parametrize(("collision", "options", "main_column"), [
     pytest.param("table", "", "n", id="ordinary-table"),
+    pytest.param("table", ",columnsize=1,columnsize=1", "n", id="repeated-storage-flag"),
     pytest.param("rtree", ",loc=1", "id", id="rtree-with-prefix"),
 ])
 async def test_reopen_keeps_unverified_fts_storage_and_ungranted_reads_denied(

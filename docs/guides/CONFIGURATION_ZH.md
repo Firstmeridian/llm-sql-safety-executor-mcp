@@ -102,6 +102,8 @@ FTS5 的完整选项名和 SQLite 接受的前缀按相同规则解析。布局�
 
 只授权 FTS5 报表视图时，可在视图内按 `rank` 取首条命中。声明解析保留 `0xCAFE`、`1_000` 等数字样式裸名称的原文，适用于 FTS5 列名、外部内容表名和行键。多个 `prefix` 选项可按 SQLite 的累加语义使用。验收搜索报表时，同时核对命中行和排序后的业务结果。[排名和声明验收](../validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-fts5-ranked-report-and-declaration-fixes)
 
+已有 FTS5 表若把 `columnsize`、`detail`、`locale`、`tokendata`、`contentless_delete` 或 `contentless_unindexed` 的同一设置写了多次，更新执行器后可按原授权读取。比如 `columnsize=0,columnsize=0` 保持不创建 `_docsize` 表的布局，`detail=columns,detail=c` 在受测版本上含义一致。同一拼写重复且该选项有冲突值时仍返回 `virtual_relation_unsupported`。建议新建表时每项只写一次。无需修改已有表来应用此次补修。[重复声明的兼容范围](../validation/v3.8/V3_8_4_SQLITE_FTS5_2026_12_13_ZH.md#fts5-equivalent-options)
+
 迁移已有实例时，先保留当前 Host 启动配置、旧解释器和旧安装包。为候选 wheel 建独立环境，用实际解释器核对 SQLite 版本与 `SELECT sqlite_source_id()`，再在在线备份副本上验证业务报表、已注册 Skill 及使用中的 Apps 重查。副本验收通过后，在维护窗口逐一更新启动命令并重启实例。每次用该 Host 核对工具调用、关键业务结果及实际加载的库，再迁移下一个。回退时恢复该 Host 的旧启动命令并重启。数据库文件继续使用原有日志模式。[SQLite 在线备份](https://sqlite.org/backup.html)
 
 <a id="sqlite-wal-reset"></a>

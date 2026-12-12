@@ -1,0 +1,160 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-13",
+  "version": "3.8.4",
+  "product_base": "999879359b3f83c56f4708feb62cdf5b9de1e6a5",
+  "baseline_wheel_sha256": "8ae28624c9ba6825af11b63ad7d741e7a04b01a66bd676ee850246f2105e592c",
+  "candidate_wheel_sha256": "0ddaef76a49ee4d773be6d961820703a5dddbc2bd8cf6490802135b45bcfafd6",
+  "verified_rebuild": true,
+  "inputs_sha256": {
+    "src/sql_safety_executor/database/sqlite_virtual.py": "f5d15f5f3313588b0665c7146871b52b113381c8ed10a75dd9dbb661485cdd16",
+    "tests/test_fts_schema_identity_v383.py": "7f5a9aa6656b203e87197d2bda62394e4387bd76b97f6f1eef757d1215da854e"
+  },
+  "runtimes": {
+    "3.53.1": {
+      "source": "2026-05-05 10:34:17 c88b22011a54b4f6fbd149e9f8e4de77658ce58143a1af0e3785e4e6475127e9",
+      "modules": [
+        "dbstat",
+        "fts3",
+        "fts3tokenize",
+        "fts4",
+        "fts4aux",
+        "fts5",
+        "fts5vocab",
+        "geopoly",
+        "rtree",
+        "rtree_i32"
+      ],
+      "installed_focus_passed": 566,
+      "skipped": 0,
+      "junit_sha256": "b398b9d82bc9fd8008d07224fdff8b47dedc40ada493b9969cad1b8fb1cbc1cf",
+      "targeted_tests": {
+        "cases": 58,
+        "baseline_failed": 27,
+        "candidate_failed": 0
+      },
+      "options": {
+        "total": 578,
+        "unchanged_success": 95,
+        "restored": 401,
+        "retained_refusal": 32,
+        "native_create_error": 48,
+        "native_insert_error": 2,
+        "baseline_log_sha256": "7a6b424980bd57f3bd9d5d3cf0dbaf4d2f123f82514e09dc1b3c7b48e73ff3ab",
+        "candidate_log_sha256": "cdf030818c62839454f346136191cddd0495f7edcda9fc2bc5899f7352584d62"
+      },
+      "stdio": {
+        "total": 44,
+        "unchanged_success": 8,
+        "restored": 32,
+        "retained_refusal": 4,
+        "baseline_log_sha256": "eb6fd879b9b13d48961580dd9340a93ae4508c525fa6f6d7ac216fd5a994059a",
+        "candidate_log_sha256": "d3e119f0111f441c0c49d8c445dd57a207e35370df616f498ee1c6b737db48b7"
+      },
+      "reports_198": {
+        "unchanged_native": 170,
+        "retained_limit": 28
+      },
+      "declaration_reads_vs_def8ddfd": {
+        "restored": 42,
+        "unchanged_native": 54
+      },
+      "unchanged_shadow_reads": 156,
+      "header_cases": {
+        "sqlite": "3.53.1",
+        "accepted": 8208,
+        "match": 8208,
+        "not_accepted_by_runtime": 432
+      },
+      "definition_cases": {
+        "matched": 680,
+        "native_excluded": 56
+      }
+    },
+    "3.54.1": {
+      "source": "2026-10-16 14:45:20 555e07ef33f69a0957d24d8e555b702464a131d6f1607f4c3c1e4551e8e6ca76",
+      "modules": [
+        "dbstat",
+        "fts3",
+        "fts3tokenize",
+        "fts4",
+        "fts4aux",
+        "fts5",
+        "fts5vocab",
+        "geopoly",
+        "rtree",
+        "rtree_i32"
+      ],
+      "installed_focus_passed": 566,
+      "skipped": 0,
+      "junit_sha256": "dd171fddc2cf588d2e419efd388f62198f4cba946dd1c3d26251b631292172eb",
+      "targeted_tests": {
+        "cases": 58,
+        "baseline_failed": 27,
+        "candidate_failed": 0
+      },
+      "options": {
+        "total": 578,
+        "unchanged_success": 95,
+        "restored": 401,
+        "retained_refusal": 32,
+        "native_create_error": 48,
+        "native_insert_error": 2,
+        "baseline_log_sha256": "865ef3b9e30087fe8c9f1ef7760f452d06545588dfbe64ec598b0fdc8a0310db",
+        "candidate_log_sha256": "9710772c399396c06c9a0a28044b3d1ab347faa85a9c51448a558da9603c6a9b"
+      },
+      "stdio": {
+        "total": 44,
+        "unchanged_success": 8,
+        "restored": 32,
+        "retained_refusal": 4,
+        "baseline_log_sha256": "0a6bfdbbe859e9722416662f97bfa9283a48e823ee9461a1811e1585ae0aba7b",
+        "candidate_log_sha256": "2fa2e6b6c759bd367619fe1a3e8d607bc626fbd56f2dc8916ee03197c3cd0440"
+      },
+      "reports_198": {
+        "unchanged_native": 170,
+        "retained_limit": 28
+      },
+      "declaration_reads_vs_def8ddfd": {
+        "restored": 42,
+        "unchanged_native": 54
+      },
+      "unchanged_shadow_reads": 156,
+      "header_cases": {
+        "sqlite": "3.54.1",
+        "accepted": 8208,
+        "match": 8208,
+        "not_accepted_by_runtime": 432
+      },
+      "definition_cases": {
+        "matched": 680,
+        "native_excluded": 56
+      }
+    },
+    "3.54.1-lean": {
+      "source": "2026-10-16 14:45:20 555e07ef33f69a0957d24d8e555b702464a131d6f1607f4c3c1e4551e8e6ca76",
+      "modules": [
+        "fts5",
+        "fts5vocab",
+        "rtree",
+        "rtree_i32"
+      ],
+      "installed_focus_passed": 509,
+      "skipped": 57,
+      "junit_sha256": "492facf3a6059f61d90612ffd71d1574969afbed9af490b0abf408476e25ca57"
+    }
+  },
+  "release": {
+    "report_sha256": "f2cb421476da522df7f4cc93c820cf47520b09bc53c012e44749e24d4184501c",
+    "profile": "release",
+    "gates_passed": 7,
+    "sqlite": "3.53.1",
+    "pytest": {
+      "passed": 4527,
+      "failed": 0,
+      "skipped": 4
+    },
+    "mysql_integration_passed": 4,
+    "mysql_fixture_removed": true
+  }
+}

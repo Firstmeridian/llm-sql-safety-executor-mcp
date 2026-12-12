@@ -52,6 +52,18 @@ FTS5 用一张虚表提供全文检索，在内部用多张普通表存放索引
 
 另一处遗漏来自建库方式。以前总是显式创建一个同名对象。实际上，主库建立全文表 `glossary` 时，SQLite 会自动创建 `glossary_content`。若附加库恰好用 `glossary_content` 作为自己的全文表名，主库先找到的就是一张影子表。它自身是存储表，没有虚表模块来识别另一个库的影子表后缀。执行器现在也能解释这种分类，并逐项核对附加库的存储。3.53.1 上受影响的搜索重新返回 17、91，计数为 2。受测的 3.54.1 在修前就得到了这组结果。[双版本对照与验收范围](../validation/v3.8/V3_8_4_SQLITE_FTS5_2026_12_13_ZH.md)
 
+<a id="fts5-repeat-coverage"></a>
+
+### 为什么漏掉了同值重复的选项
+
+2026-12-13 复查时，只把 `columnsize=1` 或 `detail=full` 在同一声明中再写一次。SQLite 3.53.1 和 3.54.1 都能建表，重开后检索 `sun` 得到 ID 17、91，计数 2。只授权 `aux.report` 时，v3.8.3 对照包 `def8ddfd…` 和 v3.8.4 验收包 `8ae28624…` 的直接适配器、公共 `query` 和注册 Query Skill 都返回 `virtual_relation_unsupported`。单次声明通过。两包都在比较值之前拒绝这两个选项的同拼写重复声明，这条规则在 BOM 补修前已经存在。
+
+[存储选项调整](../validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-fts5-storage-option-semantics)明确保留了旧规则。[支持重复前缀](../validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-fts5-ranked-report-and-declaration-fixes)时，我们单独验证了 `prefix=2,prefix=3` 的累加效果。对其他选项，提交 `9998793` 中的重复声明测试用 `columnsize=0,columnsize=1` 断言解析器仍然拒绝。这只能证明保留了原有行为。同一值重复是否也应拒绝，当时没有独立核实。
+
+[两组声明检查](../validation/v3.8/V3_8_4_SQLITE_FTS5_2026_12_13_ZH.md#解析检查与实际报表分开计数)也都固定了这个条件。8,640 种组合改变的是声明头，FTS5 的参数始终是 `(body)`。每版 680 个可建定义虽包含选项组合，`columnsize` 和 `detail` 却各自最多出现一次。换一版 SQLite 复跑同一批输入，仍然触发不了第二次声明的判断。
+
+这次把同一条规则下的所有选项分开核对，发现另有四种布尔设置受到影响。修复先按 SQLite 的匹配顺序确定选项，再核对该选项的全部赋值。这样既能接受等价重复，也能识别夹在两次同值赋值之间的冲突。见[实现](../../src/sql_safety_executor/database/sqlite_virtual.py)、[受影响报表及反例](../../tests/test_fts_schema_identity_v383.py)和[独立验收](../validation/v3.8/V3_8_4_SQLITE_FTS5_2026_12_13_ZH.md#fts5-equivalent-options)。
+
 ## 下次怎样更早发现
 
 原有 900 个样本都只授权一个外层视图。即使出现 `UNION ALL`，两支也引用同一个内层视图。十个迁移副本又都没有附加库。它们能覆盖许多查询写法，却无法检验一条语句中两个对象各自凭什么获准。开发、测试和复核共用同一套夹具时，容易同时漏掉相同的条件。[覆盖范围复盘](../validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-count-coverage-design)
@@ -59,6 +71,7 @@ FTS5 用一张虚表提供全文检索，在内部用多张普通表存放索引
 1. **先写一个能失败的业务断言。** 例如，跨库报表要分别断言两侧各有 2 行和 3 行。只核对交叉连接总数 6，交换两侧也能通过。
 2. **加一对答案应当相同的用例。** 固定报表、数据和授权，只给一个无关对象改名。重开磁盘文件，从公共 `query` 和注册 Query Skill 分别读取。再核对直接读取未获准的底表仍被拒绝。
 3. **核对实际跑过的环境。** 用同一份安装 wheel 记录 SQLite 版本、源码标识和 `PRAGMA module_list`。每种要覆盖的可选模块至少在一个构建中实际运行。精简构建的跳过项单列。[安装包验证入口](../../scripts/validation/README.md#sqlite-authorizer-compatibility)
+4. **追问旧断言的依据。** 为通用规则增加例外时，一并审查其余受影响类别。对重复选项，分别核对单次、同值重复、异值重复和可累加的情形。根据授权判断能读什么，用受测 SQLite 核对能否建表和实际含义。加入非默认值，如两次 `columnsize=0`，除核对命中行外，还要确认磁盘和解析结果都没有 `_docsize` 表。只测默认值会放过丢弃选项的实现。
 
 ## 用户能否继续完成报表
 

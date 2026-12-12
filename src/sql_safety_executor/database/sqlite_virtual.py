@@ -17,6 +17,11 @@ _FTS5_OPTION_ORDER = (
     "prefix", "tokenize", "content", "contentless_delete", "contentless_unindexed",
     "content_rowid", "columnsize", "locale", "detail", "tokendata",
 )
+_FTS5_FLAGS = {"columnsize", "locale", "tokendata", "contentless_delete", "contentless_unindexed"}
+# fts5ConfigSetEnum accepts non-empty, ASCII case-insensitive prefixes.
+_FTS5_DETAIL_PREFIXES = {
+    choice[:i]: choice for choice in ("none", "full", "columns") for i in range(1, len(choice) + 1)
+}
 
 # SQLite passes each module argument as SQL source text. At its boundaries the
 # SQL lexer skips trivia, while the FTS5 argument grammar uses only ASCII space
@@ -52,6 +57,28 @@ def _fts5_word(spelling: str) -> str:
     if closing_quote is None:
         return spelling
     return spelling[1:-1].replace(closing_quote * 2, closing_quote)
+
+
+def _fts5_option_value(name: str, assignments: list[tuple[str, str]]) -> str:
+    """Resolve one option, retaining the original spellings for conflict checks."""
+    if len(assignments) == 1:
+        return assignments[0][1]
+
+    # Only scalar directives may repeat with the same meaning.
+    values = {value for _, value in assignments}
+    if name == "detail":
+        try:
+            values = {_FTS5_DETAIL_PREFIXES[fold(value)] for value in values}
+        except KeyError:
+            raise DatabaseQueryError("virtual_relation_unsupported") from None
+    elif name not in _FTS5_FLAGS or not values.issubset({"0", "1"}):
+        raise DatabaseQueryError("virtual_relation_unsupported")
+
+    # Distinct abbreviations have always followed SQLite's assignment order.
+    # If a spelling recurs, compare the whole group, including intervening aliases.
+    if len(values) > 1 and len({key for key, _ in assignments}) < len(assignments):
+        raise DatabaseQueryError("virtual_relation_unsupported")
+    return assignments[-1][1]
 
 
 @dataclass(frozen=True)
@@ -139,8 +166,8 @@ def fts5_definition(definition: str | None) -> FTS5Definition | None:
     if not arguments or arguments[0].token_type != TokenType.L_PAREN:
         raise DatabaseQueryError("virtual_relation_unsupported")
     start = arguments[0].end + 1
-    columns, options, unindexed = [], {}, set()
-    seen_options = set()
+    columns, unindexed = [], set()
+    directives: dict[str, list[tuple[str, str]]] = {}
     for token in arguments[1:]:
         if token.token_type not in {TokenType.COMMA, TokenType.R_PAREN}:
             continue
@@ -157,10 +184,8 @@ def fts5_definition(definition: str | None) -> FTS5Definition | None:
                 # SQLite combines prefix declarations when building its index.
                 # They do not affect storage layout or external content reads.
                 if name != "prefix":
-                    if spelling in seen_options:
-                        raise DatabaseQueryError("virtual_relation_unsupported")
-                    seen_options.add(spelling)
-                    options[name] = _fts5_word(argument["value"] or "")
+                    value = _fts5_word(argument["value"] or "")
+                    directives.setdefault(name, []).append((spelling, value))
             else:
                 modifier = argument["modifier"] or ""
                 if modifier.strip("\ufeff"):
@@ -175,5 +200,6 @@ def fts5_definition(definition: str | None) -> FTS5Definition | None:
         raise DatabaseQueryError("virtual_relation_unsupported")
     if not columns:
         raise DatabaseQueryError("virtual_relation_unsupported")
+    options = {name: _fts5_option_value(name, entries) for name, entries in directives.items()}
     return FTS5Definition(tuple(columns), options.get("content") or None, options.get("content_rowid", "rowid"),
                           _fts5_shadow_layout(columns, unindexed, options))
