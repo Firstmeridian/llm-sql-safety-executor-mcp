@@ -15,6 +15,7 @@ SQLite templates require the server interpreter to load SQLite 3.53.1 or later w
 | [mysql](mysql/server.toml) | MySQL `reporting`; default `reporting` | No Skills file referenced, so disabled | None |
 | [multi](multi/server.toml) | SQLite `demo` and MySQL `reporting`; default `demo` | Query Skills enabled | Global writes disabled |
 | [mutation](mutation/server.toml) | Separate SQLite `demo_write`; default `demo_write` | Enabled | Only `sample-update-order-status` on `demo_write`; MRTR disabled |
+| [nosql](nosql/server.toml) | SQLite `demo` (default), MongoDB `orders_mongo`, Redis `orders_cache` | Enabled, with only the two read-only NoSQL sample Skills | None; NoSQL never writes |
 
 The SQLite demo allows reads from `orders`, `users`, and `products`. The configured MySQL examples and the mutation template limit reads to `orders`. No template enables UNION. Configured table names express permission, and table availability depends on the target database. Query Skill availability also depends on backend, declared scope/profile and schema readiness.
 

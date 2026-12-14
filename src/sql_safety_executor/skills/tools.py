@@ -11,6 +11,7 @@ from sql_safety_executor.core.types import (
     QueryExecutionContext,
 )
 from sql_safety_executor.skills.catalog import skill_signature, validate_name, validate_params
+from sql_safety_executor.nosql import service as nosql_service
 
 logger = logging.getLogger(__name__)
 
@@ -49,7 +50,18 @@ from sql_safety_executor.skills.access import (
     _resolve_skill_connection,
     _skill_availability_state,
     _skill_matches,
+    _SkillSchemaSnapshot,
 )
+
+
+_NOSQL_SCHEMA_SNAPSHOT = _SkillSchemaSnapshot(enabled=False, available=False, table_names=frozenset())
+
+
+def _connection_meta(connection) -> dict[str, Any]:
+    """Result metadata keyword for either a SQL context or a NoSQL target."""
+    if isinstance(connection, nosql_service.NoSQLTarget):
+        return {"connection_config": connection}
+    return {"connection": connection}
 
 
 async def list_skills(
@@ -104,7 +116,11 @@ async def list_skills(
 ) -> ToolResult:
     """List all available pre-defined skills (query and mutation)."""
     start_time = time.perf_counter()
-    connection = _resolve_connection_context(runtime, connection_id)
+    nosql_target = nosql_service.resolve_target(runtime, connection_id)
+    connection = (
+        nosql_target if nosql_target is not None
+        else _resolve_connection_context(runtime, connection_id)
+    )
     try:
         resolved_detail_level = _normalize_skill_detail_level(detail_level)
         resolved_available_only = _resolve_available_only(available_only)
@@ -131,20 +147,27 @@ async def list_skills(
     )
 
     skills = runtime.catalog.get_skills_cache()
-    try:
-        schema_snapshot = _get_skill_schema_snapshot(runtime, connection)
-    except MetadataQueryError as error:
-        return await _metadata_failure_result(
-            runtime, ctx=ctx, tool_name="list_skills", start_time=start_time,
-            connection=connection, error=error,
-        )
+    if isinstance(connection, nosql_service.NoSQLTarget):
+        schema_snapshot = _NOSQL_SCHEMA_SNAPSHOT
+    else:
+        try:
+            schema_snapshot = _get_skill_schema_snapshot(runtime, connection)
+        except MetadataQueryError as error:
+            return await _metadata_failure_result(
+                runtime, ctx=ctx, tool_name="list_skills", start_time=start_time,
+                connection=connection, error=error,
+            )
     category_catalog = [
         meta
         for name, meta in sorted(skills.items())
         if _skill_matches(meta, None, normalized_category)
     ]
     availability_by_name = {
-        meta.name: _skill_availability_state(runtime, meta, schema_snapshot, connection)
+        meta.name: (
+            nosql_service.availability_state(runtime, meta, connection)
+            if isinstance(connection, nosql_service.NoSQLTarget)
+            else _skill_availability_state(runtime, meta, schema_snapshot, connection)
+        )
         for meta in category_catalog
     }
     matched_catalog = [
@@ -248,7 +271,7 @@ async def list_skills(
         tool_name="list_skills",
         start_time=start_time,
         success=True,
-        connection=connection,
+        **_connection_meta(connection),
         matched_skills=len(skills_list),
         available_skills=available_count,
         total_skills=len(skills),
@@ -273,7 +296,11 @@ async def get_skill_detail(
 ) -> ToolResult:
     """Return cached execution fields or full metadata for one Skill."""
     start_time = time.perf_counter()
-    connection = _resolve_connection_context(runtime, connection_id)
+    nosql_target = nosql_service.resolve_target(runtime, connection_id)
+    connection = (
+        nosql_target if nosql_target is not None
+        else _resolve_connection_context(runtime, connection_id)
+    )
     await ctx.info(
         "Getting skill detail for connection "
         f"'{connection.connection_id}': {skill_name}"
@@ -293,15 +320,24 @@ async def get_skill_detail(
         raise ToolError(msg)
 
     meta = skills[skill_name]
-    try:
-        schema_snapshot = _get_skill_schema_snapshot(runtime, connection)
-    except MetadataQueryError as error:
-        return await _metadata_failure_result(
-            runtime, ctx=ctx, tool_name="get_skill_detail", start_time=start_time,
-            connection=connection, error=error,
+    if isinstance(connection, nosql_service.NoSQLTarget):
+        schema_snapshot = _NOSQL_SCHEMA_SNAPSHOT
+        availability = nosql_service.availability_state(runtime, meta, connection)
+    else:
+        try:
+            schema_snapshot = _get_skill_schema_snapshot(runtime, connection)
+        except MetadataQueryError as error:
+            return await _metadata_failure_result(
+                runtime, ctx=ctx, tool_name="get_skill_detail", start_time=start_time,
+                connection=connection, error=error,
+            )
+        availability = _skill_availability_state(runtime, meta, schema_snapshot, connection)
+    if meta.type == "query" and availability["executable"] and meta.nosql_db_type is not None:
+        usage_hint = (
+            "Call execute_query_skill(skill_name, params, connection_id) with this "
+            "explicit MongoDB/Redis connection_id; the default SQL connection is never used."
         )
-    availability = _skill_availability_state(runtime, meta, schema_snapshot, connection)
-    if meta.type == "query" and availability["executable"]:
+    elif meta.type == "query" and availability["executable"]:
         usage_hint = (
             "Call execute_query_skill(skill_name, params, connection_id) "
             "with this same target connection and params matching the schema."
@@ -346,7 +382,7 @@ async def get_skill_detail(
         tool_name="get_skill_detail",
         start_time=start_time,
         success=True,
-        connection=connection,
+        **_connection_meta(connection),
         skill_name=skill_name,
         skill_type=meta.type,
     )
@@ -373,6 +409,10 @@ async def execute_query_skill(
         if meta.type != "query":
             raise TypeError(
                 f"Skill '{skill_name}' is type '{meta.type}', expected 'query'"
+            )
+        if meta.nosql_db_type is not None:
+            return await nosql_service.execute(
+                runtime, meta, params, ctx, connection_id, start_time
             )
         # Preserve the global default-connection contract when omitted,
         # then fail closed against the Skill metadata scope before adapter

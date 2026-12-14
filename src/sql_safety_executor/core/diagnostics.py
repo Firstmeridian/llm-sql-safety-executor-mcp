@@ -54,6 +54,26 @@ async def list_connections(runtime, ctx: Context) -> ToolResult:
             "Say 'configured to allow orders', not 'the database only has orders'."
         ),
     }
+    nosql_connections = [
+        {
+            "connection_id": config.connection_id,
+            "db_type": config.db_type,
+            "query_timeout_seconds": config.query_timeout_seconds,
+            "connect_timeout_seconds": config.connect_timeout_seconds,
+            "policy": config.policy_summary(),
+        }
+        for config in runtime.nosql.list_configs()
+    ]
+    if nosql_connections:
+        # Kept separate so SQL consumers never mistake them for SQL targets.
+        payload["nosql_connections"] = nosql_connections
+        payload["nosql_connection_count"] = len(nosql_connections)
+        payload["nosql_hint"] = (
+            "MongoDB/Redis aliases are read-only and only usable by reviewed Query Skills "
+            "through list_skills, get_skill_detail and execute_query_skill with an explicit "
+            "connection_id. allowed_collections/allowed_key_prefixes are access policy, "
+            "not an inventory. SQL tools, check_connection and Mutation Skills reject them."
+        )
     return _tool_result(
         runtime,
         payload,

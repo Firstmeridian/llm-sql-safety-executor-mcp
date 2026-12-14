@@ -1,0 +1,9 @@
+operation: find_unique
+collection: orders
+match:
+  field: order_id
+  param: order_id
+  max_length: 64
+projection: [order_id, status, updated_at]
+# Optional: name of the unique index the lookup must use.
+# index_hint: order_id_1

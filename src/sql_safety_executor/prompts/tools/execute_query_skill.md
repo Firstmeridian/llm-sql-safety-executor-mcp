@@ -13,3 +13,8 @@ Returns:
     Query results (same format as query(), plus skill_name). SQL/policy
     failures return success=false, error_code, a safe error and an optional
     hint; discovery does not authorize writes or bypass the target policy.
+
+MongoDB/Redis Skills run one fixed reviewed read and need an explicit
+MongoDB/Redis connection_id. Mongo: matched=false means no document. Redis:
+cache_hit and data_source=cache; values may be stale and a miss does not
+prove absence. Failures are never retried.

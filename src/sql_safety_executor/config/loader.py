@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import os
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from types import MappingProxyType
 from typing import Any, Mapping
@@ -13,6 +13,7 @@ from sql_safety_executor.database.models import DatabaseConfig
 from sql_safety_executor.database.identifiers import ascii_identifier_lower
 from sql_safety_executor.database.relations import RelationReference
 from sql_safety_executor.database.semantics import DialectContext
+from sql_safety_executor.nosql.models import NoSQLConfig
 
 from .models import ConnectionsFile, SecretSource, ServerFile, Skills, SkillsFile
 
@@ -29,6 +30,9 @@ class AppConfig:
     connections: Mapping[str, DatabaseConfig]
     sources: Mapping[str, str]
     explanation: Mapping[str, Any]
+    nosql_connections: Mapping[str, NoSQLConfig] = field(
+        default_factory=lambda: MappingProxyType({})
+    )
 
 
 def _read(path: Path, schema):
@@ -90,7 +94,7 @@ def _flatten(value, prefix=""):
     elif isinstance(value, dict):
         for key, child in value.items():
             path = f"{prefix}.{key}" if prefix else key
-            if key == "password":
+            if key in {"password", "uri"}:
                 yield path, "<redacted>"
             else:
                 yield from _flatten(child, path)
@@ -248,6 +252,10 @@ def load_config(path: str | Path) -> AppConfig:
                 "sqlite_database_path"
             ]
         configs[alias] = DatabaseConfig(**values)
+    nosql_configs = {
+        alias: _nosql_config(alias, connection, server, connections_path, explanation, sources)
+        for alias, connection in connections.nosql_connections.items()
+    }
     return AppConfig(
         main,
         server,
@@ -255,7 +263,53 @@ def load_config(path: str | Path) -> AppConfig:
         MappingProxyType(configs),
         MappingProxyType(sources),
         MappingProxyType(explanation),
+        MappingProxyType(nosql_configs),
     )
+
+
+def _nosql_config(alias, connection, server, connections_path, explanation, sources) -> NoSQLConfig:
+    timeouts = {}
+    for key in ("query_seconds", "connect_seconds"):
+        value = getattr(connection.timeouts, key)
+        name = f"nosql_connections.{alias}.timeouts.{key}"
+        timeouts[key] = value if value is not None else getattr(server.defaults.timeouts, key)
+        explanation[name] = timeouts[key]
+        if value is None:
+            sources[name] = sources[f"defaults.timeouts.{key}"] + f" via defaults.timeouts.{key}"
+    values: dict[str, Any] = dict(
+        connection_id=alias,
+        db_type=connection.type,
+        query_timeout_seconds=timeouts["query_seconds"],
+        connect_timeout_seconds=timeouts["connect_seconds"],
+        max_value_bytes=connection.limits.max_value_bytes,
+        allowed_collections=frozenset(connection.read.collections),
+        allowed_key_prefixes=tuple(connection.read.key_prefixes),
+    )
+    secret_fields = []
+    if connection.mongodb is not None:
+        name = f"nosql_connections.{alias}.mongodb.uri"
+        values.update(
+            mongodb_uri=_secret(connection.mongodb.uri, connections_path, name),
+            mongodb_database=connection.mongodb.database,
+        )
+        secret_fields.append((name, connection.mongodb.uri))
+    else:
+        redis = connection.redis
+        assert redis is not None
+        values.update(
+            redis_host=redis.host, redis_port=redis.port, redis_db=redis.db,
+            redis_username=redis.username, redis_tls=redis.tls,
+        )
+        if redis.password is not None:
+            name = f"nosql_connections.{alias}.redis.password"
+            values["redis_password"] = _secret(redis.password, connections_path, name)
+            secret_fields.append((name, redis.password))
+    for name, source in secret_fields:
+        sources[name] = "secret:" + (
+            "value" if source.value is not None else "env" if source.env else "file"
+        )
+        explanation[name] = "<redacted: provided>"
+    return NoSQLConfig(**values)
 
 
 def explain_config(config: AppConfig) -> dict[str, Any]:
@@ -279,6 +333,17 @@ def explain_config(config: AppConfig) -> dict[str, Any]:
                 field for field, allowed in gates.items() if not allowed
             ],
             "requirements": "All configuration gates AND matching Skill allowlist AND execution checks",
+        }
+    if config.nosql_connections:
+        result["effective.nosql_reads"] = {
+            alias: {
+                "db_type": db.db_type,
+                "enabled": config.skills.enabled
+                and bool(db.allowed_collections or db.allowed_key_prefixes),
+                "writes_supported": False,
+                "requirements": "skills.enabled AND explicit read allowlist AND a matching reviewed NoSQL Query Skill",
+            }
+            for alias, db in config.nosql_connections.items()
         }
     result["effective.skills"] = {
         "enabled": config.skills.enabled,

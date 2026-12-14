@@ -12,6 +12,12 @@ from pydantic import (
 )
 from pydantic_core import PydanticCustomError
 
+from sql_safety_executor.nosql import (
+    MONGO_COLLECTION_PATTERN,
+    MONGO_DATABASE_PATTERN,
+    REDIS_PREFIX_PATTERN,
+)
+
 
 def _config_error(code: LiteralString) -> PydanticCustomError:
     """Use only static, program-defined codes; never interpolate config values.
@@ -224,20 +230,94 @@ class Connection(Model):
         return self
 
 
+class MongoDB(Model):
+    uri: SecretSource
+    database: str = Field(pattern=MONGO_DATABASE_PATTERN)
+
+
+class Redis(Model):
+    host: str = Field(min_length=1)
+    port: int = Field(default=6379, ge=1, le=65535)
+    db: int = Field(default=0, ge=0)
+    username: str | None = Field(default=None, min_length=1)
+    password: SecretSource | None = None
+    tls: bool = False
+
+
+class NoSQLRead(Model):
+    # Explicit allowlists; empty means every Skill read is denied.
+    collections: tuple[str, ...] = ()
+    key_prefixes: tuple[str, ...] = ()
+
+    @model_validator(mode="after")
+    def names(self):
+        import re
+
+        if any(not re.fullmatch(MONGO_COLLECTION_PATTERN, v) or v.startswith("system")
+               for v in self.collections):
+            raise _config_error("invalid_collection_name")
+        if any(not re.fullmatch(REDIS_PREFIX_PATTERN, v) for v in self.key_prefixes):
+            raise _config_error("invalid_key_prefix")
+        return self
+
+
+class NoSQLLimits(Model):
+    # Data budget for one fetched document (MongoDB) or one hash value (Redis).
+    max_value_bytes: int = Field(default=16384, ge=1, le=16 * 1024 * 1024)
+
+
+class NoSQLConnection(Model):
+    type: Literal["mongodb", "redis"]
+    mongodb: MongoDB | None = None
+    redis: Redis | None = None
+    read: NoSQLRead = NoSQLRead()
+    limits: NoSQLLimits = NoSQLLimits()
+    timeouts: ConnectionTimeouts = ConnectionTimeouts()
+
+    @model_validator(mode="after")
+    def backend(self):
+        if self.type == "mongodb" and (self.mongodb is None or self.redis is not None):
+            raise _config_error("mongodb_settings_required_redis_forbidden")
+        if self.type == "redis" and (self.redis is None or self.mongodb is not None):
+            raise _config_error("redis_settings_required_mongodb_forbidden")
+        if self.type == "mongodb" and self.read.key_prefixes:
+            raise _config_error("key_prefixes_require_redis")
+        if self.type == "redis" and self.read.collections:
+            raise _config_error("collections_require_mongodb")
+        return self
+
+
+def _canonical_aliases(value) -> bool:
+    import re
+
+    return all(re.fullmatch(r"[a-z][a-z0-9_]{0,63}", k) for k in value)
+
+
 class ConnectionsFile(Model):
     schema_version: Literal[1]
     connections: dict[str, Connection]
+    # Separate namespace: SQL tools never resolve these aliases.
+    nosql_connections: dict[str, NoSQLConnection] = Field(default_factory=dict)
 
     @field_validator("connections")
     @classmethod
     def aliases(cls, value):
-        import re
-
-        if not value or any(
-            not re.fullmatch(r"[a-z][a-z0-9_]{0,63}", k) for k in value
-        ):
+        if not value or not _canonical_aliases(value):
             raise _config_error("nonempty_canonical_connection_aliases_required")
         return value
+
+    @field_validator("nosql_connections")
+    @classmethod
+    def nosql_aliases(cls, value):
+        if not _canonical_aliases(value):
+            raise _config_error("canonical_connection_aliases_required")
+        return value
+
+    @model_validator(mode="after")
+    def distinct_aliases(self):
+        if set(self.connections) & set(self.nosql_connections):
+            raise _config_error("nosql_alias_conflicts_with_sql_connection")
+        return self
 
 
 class Discovery(Model):

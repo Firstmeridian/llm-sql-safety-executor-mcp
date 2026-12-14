@@ -48,7 +48,8 @@ _CONNECTION_ID_FIELD = Field(
         "For an unresolved purpose, ambiguous reference or irreconcilable scope restrictions, list "
         "candidates if needed, then ask and wait before database work. "
         "A default flag or successful check is not target selection. "
-        "Omission never means all connections."
+        "Omission never means all connections. "
+        "MongoDB/Redis aliases work only with their Query Skills."
     ),
     min_length=1,
     max_length=64,
