@@ -7,6 +7,8 @@ on:
       - skills/**
       - tests/fixtures/**
       - tests/test_fts_*.py
+      - tests/test_sqlite_*.py
+      - tests/test_external_read_review_v382.py
       - frontend/**
       - .gitignore
       - scripts/verify_installed.py
@@ -24,6 +26,8 @@ on:
       - skills/**
       - tests/fixtures/**
       - tests/test_fts_*.py
+      - tests/test_sqlite_*.py
+      - tests/test_external_read_review_v382.py
       - frontend/**
       - .gitignore
       - scripts/verify_installed.py

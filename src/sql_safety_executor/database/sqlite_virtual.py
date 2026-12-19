@@ -9,8 +9,6 @@ from .identifiers import ascii_identifier_lower as fold
 if TYPE_CHECKING:
     from sqlglot.tokenizer_core import Token
 
-FTS5_SHADOW_SUFFIXES = ("_data", "_idx", "_content", "_docsize", "_config")
-
 # fts5ConfigParseSpecial tries option names in this order. For example,
 # "co" selects content and "contentless" selects contentless_delete.
 _FTS5_OPTION_ORDER = (
@@ -81,44 +79,52 @@ def _fts5_option_value(name: str, assignments: list[tuple[str, str]]) -> str:
     return assignments[-1][1]
 
 
+type ShadowLayout = tuple[tuple[str, tuple[str, ...]], ...]  # suffix, complete DDL alternatives
+
+
 @dataclass(frozen=True)
 class FTS5Definition:
     columns: tuple[str, ...]
     content: str | None
     content_rowid: str
-    shadow_layout: tuple[tuple[str, str], ...]
+    shadow_layout: ShadowLayout
 
 
-def _fts5_shadow_layout(columns: list[str], unindexed: set[int], options: dict[str, str]) -> tuple[tuple[str, str], ...]:
+def _fts5_shadow_layout(columns: list[str], unindexed: set[int], options: dict[str, str]) -> ShadowLayout:
     """Derive the engine DDL bodies for supported FTS5 storage options."""
     defaults = {"columnsize": "1", "contentless_delete": "0", "contentless_unindexed": "0", "locale": "0"}
     flags = {name: options.get(name, default) for name, default in defaults.items()}
     if any(value not in {"0", "1"} for value in flags.values()):
         return ()
-    layout = [
-        ("_data", "(id INTEGER PRIMARY KEY, block BLOB)"),
-        ("_idx", "(segid, term, pgno, PRIMARY KEY(segid, term)) WITHOUT ROWID"),
-        ("_config", "(k PRIMARY KEY, v) WITHOUT ROWID"),
+    layout: list[tuple[str, tuple[str, ...]]] = [
+        ("_data", ("(id INTEGER PRIMARY KEY, block BLOB)",)),
+        ("_idx", ("(segid, term, pgno, PRIMARY KEY(segid, term)) WITHOUT ROWID",)),
+        ("_config", ("(k PRIMARY KEY, v) WITHOUT ROWID",)),
     ]
     if flags["columnsize"] == "1":
         origin = ", origin INTEGER" if flags["contentless_delete"] == "1" else ""
-        layout.append(("_docsize", f"(id INTEGER PRIMARY KEY, sz BLOB{origin})"))
+        layout.append(("_docsize", (f"(id INTEGER PRIMARY KEY, sz BLOB{origin})",)))
     internal = "content" not in options
     stored_unindexed = options.get("content") == "" and flags["contentless_unindexed"] == "1" and unindexed
     if internal or stored_unindexed:
         fields = ["id INTEGER PRIMARY KEY"]
         fields.extend(f"c{i}" for i in range(len(columns)) if internal or i in unindexed)
-        if flags["locale"] == "1":
-            fields.extend(f"l{i}" for i in range(len(columns)) if i not in unindexed)
-        layout.append(("_content", "(" + ", ".join(fields) + ")"))
+        locales = [f"l{i}" for i in range(len(columns)) if i not in unindexed and flags["locale"] == "1"]
+        # The creating engine determines the on-disk format. For stored
+        # UNINDEXED content SQLite 3.55.0 stopped adding unused locale fields.
+        # Normal content still requires the complete locale list.
+        bodies = ["(" + ", ".join(fields + locales) + ")"]
+        if stored_unindexed and locales:
+            bodies.append("(" + ", ".join(fields) + ")")
+        layout.append(("_content", tuple(bodies)))
     return tuple(layout)
 
 
-def fts5_shadow_ddl_matches(name: str, body: str, definition: str | None) -> bool:
+def fts5_shadow_ddl_matches(name: str, bodies: tuple[str, ...], definition: str | None) -> bool:
     """Match the stored FTS5 definition, with either engine identifier quoting form."""
     single = "'" + name.replace("'", "''") + "'"
     double = '"' + name.replace('"', '""') + '"'
-    return definition in {f"CREATE TABLE {single}{body}", f"CREATE TABLE {double}{body}"}
+    return any(definition in (f"CREATE TABLE {single}{body}", f"CREATE TABLE {double}{body}") for body in bodies)
 
 
 def _virtual_table_declaration(definition: str | None) -> tuple[str, list["Token"]] | None:

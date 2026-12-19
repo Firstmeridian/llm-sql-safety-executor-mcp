@@ -463,6 +463,40 @@ def test_dependency_and_source_changes_trigger_explicit_live_workflow(event):
     assert 'workflow_dispatch' in workflow['on']
     assert {'pyproject.toml', 'uv.lock', '.python-version', '.github/workflows/ci.yml',
             'src/**', 'skills/**', 'tests/fixtures/**', 'tests/test_fts_*.py', 'frontend/**',
+            'tests/test_sqlite_*.py', 'tests/test_external_read_review_v382.py',
             'scripts/verify_installed.py', '.gitignore'} <= set(workflow['on'][event]['paths'])
     steps = workflow['jobs']['release-contracts']['steps']
     assert any('--profile release --mysql-env' in step.get('run', '') for step in steps)
+
+
+def test_sqlite_ci_rejects_unexplained_skips():
+    from scripts.validation.sqlite_compatibility import SkipCheck
+
+    report = SimpleNamespace(skipped=True, nodeid="tests/test_fts_module_collisions_v383.py::test_report",
+                             longrepr="SQLite 3.54.1 does not have the fts4 module")
+    full = SkipCheck(set())
+    full.pytest_runtest_logreport(report)
+    assert full.unexpected == [report.nodeid]
+    slim = SkipCheck({"fts4"})
+    slim.pytest_runtest_logreport(report)
+    assert not slim.unexpected
+    report.longrepr = "unrelated skip"
+    slim.pytest_runtest_logreport(report)
+    slim.pytest_collectreport(SimpleNamespace(skipped=True, nodeid="other.py", longrepr="skipped module"))
+    assert slim.unexpected == [report.nodeid, "other.py"]
+
+
+def test_sqlite_ci_checksum_failure_preserves_existing_library(tmp_path, monkeypatch):
+    from scripts.validation import build_ci_sqlite
+
+    library = tmp_path / "libsqlite3.so.0"
+    library.write_bytes(b"previous")
+    def download(args, **kwargs):
+        assert args[0] == "curl" and args[-1].endswith("/sqlite-amalgamation-3550000.zip")
+        Path(args[args.index("--output") + 1]).write_bytes(b"unexpected archive")
+
+    monkeypatch.setattr(build_ci_sqlite.subprocess, "run", download)
+    monkeypatch.setattr("sys.argv", ["build_ci_sqlite.py", str(tmp_path), "--version", "3.55.0", "--full"])
+    with pytest.raises(SystemExit, match="Unexpected SQLite archive"):
+        build_ci_sqlite.main()
+    assert library.read_bytes() == b"previous"

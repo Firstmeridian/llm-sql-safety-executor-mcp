@@ -2,7 +2,7 @@
 
 English | [中文](REFACTORING_LOG_ZH.md)
 
-**Date:** December 2, 2025 (Updated December 13, 2026)
+Created December 2, 2025. Updated December 19, 2026.
 
 ## Overview
 
@@ -11,6 +11,29 @@ This log records refactoring, design decisions, trade-offs and validation from t
 Commit `d26c439` records the v3.8.2 sqlparse retirement and release-input fingerprints. Commit `631e0a5` records the v3.8.3 Apps work. Subsequent commits through `d259cf0` record the SQLite aggregate fixes and runtime floor. Version 3.8.4 groups the FTS5 work tested in successive v3.8.3 development builds. Each validation result belongs to the build and runtime named in its report.
 
 The project is not formally released. Prefer a simpler supported design over hypothetical historical callers, and propose material compatibility changes for the maintainer's decision. The present Legacy protocol path is a measured workaround for the actual Host, not an old-package/SDK compatibility promise. Both language editions should track current decisions without overwriting sealed evidence.
+
+## v3.8.4 SQLite report reads and storage checks after `cf5990b` (December 19, 2026)
+
+**Goal.** Preserve view grants, the SQLite 3.53.1 minimum and current report
+entry points. A catalog change in 3.55.0 exposed four missed storage checks
+and two correct projections without the expected read transaction. Earlier
+engines also reached this path in single-file and unrelated-name controls.
+
+**Implementation.** Validate the rule change separately, then separate
+catalog reads, view and CTE resolution, FTS5 storage and callback decisions.
+Verify required members and run the report in one read transaction. Match
+the complete on-disk layouts created by both engine generations for stored
+unindexed columns with locale enabled. Unused suffixes remain independent.
+Batch storage definitions and reuse pure parse results within one statement,
+with the existing lookup budget and deadline.
+
+**Impact.** Normal FTS5 reads incur extra catalog work. Unverifiable storage
+can cause refusal even for a count SQLite can compute. CI retains earlier
+classification and slim-build coverage and adds full 3.55.0 and file
+exchange checks. Per-connection restrictions to selected Query Skills
+remain a separate proposal. Configuration and grants are unchanged.
+[Read contract (中文)](docs/architecture/SQLITE_READ_CONTRACT_ZH.md) ·
+[Measurements, regressions and limits (中文)](docs/validation/v3.8/V3_8_4_SQLITE_355_2026_12_19_ZH.md)
 
 ## v3.8.4 SQLite FTS5 repeated settings after `9998793` (December 13, 2026)
 

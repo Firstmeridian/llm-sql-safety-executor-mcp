@@ -155,7 +155,7 @@ covers, how the query reaches it, and the evidence SQLite supplies for that
 read. For counts, vary where the aggregate runs (top level or inside a CTE),
 direct and view-derived grants, ordinary tables and built-in catalogs, and
 same-named objects in different schemas. Record the observed callback source,
-schema and column on both runtimes. A filter that reads a named column can
+schema and column on each test runtime. A filter that reads a named column can
 produce a different callback from an unfiltered row count.
 
 Give each changed decision at least one fixture combining its conditions
@@ -187,8 +187,8 @@ unexplained denials and the cases outside the matrix separately.
 The previous wheel establishes whether behavior changed. If both wheels deny
 a query that the grants should allow, retain its expected native rows and
 track the discrepancy until resolved. Keep a minimal case for each repaired
-combination and its grant controls in a module run by the dual-runtime CI job.
-Close the review with the reviewed combinations checked on both runtimes,
+combination and its grant controls in a module run by the SQLite CI job.
+Close the review with the reviewed combinations checked on each applicable build,
 known discrepancies identified, and any remaining untested scope stated.
 
 For view-only count cases, grant access only to the view. Use views over an
@@ -217,25 +217,35 @@ trigger sources and ungranted views in the denial checks.
 [Merged candidate results](../../docs/validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-count-sources-merged-validation)
 
 On pushes and pull requests, `sqlite-authorizer-compatibility` builds one
-wheel and tests it at the selected SQLite floor (3.53.1) and on a newer
-release (3.54.1). The floor uses uv-managed CPython 3.12.14. The newer run
-uses Ubuntu 24.04's dynamically linked CPython and a temporary shared library
-built from the checksum-verified SQLite release. Its library path applies only
-to that test process and its children. Each run prints the loaded SQLite
-version, source ID and installed package path, then exercises the same
-regression modules. This suite includes reopened FTS5 file fixtures,
-cross-schema FTS5 reports and source-collision controls. At both supported
-versions the public report queries check three cases that motivated the floor:
+wheel and tests it on three SQLite builds. The connection floor remains
+3.53.1. Each step prints the actual version, source ID, registered modules
+and installed package path before running the selected regression modules.
+
+| Build | Purpose | Required coverage |
+| --- | --- | --- |
+| 3.53.1, uv-managed CPython 3.12.14 | Floor and earlier shadow classification | Full suite, no skips |
+| 3.54.1, slim | A build without the optional collision modules | Core modules and all applicable tests |
+| 3.55.0, full | Schema-local shadow classification and new FTS5 file layouts | Full suite, no skips, plus file exchange with the floor |
+
+The last two steps use Ubuntu 24.04's dynamically linked CPython with
+temporary libraries built from checksum-verified releases. Each library
+path applies only to its test process and children. Every build needs
+`fts5`, `fts5vocab`, `rtree` and `rtree_i32` for the suite. The runner
+fails on any skip outside the module collision tests or without a matching
+missing module in `PRAGMA module_list`. These are CI prerequisites.
+The service checks the SQLite version when acquiring a connection.
+
+The suite includes reopened FTS5 files, cross-schema reports, catalog and
+source-collision controls. Public queries check three cases that motivated the floor:
 independent CTE counts, counts
 inside an outer TEMP view, and a direct table grant combined with a grant
 on a view in another schema. Each must return the two native counts.
-The floor job requires six modules in the running interpreter's
+Full jobs require six additional modules in the running interpreter's
 `PRAGMA module_list`: `dbstat`, `fts3tokenize`, `fts4aux`, `geopoly`, `fts3`
 and `fts4`. For each module, a reopened file fixture exercises the same
 granted FTS5 report with a same-named or renamed object in the main database.
 The adapter, public query and registered Query Skill must agree with the
-expected detail rows, count and top-ranked hit. The newer job runs every
-case its build supports and skips cases for absent modules.
+expected detail rows, count and top-ranked hit.
 The FTS3/4 cases also exercise FTS5 indexes with `columnsize=0` or
 `content='',contentless_delete=1` and check the IDs and count of matching rows.
 For modules that accept zero arguments, keep the report and grant fixed
@@ -254,18 +264,38 @@ must return both complete counts on the same fixture. This tests a specified
 route. Model-led recovery needs separate evidence.
 [SQLite developer review (中文)](../../docs/architecture/V3_8_4_SQLITE_REVIEW_ZH.md)
 
-Use the installed wheel's Python with
-`-I scripts/validation/sqlite_compatibility.py 3.53.1 --require-fts-collision-modules`
-to reproduce the floor job. Pass `3.54.1` without the module requirement to
-reproduce the slim newer job. For the full newer runtime, enable FTS3/4,
-DBSTAT and Geopoly alongside the existing CI build options and pass
-`3.54.1 --require-fts-collision-modules`. Each run prints the registered
-modules. Add `--runtime-only` to check runtime prerequisites alone.
+Keep expected rows, refusal codes and transaction checks separate. A healthy
+count cannot prove a stored label is readable. Change one unrelated object
+while keeping the report fixed. Check malformed storage with and without a
+name collision, including the single-file case. Assert that the transaction
+covers the storage checks and the read, that direct access stays denied, and
+that an unused suffix grants no access. Keep the business expectation
+independent of the parser under test.
+
+For a Linux reproduction, install the same wheel and test dependencies in
+two environments. Set `FLOOR_PY` and `SYSTEM_PY` to their absolute Python
+paths and use a fresh temporary `BUILD_DIR`. Start without library overrides.
+
+```bash
+"$FLOOR_PY" -I scripts/validation/sqlite_compatibility.py 3.53.1 --require-fts-collision-modules
+"$SYSTEM_PY" -I scripts/validation/build_ci_sqlite.py "$BUILD_DIR/slim" --version 3.54.1
+LD_LIBRARY_PATH="$BUILD_DIR/slim" "$SYSTEM_PY" -I scripts/validation/sqlite_compatibility.py 3.54.1
+"$SYSTEM_PY" -I scripts/validation/build_ci_sqlite.py "$BUILD_DIR/full" --version 3.55.0 --full
+LD_LIBRARY_PATH="$BUILD_DIR/full" "$SYSTEM_PY" -I scripts/validation/sqlite_compatibility.py 3.55.0 --require-fts-collision-modules
+LD_LIBRARY_PATH="$BUILD_DIR/full" "$SYSTEM_PY" -I scripts/validation/sqlite_fts_files.py --floor-python "$FLOOR_PY"
+```
+
+The file test creates disposable databases, exchanges old and new layouts,
+and distinguishes a rename performed on the new runtime from an already
+incomplete old file. Each reader checks IDs, labels, NULLs, counts and
+unchanged file bytes. For a full 3.54.1 control, build that release in a
+separate directory with `--full` and require all collision modules.
+Add `--runtime-only` to the compatibility runner for a prerequisite check.
 For the full release matrix, use a build with all six modules. The release
 gate rejects skipped regression cases apart from its designated MySQL tests.
 Fast tests, the Apps browser bridge and the installed-wheel release gate run
 at the floor. Their Python environments are checked with `--runtime-only`.
-[CI workflow](../../.github/workflows/ci.yml) · [SQLite 3.54.1 release](https://sqlite.org/releaselog/3_54_1.html)
+[CI workflow](../../.github/workflows/ci.yml) · [SQLite 3.55.0 release](https://sqlite.org/releaselog/3_55_0.html) · [Local validation (中文)](../../docs/validation/v3.8/V3_8_4_SQLITE_355_2026_12_19_ZH.md)
 
 The release workflow also installs its wheel on Ubuntu's SQLite 3.45.1 and
 checks the public tools with a disposable MySQL service. A SQLite query must
@@ -328,6 +358,11 @@ not collected by this file manifest. Live write evidence records actual MySQL
 version/isolation/engine settings. Equal product hashes alone do not justify
 evidence reuse.
 
+The generated local `skills/SKILLS.md` is ignored by Git but included in
+the validation identity whenever present. A clean checkout can therefore have
+the same wheel and a different validation identity. Compare the file lists
+and run release acceptance in the checkout intended for publication.
+
 Directory-link targets are also part of validation identity, including linked
 input roots; selected file links retain both their target and content identity.
 Retargeting an active, contained Skill link must not silently pass the final
@@ -357,7 +392,8 @@ contracts. Existing dependency/validation triggers and manual dispatch remain,
 including `pyproject.toml`, `uv.lock`, `.python-version`, both CI workflows,
 `scripts/validation/**`, `tests/test_contract_sentinels.py` and
 `tests/test_release_gate.py`. The input-fingerprint follow-up also adds
-`tests/fixtures/**` to both events. Changes to `tests/test_fts_*.py` also
+`tests/fixtures/**` to both events. Changes to `tests/test_fts_*.py`,
+`tests/test_sqlite_*.py` or `tests/test_external_read_review_v382.py` also
 trigger full release validation on both events. The gate tests assert these paths. A trigger
 is not a passing gate, and fast regression is not live acceptance. A PR outside
 these paths can still require release acceptance. Repository branch protection/

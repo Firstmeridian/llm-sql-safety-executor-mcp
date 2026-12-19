@@ -1,4 +1,5 @@
 """FTS root permissions, cold/warm state and cross-entry evaluation guards."""
+from collections import Counter
 from dataclasses import replace
 import sqlite3
 
@@ -22,25 +23,30 @@ def fts_ddl(storage):
     )
 
 
-@pytest.mark.parametrize("source,ddl,ungranted", [
-    pytest.param("SELECT n FROM orders", "", ("orders",), id="ordinary-table"),
-    pytest.param("SELECT value AS n FROM json_each('[7,8]')", "", (), id="json-each"),
-    pytest.param("SELECT value AS n FROM json_tree('[7,8]')", "", (), id="json-tree"),
+@pytest.mark.parametrize("source,ddl,ungranted,values", [
+    pytest.param("SELECT n FROM orders", "", ("orders",), [7], id="ordinary-table"),
+    pytest.param("SELECT value AS n FROM json_each('[7,8]')", "", (), [7, 8], id="json-each"),
+    pytest.param("SELECT value AS n FROM json_tree('[7,8]')", "", (), ["[7,8]", 7, 8], id="json-tree"),
     pytest.param("SELECT title AS n FROM docs_fts", fts_ddl("external"),
-                 ("docs_fts", "docs", "docs_fts_data"), id="fts5"),
+                 ("docs_fts", "docs", "docs_fts_data"), ["Hello world", "Other title"], id="fts5"),
 ])
-async def test_view_only_grants_count_virtual_and_ordinary_sources(review_server, tmp_path, source, ddl, ungranted):
+async def test_view_only_grants_count_virtual_and_ordinary_sources(review_server, tmp_path, source, ddl, ungranted, values):
     count_sql = "SELECT COUNT(*) AS n FROM approved"
     server = review_server(count_sql, ddl=f"{ddl}CREATE VIEW approved AS {source};",
                            read={"mode": "allowlist", "tables": ["approved"]})
     queries = ("SELECT n FROM approved", "SELECT 1 AS n FROM approved", count_sql)
     with sqlite3.connect(tmp_path / "db.sqlite") as native:
         expected = [[{"n": value} for (value,) in native.execute(sql)] for sql in queries]
+    # The projection has no ORDER BY. Check multiplicities without promising scan order.
+    assert Counter(row["n"] for row in expected[0]) == Counter(values)
+    assert expected[1:] == [[{"n": 1}] * len(values), [{"n": len(values)}]]
 
     async with Client(server) as client:
         for sql, rows in zip(queries, expected, strict=True):
             result = await client.call_tool("query", {"sql": sql})
-            assert result.structured_content.get("data") == rows, result.structured_content
+            data = result.structured_content["data"]
+            assert all(set(row) == {"n"} for row in data), data
+            assert Counter(row["n"] for row in data) == Counter(row["n"] for row in rows)
         skill = await client.call_tool("execute_query_skill", {"skill_name": "review-probe", "params": {}})
         assert skill.structured_content.get("data") == expected[-1], skill.structured_content
         summary = await client.call_tool("get_table_summary", {"table_name": "approved", "exact_count": True})

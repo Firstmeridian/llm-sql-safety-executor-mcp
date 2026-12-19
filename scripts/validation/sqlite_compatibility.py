@@ -10,6 +10,28 @@ from pathlib import Path
 MINIMUM_VERSION = (3, 53, 1)
 FLOOR = ".".join(map(str, MINIMUM_VERSION))
 FTS_COLLISION_MODULES = {"dbstat", "fts3tokenize", "fts4aux", "geopoly", "fts3", "fts4"}
+CORE_MODULES = {"fts5", "fts5vocab", "rtree", "rtree_i32"}
+
+
+class SkipCheck:
+    """Only missing optional modules in a slim build explain a skipped case."""
+
+    def __init__(self, absent: set[str]):
+        self.absent = absent
+        self.unexpected: list[str] = []
+
+    def _check(self, report) -> None:
+        if report.skipped:
+            reason = str(report.longrepr)
+            if not ("test_fts_module_collisions_v383.py::" in report.nodeid and
+                    any(f"does not have the {module} module" in reason for module in self.absent)):
+                self.unexpected.append(report.nodeid)
+
+    def pytest_runtest_logreport(self, report):
+        self._check(report)
+
+    def pytest_collectreport(self, report):
+        self._check(report)
 
 
 def main() -> int:
@@ -32,11 +54,13 @@ def main() -> int:
     if sqlite3.sqlite_version != args.expected_version:
         parser.exit(1, f"Expected SQLite {args.expected_version}, loaded {sqlite3.sqlite_version}\n")
     print(f"Registered SQLite modules: {', '.join(sorted(modules))}", flush=True)
+    absent = FTS_COLLISION_MODULES - modules
+    missing = CORE_MODULES - modules if not args.runtime_only or args.require_fts_collision_modules else set()
     if args.require_fts_collision_modules:
-        missing = FTS_COLLISION_MODULES - modules
-        if missing:
-            parser.exit(1, f"SQLite {sqlite3.sqlite_version} is missing required FTS collision modules: "
-                           f"{', '.join(sorted(missing))}\n")
+        missing |= absent
+    if missing:
+        parser.exit(1, f"SQLite {sqlite3.sqlite_version} is missing required test modules: "
+                       f"{', '.join(sorted(missing))}\n")
     if args.runtime_only:
         return 0
 
@@ -49,16 +73,23 @@ def main() -> int:
         parser.exit(1, f"Expected the installed wheel in this environment, imported {package}\n")
 
     tests = Path(__file__).resolve().parents[2] / "tests"
-    return pytest.main([
+    skips = SkipCheck(absent)
+    status = pytest.main([
         "-q", "-ra",
+        str(tests / "test_sqlite_authorizer_v382.py"),
         str(tests / "test_sqlite_cte_count_v382.py"),
         str(tests / "test_sqlite_virtual_reads_v382.py"),
         str(tests / "test_sqlite_trigger_cte_v382.py"),
         str(tests / "test_external_read_review_v382.py"),
+        str(tests / "test_fts_catalog_statistics_v382.py"),
+        str(tests / "test_fts_followups_v382.py"),
         str(tests / "test_fts_schema_identity_v383.py"),
         str(tests / "test_fts_rank_reports_v383.py"),
         str(tests / "test_fts_module_collisions_v383.py"),
-    ])
+    ], plugins=[skips])
+    if skips.unexpected:
+        parser.exit(1, f"Unexpected SQLite skips: {', '.join(skips.unexpected)}\n")
+    return status
 
 
 if __name__ == "__main__":

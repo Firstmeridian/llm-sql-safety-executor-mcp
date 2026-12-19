@@ -20,7 +20,7 @@
 
 > **v3.8 部署更新**：采用 FastMCP 4、显式三文件 TOML、可安装包与实例级状态；新增默认关闭的托管 MRTR 审批。原 `.env` 和根目录启动脚本不再作为运行入口。详见 [配置迁移](docs/guides/CONFIGURATION_ZH.md)、[实施决策](docs/architecture/V3_8_IMPLEMENTATION_ZH.md) 和 [验收范围](docs/validation/v3.8/V3_8_VALIDATION_ZH.md)。
 
-> **v3.8.4 SQLite 报表** 修复其他库的同名对象导致获准 FTS5 视图无法读取明细、计数和排名的问题。SQLite 连接要求运行库 3.53.1 或以上。[开发回顾](docs/architecture/V3_8_4_SQLITE_REVIEW_ZH.md) · [版本说明](docs/releases/RELEASE_NOTES_v3_8.md)
+> **v3.8.4 SQLite 报表** 在同一读事务中核验获准 FTS5 报表的存储并执行查询。SQLite 连接要求运行库 3.53.1 或以上。迁移前请用副本演练，关闭重开后核对搜索命中、计数和实际标签。[支持范围与迁移](docs/guides/CONFIGURATION_ZH.md#sqlite-fts5-support) · [开发回顾](docs/architecture/V3_8_4_SQLITE_REVIEW_ZH.md) · [版本说明](docs/releases/RELEASE_NOTES_v3_8.md)
 
 > **v3.8.3 MCP Apps** 提供可选数据库结果表格，支持 Host 主题、精确数值展示、列设置与图表。筛选、排序和导出准备在本地完成。Query Skill 重查经 Host 调用现有 `execute_query_skill` 并刷新当前卡片。设置 `[apps] enabled=true` 开启。公共读取用类型标签表示超出 JavaScript 安全范围的整数。SQLite 月报卡片和卡片内重查已在 VS Code 1.147.0 与 Copilot Chat 0.75.0 验证。 [Apps 指南](docs/guides/MCP_APPS_ZH.md) · [宿主验收](docs/validation/v3.8/V3_8_3_MCP_APPS_2026_11_07_ZH.md#host-acceptance-20261123)
 

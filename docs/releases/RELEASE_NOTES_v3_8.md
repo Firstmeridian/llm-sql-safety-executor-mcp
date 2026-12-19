@@ -1,4 +1,4 @@
-# v3.8.4 — SQLite FTS5 report compatibility (December 13, 2026)
+# v3.8.4 — SQLite FTS5 report compatibility (updated December 19, 2026)
 
 This patch restores reads through granted SQLite report views. It keeps the
 SQLite 3.53.1 minimum from v3.8.3 and requires no new grants, configuration
@@ -14,6 +14,31 @@ storage definitions even when SQLite labels the internal tables as ordinary
 tables. Existing time and lookup limits apply.
 
 [Developer review (中文)](../architecture/V3_8_4_SQLITE_REVIEW_ZH.md) · [v3.8.4 installed-wheel checks (中文)](../validation/v3.8/V3_8_4_SQLITE_FTS5_2026_12_13_ZH.md)
+
+<a id="sqlite-fts5-support"></a>
+
+## FTS5 storage checks and file migrations
+
+SQLite 3.53.1 remains the connection minimum. We tested specific builds of
+3.53.1, 3.54.1 and 3.55.0. Check the modules loaded by the actual consumer.
+For both single-file and attached reports, the executor verifies the
+declared FTS5 storage and executes the read in one transaction, even when
+SQLite classifies all members as shadow tables. This adds catalog work to
+normal FTS5 reads. Missing or unexpected storage definitions can now yield
+`virtual_relation_unsupported` even for counts that SQLite can compute.
+An object with an unused suffix gains no implicit grant.
+
+For contentless FTS5 tables that store UNINDEXED columns, use a verified
+build such as the tested 3.55.0 for renames. Test writes separately when
+`locale=1` is also enabled. Rehearse the operation on a consistent copy,
+close and reopen it, then check matching IDs, counts and stored values
+including NULL. A reader upgrade cannot repair a rename that already
+left the content table under its old name. Preserve the affected file
+and recover from a pre-migration backup or trusted source. Never edit
+shadow tables manually.
+[SQLite rename fix](https://github.com/sqlite/sqlite/commit/4259cf526426208b1e5514e5f04c056e68958ebc) ·
+[SQLite write fix](https://github.com/sqlite/sqlite/commit/f879fb18cd81586e8caad7cc532575525ac1bd8e) ·
+[Cross-version verification (中文)](../validation/v3.8/V3_8_4_SQLITE_355_2026_12_19_ZH.md)
 
 ## FTS5 changes included in this version
 

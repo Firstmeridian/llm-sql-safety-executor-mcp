@@ -7,7 +7,7 @@ env:
 jobs:
   sqlite-authorizer-compatibility:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -37,11 +37,20 @@ jobs:
         run: |
           "$RUNNER_TEMP/sqlite-floor/bin/python" -I scripts/validation/sqlite_compatibility.py \
             3.53.1 --require-fts-collision-modules
-      - name: Newer SQLite 3.54.1 authorizer regressions
+      - name: SQLite 3.54.1 slim authorizer regressions
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
-          /usr/bin/python3.12 scripts/validation/build_ci_sqlite.py "$RUNNER_TEMP/sqlite-library"
-          LD_LIBRARY_PATH="$RUNNER_TEMP/sqlite-library" "$RUNNER_TEMP/sqlite-system/bin/python" -I scripts/validation/sqlite_compatibility.py 3.54.1
+          /usr/bin/python3.12 scripts/validation/build_ci_sqlite.py "$RUNNER_TEMP/sqlite-354" --version 3.54.1
+          LD_LIBRARY_PATH="$RUNNER_TEMP/sqlite-354" "$RUNNER_TEMP/sqlite-system/bin/python" -I \
+            scripts/validation/sqlite_compatibility.py 3.54.1
+      - name: SQLite 3.55.0 authorizer regressions with all six FTS collision modules
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          /usr/bin/python3.12 scripts/validation/build_ci_sqlite.py "$RUNNER_TEMP/sqlite-355" --version 3.55.0 --full
+          LD_LIBRARY_PATH="$RUNNER_TEMP/sqlite-355" "$RUNNER_TEMP/sqlite-system/bin/python" -I \
+            scripts/validation/sqlite_compatibility.py 3.55.0 --require-fts-collision-modules
+          LD_LIBRARY_PATH="$RUNNER_TEMP/sqlite-355" "$RUNNER_TEMP/sqlite-system/bin/python" -I \
+            scripts/validation/sqlite_fts_files.py --floor-python "$RUNNER_TEMP/sqlite-floor/bin/python"
 
   validate:
     runs-on: ubuntu-24.04

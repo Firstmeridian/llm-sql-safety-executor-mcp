@@ -88,6 +88,24 @@ idle_timeout_seconds = 1200
 
 检查发生在 SQLite 别名取得连接时，早于访问数据库文件。低于下限时，受影响的工具结果返回 `sqlite_runtime_unsupported` 并给出实际版本和最低要求，连接诊断按别名报告失败。离线 `config check` 校验配置，混合部署仍可启动、列举连接并查询 MySQL 别名。[CI 验收约定](../../scripts/validation/README.md#sqlite-authorizer-compatibility)
 
+<a id="sqlite-fts5-support"></a>
+
+### FTS5 报表的支持范围与迁移
+
+| 需要决定的事 | 核对方法 |
+| --- | --- |
+| 能否连接 | 下限仍为 3.53.1。用目标 Python 确认实际版本。在运维连接检查 `PRAGMA module_list`，确认数据库所用模块已注册。 |
+| 能否交付报表 | 本批专项覆盖 3.53.1、3.54.1 和 3.55.0 的指定构建。用实际别名、原有授权和注册 Skill 核对命中 ID、行数、排名及标签值，包括 NULL。精简构建缺少的模块没有得到验证。 |
+| 是否适合迁移 | 对 `content='', contentless_unindexed=1` 且保留未索引列的表，改名前优先选用已验证的 3.55.0 构建或确认包含对应修复的构建。若还启用了 `locale=1`，须另验写入。用拟执行迁移的进程核对运行库，读取报表的 MCP 可能使用另一份库。 |
+
+**迁移前**用一致备份生成副本，记录原有命中、计数及标签。在副本执行计划中的写入或改名，关闭所有测试连接后重新打开，分别用原生 SQLite 和目标 MCP 核对原报表。旧版改名可能留下原名的内容表，出现计数正常、读取标签失败的情况。**已有异常时**保留现场和改名前备份，优先从备份或可信业务源在副本恢复并验收。更换读取进程的运行库不会自动修复旧文件。不要自行改动内部表。
+
+v3.8.4 对单库和已附加库中的获准 FTS5 报表都核验声明需要的存储。定义缺失或不匹配时，即使只要求行数，也可能返回 `virtual_relation_unsupported`。只有拒绝回执时，报告“本次未取得结果”。备用报表须已获授权，且满足相同数据范围、统计口径与时效要求。[验证与限制](../validation/v3.8/V3_8_4_SQLITE_355_2026_12_19_ZH.md) · [SQLite 改名修复](https://github.com/sqlite/sqlite/commit/4259cf526426208b1e5514e5f04c056e68958ebc) · [SQLite 写入修复](https://github.com/sqlite/sqlite/commit/f879fb18cd81586e8caad7cc532575525ac1bd8e)
+
+在[本批恢复实验](../validation/v3.8/V3_8_4_SQLITE_355_2026_12_19_ZH.md#file-exchange)中，Python 3.12 的 `iterdump()` 输出直接交给新库的 `executescript()` 未能还原这些 FTS5 文件。优先使用 [SQLite 在线备份](https://sqlite.org/backup.html)，并在恢复后重开副本，核对报表实际值。
+
+#### 已验证的报表形态
+
 SQLite 3.53.1 和 3.54.1 均已验证经授权视图读取跨库同名 FTS5 根的计数与存在性查询。[跨库同名 FTS5 验收](../validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-fts5-attached-report-fixes)
 
 仅授权附加库的 FTS5 视图时，若未被查询的主库同名普通对象、RTree 或 RTree_i32 导致 SQLite 把 FTS5 影子表标为普通表，执行器在同一读事务中核验目标 FTS5 根和实际存储定义。已验证 `col=0` 和 `loc=1` 分别与 `columnsize=0` 和 `locale=1` 等效，包括同名 RTree 与缩写并存的情况。存储定义无法核实时返回 `virtual_relation_unsupported`，可达视图或局部 CTE 的来源名无法唯一归属时返回 `view_scope_unresolved`。[RTree、选项缩写与授权对照](../validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-fts5-rtree-prefix-followup)

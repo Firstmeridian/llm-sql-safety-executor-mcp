@@ -105,6 +105,15 @@ If the requirement changes to preventing an Agent/client from approving its own 
 
 ## Authorization
 
+For a granted SQLite FTS5 report, v3.8.4 validates the qualified root and
+all required storage definitions in the same read transaction as the report.
+This applies to a single file as well as to an attached database, including
+cases where every internal table is marked `shadow`. Unused suffixes do not
+confer a grant. A refusal supplies no business result. Schema checks do not
+establish whether an index is up to date or recover missing content.
+[Read contract and residual limits (中文)](../architecture/SQLITE_READ_CONTRACT_ZH.md) ·
+[Storage and migration checks (中文)](../validation/v3.8/V3_8_4_SQLITE_355_2026_12_19_ZH.md)
+
 The October 1 deployment decision retains preview/execute as the default, with MRTR disabled unless explicitly enabled for a verified Host. Native Codex IDE evidence and the tested Copilot protocol rejection justify this compatibility choice only for the observed scope; see the [acceptance audit](../validation/v3.8/V3_8_MRTR_NATIVE_2026_10_01_ZH.md). This does not strengthen either flow's human-identity guarantee. A client must not automatically switch write entry points after an approval refusal, cancellation, timeout or uncertain outcome. This is a Host workflow requirement, not a cross-entry-point server lock; reconcile uncertain writes first.
 
 Read access defaults to deny. An explicit allowlist (nonempty) or `all` grants read scope; structural checks still block writes, unsupported syntax, system schemas, file operations, unsafe comments and unauthorized UNION. Raw SQL and Query Skills share the complete policy. Metadata tools obey read scope. Unknown targets never fall back.
