@@ -12,6 +12,17 @@ Commit `d26c439` records the v3.8.2 sqlparse retirement and release-input finger
 
 The project is not formally released. Prefer a simpler supported design over hypothetical historical callers, and propose material compatibility changes for the maintainer's decision. The present Legacy protocol path is a measured workaround for the actual Host, not an old-package/SDK compatibility promise. Both language editions should track current decisions without overwriting sealed evidence.
 
+## v3.8.4 CI evidence and shared cache after `50f96ef` (December 27, 2026)
+
+Both contract archives for `50f96ef` passed digest and per-test checks.
+The runners flagged the uploader's Node 20 dependency and three jobs
+competed to save the same uv cache. Pin both uploads to the Node 24
+[v7.0.2 action](https://github.com/actions/upload-artifact/releases/tag/v7.0.2)
+and retain the artifact names, paths and upload steps on failure.
+Only `validate`, which installs the full development group, saves the
+cache. The SQLite and release jobs can restore it and download dependencies
+on a cache miss, including when run independently.
+
 ## v3.8.4 Runtime checks, Skill execution and report delivery after `5ec4b12` (December 27, 2026)
 
 **Deployment.** Keep the SQLite 3.53.1 floor. Run
