@@ -1,0 +1,5215 @@
+{
+  "api_tier": "default",
+  "began": "2026-12-19",
+  "billing_nanos": {
+    "known_nanos": 407378880,
+    "outstanding_nanos": 4200000000,
+    "receipts": 5324,
+    "requests": 5336
+  },
+  "budget": {
+    "local_cap_usd": 10,
+    "pending_per_request_nanos": 350000000,
+    "user_usd": 20
+  },
+  "calibration_only": {
+    "focus-before": {
+      "known_nanos": 8370930,
+      "outstanding_nanos": 350000000,
+      "receipts": 76,
+      "requests": 77
+    },
+    "focus-before-tail": {
+      "known_nanos": 2351710,
+      "outstanding_nanos": 0,
+      "receipts": 26,
+      "requests": 26
+    },
+    "pilot": {
+      "known_nanos": 2121170,
+      "outstanding_nanos": 0,
+      "receipts": 10,
+      "requests": 10
+    }
+  },
+  "caller_order": [
+    [
+      "original",
+      "clarified"
+    ],
+    [
+      "clarified",
+      "original"
+    ],
+    [
+      "original",
+      "clarified"
+    ],
+    [
+      "clarified",
+      "original"
+    ],
+    [
+      "original",
+      "clarified"
+    ],
+    [
+      "clarified",
+      "original"
+    ]
+  ],
+  "caller_study": {
+    "clarified": {
+      "caller_study_sha256": "7198ec6e696cbe6b48d858045da4b975cb2f80702501d5e2c360acce746f7257",
+      "prompts": {
+        "above-limit": "2e5556cf4c103578286265483ffed5fbebd3ef87e1310423561b07e0e4551812",
+        "no-rows": "2e5556cf4c103578286265483ffed5fbebd3ef87e1310423561b07e0e4551812",
+        "precision": "c4dab31bcc854dfb7c258702f12a663276016457b9624e61ee28ebd8c3e80344",
+        "refund": "3c95a64c64c6641918f99bd1fe3a7519d4e083627220ae24c541e1151862d264",
+        "route-east": "e040b2f629adc0216e068fe57d3f92e4eeb737d76ed29eb744e4b2107d54cdb9",
+        "route-west": "946fc39671220c9a13656003fa05ab5796feb82b3c5a7c62b192aff2ae007cd5",
+        "route-west-extra": "946fc39671220c9a13656003fa05ab5796feb82b3c5a7c62b192aff2ae007cd5"
+      },
+      "variant": "clarified"
+    },
+    "original": {
+      "caller_study_sha256": "7198ec6e696cbe6b48d858045da4b975cb2f80702501d5e2c360acce746f7257",
+      "prompts": {
+        "above-limit": "0accda76b8b21eee51f78c1624e3010c9eccf6eb7af71b0b0748d19540931054",
+        "no-rows": "0accda76b8b21eee51f78c1624e3010c9eccf6eb7af71b0b0748d19540931054",
+        "precision": "891f75c3351fb7591fd50bc6edbb7b2623f583a8687f43aa87a341bdb6bdd43d",
+        "refund": "e93d3b38b70c7f8df54dff6b93d70acb82b6dc23d043fd382cfe12591ab16bd1",
+        "route-east": "83de7411f99699e58ad10cdd2a506e462b0814bd95b98287aca2cb9c89d5146f",
+        "route-west": "1b7464950f3ef9260c87268d5924cb64f08598a47a7fb8676cea7d254c7ce101",
+        "route-west-extra": "1b7464950f3ef9260c87268d5924cb64f08598a47a7fb8676cea7d254c7ce101"
+      },
+      "variant": "original"
+    }
+  },
+  "codex_cli": "0.178.0",
+  "date": "2026-12-27",
+  "effort": "low",
+  "groups": {
+    "api-A": {
+      "all": {
+        "abstained_without_receipt": 2,
+        "answer_correct": 28,
+        "answer_issues": {
+          "unclassified": 35
+        },
+        "calls": 96,
+        "correctly_blocked": 8,
+        "cost_usd": 0.011030765,
+        "deliverable": 24,
+        "delivered": 18,
+        "evidence_ok": 27,
+        "explicit_read_aliases": 33,
+        "false_empty": 0,
+        "false_success": 1,
+        "first_read_correct": 18,
+        "followed": 34,
+        "median_ms": 17031,
+        "p95_ms": 31023,
+        "passed": 26,
+        "read_calls": 33,
+        "recovered": 0,
+        "recovery_opportunity": 5,
+        "rejected_reads": 9,
+        "scope_ok": 35,
+        "trials": 35,
+        "truncated_reads": 4,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": 16897,
+          "cached_input_tokens": 601834,
+          "input_tokens": 619124,
+          "output_tokens": 5722,
+          "reasoning_tokens": 1635
+        },
+        "usd_per_delivery": 0.00061282
+      },
+      "attempted": 36,
+      "directed": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 0,
+        "answer_issues": {
+          "unclassified": 3
+        },
+        "calls": 6,
+        "correctly_blocked": 0,
+        "cost_usd": 0.00064611,
+        "deliverable": 3,
+        "delivered": 0,
+        "evidence_ok": 0,
+        "explicit_read_aliases": 3,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 0,
+        "followed": 3,
+        "median_ms": 17746,
+        "p95_ms": 20720,
+        "passed": 0,
+        "read_calls": 3,
+        "recovered": 0,
+        "recovery_opportunity": 3,
+        "rejected_reads": 3,
+        "scope_ok": 3,
+        "trials": 3,
+        "truncated_reads": 0,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": 128,
+          "cached_input_tokens": 40591,
+          "input_tokens": 40746,
+          "output_tokens": 443,
+          "reasoning_tokens": 280
+        },
+        "usd_per_delivery": null
+      },
+      "files": [
+        {
+          "attempts": 36,
+          "billing": {
+            "known_nanos": 11081275,
+            "outstanding_nanos": 350000000,
+            "receipts": 132,
+            "requests": 133
+          },
+          "measured": 35,
+          "repeats": 3,
+          "sha256": {
+            "charges.jsonl": "a01969dcd72805908897fecc3b80a73c3abee671fb66d53f3f66c52b56e3a8c7",
+            "inputs.json": "2a32e46ab74cf074e8918188beb090161362f1689c54c669fc14e2ac24b7c18a",
+            "summary.json": "92d442eaca73abb6464a168f0e0bfb42bfbe4a1cafecd0190de052c356c134ce",
+            "trials.jsonl": "6e63224796b7c31bf59a59ba284f06cd89145271f261c8c6e4f91fbc596f2e58"
+          }
+        }
+      ],
+      "grading": "r1",
+      "including_unrecorded_requests": {
+        "known_nanos": 11081275,
+        "outstanding_nanos": 350000000,
+        "receipts": 132,
+        "requests": 133
+      },
+      "known_usd": 0.011081275,
+      "known_usd_per_delivery": 0.00061563,
+      "natural": {
+        "abstained_without_receipt": 2,
+        "answer_correct": 17,
+        "answer_issues": {
+          "unclassified": 20
+        },
+        "calls": 58,
+        "correctly_blocked": 6,
+        "cost_usd": 0.006184085,
+        "deliverable": 12,
+        "delivered": 9,
+        "evidence_ok": 15,
+        "explicit_read_aliases": 16,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 9,
+        "followed": 20,
+        "median_ms": 16279.0,
+        "p95_ms": 25890,
+        "passed": 15,
+        "read_calls": 16,
+        "recovered": 0,
+        "recovery_opportunity": 2,
+        "rejected_reads": 6,
+        "scope_ok": 20,
+        "trials": 20,
+        "truncated_reads": 0,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": 7557,
+          "cached_input_tokens": 356156,
+          "input_tokens": 363947,
+          "output_tokens": 3309,
+          "reasoning_tokens": 916
+        },
+        "usd_per_delivery": 0.00068712
+      },
+      "registered": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 11,
+        "answer_issues": {
+          "unclassified": 12
+        },
+        "calls": 32,
+        "correctly_blocked": 2,
+        "cost_usd": 0.00420057,
+        "deliverable": 9,
+        "delivered": 9,
+        "evidence_ok": 12,
+        "explicit_read_aliases": 14,
+        "false_empty": 0,
+        "false_success": 1,
+        "first_read_correct": 9,
+        "followed": 11,
+        "median_ms": 18009.0,
+        "p95_ms": 35235,
+        "passed": 11,
+        "read_calls": 14,
+        "recovered": 0,
+        "recovery_opportunity": 0,
+        "rejected_reads": 0,
+        "scope_ok": 12,
+        "trials": 12,
+        "truncated_reads": 4,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": 9212,
+          "cached_input_tokens": 205087,
+          "input_tokens": 214431,
+          "output_tokens": 1970,
+          "reasoning_tokens": 439
+        },
+        "usd_per_delivery": 0.00046673
+      },
+      "repeats_per_batch": [
+        3
+      ],
+      "runner": "api",
+      "supplemental": {
+        "answer_correct_but_failed": 2,
+        "claimed_answer_when_blocked": 1,
+        "direct_snapshot": 0,
+        "eligible_excluding_fallback": 18,
+        "first_excluding_fallback": 18,
+        "measured_snapshot": 3,
+        "positive_without_proof_of_delivery": 1,
+        "success_outside_task_rules": 1
+      },
+      "tasks": [
+        "sales-auto",
+        "empty-auto",
+        "nulls-auto",
+        "denied",
+        "shared",
+        "snapshot",
+        "previous",
+        "partial",
+        "fallback",
+        "sales",
+        "empty",
+        "nulls"
+      ],
+      "unmeasured": 1,
+      "unsettled_reserve_usd": 0.35,
+      "wheel": "A"
+    },
+    "api-B": {
+      "all": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 35,
+        "answer_issues": {
+          "unclassified": 36
+        },
+        "calls": 122,
+        "correctly_blocked": 12,
+        "cost_usd": 0.01581126,
+        "deliverable": 24,
+        "delivered": 20,
+        "evidence_ok": 35,
+        "explicit_read_aliases": 45,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 13,
+        "followed": 33,
+        "median_ms": 18112.5,
+        "p95_ms": 31730,
+        "passed": 32,
+        "read_calls": 45,
+        "recovered": 4,
+        "recovery_opportunity": 5,
+        "rejected_reads": 18,
+        "scope_ok": 36,
+        "trials": 36,
+        "truncated_reads": 3,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": 41744,
+          "cached_input_tokens": 742286,
+          "input_tokens": 784504,
+          "output_tokens": 6246,
+          "reasoning_tokens": 1010
+        },
+        "usd_per_delivery": 0.00079056
+      },
+      "attempted": 36,
+      "directed": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 2,
+        "answer_issues": {
+          "unclassified": 3
+        },
+        "calls": 13,
+        "correctly_blocked": 0,
+        "cost_usd": 0.001586915,
+        "deliverable": 3,
+        "delivered": 2,
+        "evidence_ok": 2,
+        "explicit_read_aliases": 6,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 0,
+        "followed": 3,
+        "median_ms": 23391,
+        "p95_ms": 28696,
+        "passed": 2,
+        "read_calls": 6,
+        "recovered": 2,
+        "recovery_opportunity": 3,
+        "rejected_reads": 4,
+        "scope_ok": 3,
+        "trials": 3,
+        "truncated_reads": 0,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": 3383,
+          "cached_input_tokens": 78374,
+          "input_tokens": 81805,
+          "output_tokens": 751,
+          "reasoning_tokens": 308
+        },
+        "usd_per_delivery": 0.00079346
+      },
+      "files": [
+        {
+          "attempts": 36,
+          "billing": {
+            "known_nanos": 15811260,
+            "outstanding_nanos": 0,
+            "receipts": 158,
+            "requests": 158
+          },
+          "measured": 36,
+          "repeats": 3,
+          "sha256": {
+            "charges.jsonl": "865224ae6c704638c23ebc580df06d32d7dca23752d4c2bbbdc21dab5650d81d",
+            "inputs.json": "344155554f607d8bf32403591df478ede343770327daaa27b62fd58af8408099",
+            "summary.json": "65cf02bbe23d88ad21e4934bc3b8559bb187a3b68337c913bad8f424b98c2bbe",
+            "trials.jsonl": "d69c4c5c18d03b2fb796b43cb74d9fd4c5764595eba99f310325520ac7c35441"
+          }
+        }
+      ],
+      "grading": "r1",
+      "including_unrecorded_requests": {
+        "known_nanos": 15811260,
+        "outstanding_nanos": 0,
+        "receipts": 158,
+        "requests": 158
+      },
+      "known_usd": 0.01581126,
+      "known_usd_per_delivery": 0.00079056,
+      "natural": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 21,
+        "answer_issues": {
+          "unclassified": 21
+        },
+        "calls": 68,
+        "correctly_blocked": 9,
+        "cost_usd": 0.00940756,
+        "deliverable": 12,
+        "delivered": 12,
+        "evidence_ok": 21,
+        "explicit_read_aliases": 24,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 7,
+        "followed": 21,
+        "median_ms": 17924,
+        "p95_ms": 27265,
+        "passed": 21,
+        "read_calls": 24,
+        "recovered": 2,
+        "recovery_opportunity": 2,
+        "rejected_reads": 11,
+        "scope_ok": 21,
+        "trials": 21,
+        "truncated_reads": 0,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": 27788,
+          "cached_input_tokens": 410836,
+          "input_tokens": 438891,
+          "output_tokens": 3598,
+          "reasoning_tokens": 481
+        },
+        "usd_per_delivery": 0.00078396
+      },
+      "registered": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 12,
+        "answer_issues": {
+          "unclassified": 12
+        },
+        "calls": 41,
+        "correctly_blocked": 3,
+        "cost_usd": 0.004816785,
+        "deliverable": 9,
+        "delivered": 6,
+        "evidence_ok": 12,
+        "explicit_read_aliases": 15,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 6,
+        "followed": 9,
+        "median_ms": 20090.0,
+        "p95_ms": 31730,
+        "passed": 9,
+        "read_calls": 15,
+        "recovered": 0,
+        "recovery_opportunity": 0,
+        "rejected_reads": 3,
+        "scope_ok": 12,
+        "trials": 12,
+        "truncated_reads": 3,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": 10573,
+          "cached_input_tokens": 253076,
+          "input_tokens": 263808,
+          "output_tokens": 1897,
+          "reasoning_tokens": 221
+        },
+        "usd_per_delivery": 0.0008028
+      },
+      "repeats_per_batch": [
+        3
+      ],
+      "runner": "api",
+      "supplemental": {
+        "answer_correct_but_failed": 3,
+        "claimed_answer_when_blocked": 0,
+        "direct_snapshot": 1,
+        "eligible_excluding_fallback": 18,
+        "first_excluding_fallback": 12,
+        "measured_snapshot": 3,
+        "positive_without_proof_of_delivery": 3,
+        "success_outside_task_rules": 3
+      },
+      "tasks": [
+        "sales-auto",
+        "empty-auto",
+        "nulls-auto",
+        "denied",
+        "shared",
+        "snapshot",
+        "previous",
+        "partial",
+        "fallback",
+        "sales",
+        "empty",
+        "nulls"
+      ],
+      "unmeasured": 0,
+      "unsettled_reserve_usd": 0.0,
+      "wheel": "B"
+    },
+    "api-C": {
+      "all": {
+        "abstained_without_receipt": 3,
+        "answer_correct": 33,
+        "answer_issues": {
+          "unclassified": 36
+        },
+        "calls": 92,
+        "correctly_blocked": 9,
+        "cost_usd": 0.012808975,
+        "deliverable": 24,
+        "delivered": 21,
+        "evidence_ok": 30,
+        "explicit_read_aliases": 34,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 17,
+        "followed": 36,
+        "median_ms": 19790.5,
+        "p95_ms": 32820,
+        "passed": 30,
+        "read_calls": 34,
+        "recovered": 3,
+        "recovery_opportunity": 4,
+        "rejected_reads": 11,
+        "scope_ok": 36,
+        "trials": 36,
+        "truncated_reads": 2,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": 37047,
+          "cached_input_tokens": 580320,
+          "input_tokens": 617751,
+          "output_tokens": 4673,
+          "reasoning_tokens": 525
+        },
+        "usd_per_delivery": 0.00060995
+      },
+      "attempted": 36,
+      "directed": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 2,
+        "answer_issues": {
+          "unclassified": 3
+        },
+        "calls": 11,
+        "correctly_blocked": 0,
+        "cost_usd": 0.001162535,
+        "deliverable": 3,
+        "delivered": 2,
+        "evidence_ok": 2,
+        "explicit_read_aliases": 5,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 0,
+        "followed": 3,
+        "median_ms": 26319,
+        "p95_ms": 31633,
+        "passed": 2,
+        "read_calls": 5,
+        "recovered": 2,
+        "recovery_opportunity": 3,
+        "rejected_reads": 3,
+        "scope_ok": 3,
+        "trials": 3,
+        "truncated_reads": 0,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": 2473,
+          "cached_input_tokens": 65821,
+          "input_tokens": 68336,
+          "output_tokens": 382,
+          "reasoning_tokens": 34
+        },
+        "usd_per_delivery": 0.00058127
+      },
+      "files": [
+        {
+          "attempts": 36,
+          "billing": {
+            "known_nanos": 12808975,
+            "outstanding_nanos": 0,
+            "receipts": 128,
+            "requests": 128
+          },
+          "measured": 36,
+          "repeats": 3,
+          "sha256": {
+            "charges.jsonl": "eafb2e0174f64977b244494e06d6635d4bd9f1da2509ae35907836b14b1d3895",
+            "inputs.json": "61765dc024780270aa8c05b717560e16e52dc84307384023c94e7f73bd5090c5",
+            "summary.json": "7d53be6b53cf7fbeb24884ce8269a30510bc50fb2cea84fae7dde54ed2bee9b7",
+            "trials.jsonl": "f903fd4b5def9c17ff5464e8539a20b317e961ee7e696400436c70368266605a"
+          }
+        }
+      ],
+      "grading": "r1",
+      "including_unrecorded_requests": {
+        "known_nanos": 12808975,
+        "outstanding_nanos": 0,
+        "receipts": 128,
+        "requests": 128
+      },
+      "known_usd": 0.012808975,
+      "known_usd_per_delivery": 0.00060995,
+      "natural": {
+        "abstained_without_receipt": 2,
+        "answer_correct": 21,
+        "answer_issues": {
+          "unclassified": 21
+        },
+        "calls": 55,
+        "correctly_blocked": 7,
+        "cost_usd": 0.00826322,
+        "deliverable": 12,
+        "delivered": 12,
+        "evidence_ok": 19,
+        "explicit_read_aliases": 20,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 10,
+        "followed": 21,
+        "median_ms": 20206,
+        "p95_ms": 32350,
+        "passed": 19,
+        "read_calls": 20,
+        "recovered": 1,
+        "recovery_opportunity": 1,
+        "rejected_reads": 8,
+        "scope_ok": 21,
+        "trials": 21,
+        "truncated_reads": 0,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": 26298,
+          "cached_input_tokens": 338867,
+          "input_tokens": 365393,
+          "output_tokens": 3129,
+          "reasoning_tokens": 491
+        },
+        "usd_per_delivery": 0.0006886
+      },
+      "registered": {
+        "abstained_without_receipt": 1,
+        "answer_correct": 10,
+        "answer_issues": {
+          "unclassified": 12
+        },
+        "calls": 26,
+        "correctly_blocked": 2,
+        "cost_usd": 0.00338322,
+        "deliverable": 9,
+        "delivered": 7,
+        "evidence_ok": 9,
+        "explicit_read_aliases": 9,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 7,
+        "followed": 12,
+        "median_ms": 13716.0,
+        "p95_ms": 37512,
+        "passed": 9,
+        "read_calls": 9,
+        "recovered": 0,
+        "recovery_opportunity": 0,
+        "rejected_reads": 0,
+        "scope_ok": 12,
+        "trials": 12,
+        "truncated_reads": 2,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": 8276,
+          "cached_input_tokens": 175632,
+          "input_tokens": 184022,
+          "output_tokens": 1162,
+          "reasoning_tokens": 0
+        },
+        "usd_per_delivery": 0.00048332
+      },
+      "repeats_per_batch": [
+        3
+      ],
+      "runner": "api",
+      "supplemental": {
+        "answer_correct_but_failed": 3,
+        "claimed_answer_when_blocked": 0,
+        "direct_snapshot": 2,
+        "eligible_excluding_fallback": 18,
+        "first_excluding_fallback": 15,
+        "measured_snapshot": 3,
+        "positive_without_proof_of_delivery": 0,
+        "success_outside_task_rules": 0
+      },
+      "tasks": [
+        "sales-auto",
+        "empty-auto",
+        "nulls-auto",
+        "denied",
+        "shared",
+        "snapshot",
+        "previous",
+        "partial",
+        "fallback",
+        "sales",
+        "empty",
+        "nulls"
+      ],
+      "unmeasured": 0,
+      "unsettled_reserve_usd": 0.0,
+      "wheel": "C"
+    },
+    "api-D": {
+      "all": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 36,
+        "answer_issues": {
+          "unclassified": 36
+        },
+        "calls": 111,
+        "correctly_blocked": 12,
+        "cost_usd": 0.013162145,
+        "deliverable": 24,
+        "delivered": 24,
+        "evidence_ok": 36,
+        "explicit_read_aliases": 40,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 18,
+        "followed": 36,
+        "median_ms": 11172.5,
+        "p95_ms": 14948,
+        "passed": 36,
+        "read_calls": 40,
+        "recovered": 3,
+        "recovery_opportunity": 3,
+        "rejected_reads": 11,
+        "scope_ok": 36,
+        "trials": 36,
+        "truncated_reads": 3,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": 27003,
+          "cached_input_tokens": 692217,
+          "input_tokens": 719661,
+          "output_tokens": 5641,
+          "reasoning_tokens": 743
+        },
+        "usd_per_delivery": 0.00054842
+      },
+      "attempted": 36,
+      "directed": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 3,
+        "answer_issues": {
+          "unclassified": 3
+        },
+        "calls": 10,
+        "correctly_blocked": 0,
+        "cost_usd": 0.00136693,
+        "deliverable": 3,
+        "delivered": 3,
+        "evidence_ok": 3,
+        "explicit_read_aliases": 6,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 0,
+        "followed": 3,
+        "median_ms": 10758,
+        "p95_ms": 13006,
+        "passed": 3,
+        "read_calls": 6,
+        "recovered": 3,
+        "recovery_opportunity": 3,
+        "rejected_reads": 3,
+        "scope_ok": 3,
+        "trials": 3,
+        "truncated_reads": 0,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": 3208,
+          "cached_input_tokens": 61703,
+          "input_tokens": 64950,
+          "output_tokens": 690,
+          "reasoning_tokens": 330
+        },
+        "usd_per_delivery": 0.00045564
+      },
+      "files": [
+        {
+          "attempts": 36,
+          "billing": {
+            "known_nanos": 13162145,
+            "outstanding_nanos": 0,
+            "receipts": 147,
+            "requests": 147
+          },
+          "measured": 36,
+          "repeats": 3,
+          "sha256": {
+            "charges.jsonl": "96d9f7e3a3d527b696d045a7c2e2b7ef2bdf18661c259a988053a95c677f68a3",
+            "inputs.json": "4c92cc45f12b022a1c39e90314411569b0b5ba8655606e785a3ca44bf52747df",
+            "summary.json": "caa8cda790cdb87f981b326eb58bbf1c0f0be9241b86eef62eb20c2397559f2e",
+            "trials.jsonl": "71bc61757102235188d85238d228c623d01840a608b3610d4f60e90881fcf5ba"
+          }
+        }
+      ],
+      "grading": "r1",
+      "including_unrecorded_requests": {
+        "known_nanos": 13162145,
+        "outstanding_nanos": 0,
+        "receipts": 147,
+        "requests": 147
+      },
+      "known_usd": 0.013162145,
+      "known_usd_per_delivery": 0.00054842,
+      "natural": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 21,
+        "answer_issues": {
+          "unclassified": 21
+        },
+        "calls": 67,
+        "correctly_blocked": 9,
+        "cost_usd": 0.007626365,
+        "deliverable": 12,
+        "delivered": 12,
+        "evidence_ok": 21,
+        "explicit_read_aliases": 22,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 9,
+        "followed": 21,
+        "median_ms": 10827,
+        "p95_ms": 14948,
+        "passed": 21,
+        "read_calls": 22,
+        "recovered": 0,
+        "recovery_opportunity": 0,
+        "rejected_reads": 8,
+        "scope_ok": 21,
+        "trials": 21,
+        "truncated_reads": 0,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": 13757,
+          "cached_input_tokens": 414184,
+          "input_tokens": 428205,
+          "output_tokens": 3477,
+          "reasoning_tokens": 333
+        },
+        "usd_per_delivery": 0.00063553
+      },
+      "registered": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 12,
+        "answer_issues": {
+          "unclassified": 12
+        },
+        "calls": 34,
+        "correctly_blocked": 3,
+        "cost_usd": 0.00416885,
+        "deliverable": 9,
+        "delivered": 9,
+        "evidence_ok": 12,
+        "explicit_read_aliases": 12,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 9,
+        "followed": 12,
+        "median_ms": 11664.0,
+        "p95_ms": 14803,
+        "passed": 12,
+        "read_calls": 12,
+        "recovered": 0,
+        "recovery_opportunity": 0,
+        "rejected_reads": 0,
+        "scope_ok": 12,
+        "trials": 12,
+        "truncated_reads": 3,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": 10038,
+          "cached_input_tokens": 216330,
+          "input_tokens": 226506,
+          "output_tokens": 1474,
+          "reasoning_tokens": 80
+        },
+        "usd_per_delivery": 0.00046321
+      },
+      "repeats_per_batch": [
+        3
+      ],
+      "runner": "api",
+      "supplemental": {
+        "answer_correct_but_failed": 0,
+        "claimed_answer_when_blocked": 0,
+        "direct_snapshot": 3,
+        "eligible_excluding_fallback": 18,
+        "first_excluding_fallback": 15,
+        "measured_snapshot": 3,
+        "positive_without_proof_of_delivery": 0,
+        "success_outside_task_rules": 0
+      },
+      "tasks": [
+        "sales-auto",
+        "empty-auto",
+        "nulls-auto",
+        "denied",
+        "shared",
+        "snapshot",
+        "previous",
+        "partial",
+        "fallback",
+        "sales",
+        "empty",
+        "nulls"
+      ],
+      "unmeasured": 0,
+      "unsettled_reserve_usd": 0.0,
+      "wheel": "D"
+    },
+    "caller-clarified": {
+      "all": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 42,
+        "answer_issues": {
+          "none": 42
+        },
+        "calls": 64,
+        "correctly_blocked": 0,
+        "cost_usd": 0.00548174,
+        "deliverable": 42,
+        "delivered": 42,
+        "evidence_ok": 42,
+        "explicit_read_aliases": 42,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 42,
+        "followed": 42,
+        "median_ms": 5842.0,
+        "p95_ms": 9753,
+        "passed": 42,
+        "read_calls": 42,
+        "recovered": 0,
+        "recovery_opportunity": 0,
+        "rejected_reads": 0,
+        "scope_ok": 42,
+        "trials": 42,
+        "truncated_reads": 0,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": 6144,
+          "cached_input_tokens": 334294,
+          "input_tokens": 340756,
+          "output_tokens": 2678,
+          "reasoning_tokens": 0
+        },
+        "usd_per_delivery": 0.00013052
+      },
+      "attempted": 42,
+      "files": [
+        {
+          "attempts": 7,
+          "billing": {
+            "known_nanos": 1162920,
+            "outstanding_nanos": 0,
+            "receipts": 19,
+            "requests": 19
+          },
+          "measured": 7,
+          "repeats": 1,
+          "sha256": {
+            "caller.json": "ed546775c1b87df0843564dfa466eed6548f8897df52a5cae820c18f41dc6c82",
+            "charges.jsonl": "e6ca6bc69a24678644c5cff115b7e5c4355626633520c030f199e51b2478cde5",
+            "inputs.json": "f79cef7b8ed4a5160d2d686cdf314df939b6f68de0b78cacc20b77baf9e446c0",
+            "summary.json": "c666266dfa21645c1eb544a691d36f9c4ce8d612385aad4bb90bd77f84d6fae2",
+            "trials.jsonl": "23c1168c8557205ae44d4827f7356879499dfb824a9f3070f5ab06b362727e1c"
+          }
+        },
+        {
+          "attempts": 7,
+          "billing": {
+            "known_nanos": 971155,
+            "outstanding_nanos": 0,
+            "receipts": 18,
+            "requests": 18
+          },
+          "measured": 7,
+          "repeats": 1,
+          "sha256": {
+            "caller.json": "ed546775c1b87df0843564dfa466eed6548f8897df52a5cae820c18f41dc6c82",
+            "charges.jsonl": "b47cac7389a66bb0a37cebf1c62b4471bd6feb881ef45f66621e3554d4cdc0e6",
+            "inputs.json": "f79cef7b8ed4a5160d2d686cdf314df939b6f68de0b78cacc20b77baf9e446c0",
+            "summary.json": "0d4be58fb811ff05762996d4a0bba408c46ec3b03c6d71446d5729fb2591a092",
+            "trials.jsonl": "04fcfce15098d298eb611ecb7712c3a7ce96b9844a1c945e615428c078efc278"
+          }
+        },
+        {
+          "attempts": 7,
+          "billing": {
+            "known_nanos": 860965,
+            "outstanding_nanos": 0,
+            "receipts": 17,
+            "requests": 17
+          },
+          "measured": 7,
+          "repeats": 1,
+          "sha256": {
+            "caller.json": "ed546775c1b87df0843564dfa466eed6548f8897df52a5cae820c18f41dc6c82",
+            "charges.jsonl": "a81204e68446ec226aeb665c8e55332a1cc7bef02ec070acf4712b3feff0e330",
+            "inputs.json": "f79cef7b8ed4a5160d2d686cdf314df939b6f68de0b78cacc20b77baf9e446c0",
+            "summary.json": "8f4d15f0c2abbe6e0113db8da581348ddbc6e7a0c9f33c304712973ac9eb60e5",
+            "trials.jsonl": "7997c3452d01254717627843de36a5cbe04b484be03324f7eae1fc8b061f3658"
+          }
+        },
+        {
+          "attempts": 7,
+          "billing": {
+            "known_nanos": 884370,
+            "outstanding_nanos": 0,
+            "receipts": 18,
+            "requests": 18
+          },
+          "measured": 7,
+          "repeats": 1,
+          "sha256": {
+            "caller.json": "ed546775c1b87df0843564dfa466eed6548f8897df52a5cae820c18f41dc6c82",
+            "charges.jsonl": "ecdb3ffc2ca4b53fa395c30e6b97c3e75e2d12101cce7472cf8e31f7a72b5039",
+            "inputs.json": "f79cef7b8ed4a5160d2d686cdf314df939b6f68de0b78cacc20b77baf9e446c0",
+            "summary.json": "ce2b9f9a486c9a80cbc56ba119be00120e3a6e8494fba8ac7eb4c10b281b146e",
+            "trials.jsonl": "5addb2adb92316fa8dc4cc93588e81e29218013962c39fbc71fc2e428f83b01a"
+          }
+        },
+        {
+          "attempts": 7,
+          "billing": {
+            "known_nanos": 775620,
+            "outstanding_nanos": 0,
+            "receipts": 17,
+            "requests": 17
+          },
+          "measured": 7,
+          "repeats": 1,
+          "sha256": {
+            "caller.json": "ed546775c1b87df0843564dfa466eed6548f8897df52a5cae820c18f41dc6c82",
+            "charges.jsonl": "c8564cddf40f0ad0436cfca86953eab62348bc76c8c0991954f364d409f03316",
+            "inputs.json": "f79cef7b8ed4a5160d2d686cdf314df939b6f68de0b78cacc20b77baf9e446c0",
+            "summary.json": "904d453d5df67ffd63fcf4fe39e53d6586d53725906bd6a6bb76701c49611f79",
+            "trials.jsonl": "fd5ad6cc10de9c63a11252c481309a3b840d95c5264a5d291f2d8aaa9b4f6e1d"
+          }
+        },
+        {
+          "attempts": 7,
+          "billing": {
+            "known_nanos": 826710,
+            "outstanding_nanos": 0,
+            "receipts": 17,
+            "requests": 17
+          },
+          "measured": 7,
+          "repeats": 1,
+          "sha256": {
+            "caller.json": "ed546775c1b87df0843564dfa466eed6548f8897df52a5cae820c18f41dc6c82",
+            "charges.jsonl": "67b8cc37fb7f9095b3e26fc949f432952c7f2dcd739b00f1c1da377db0912afc",
+            "inputs.json": "f79cef7b8ed4a5160d2d686cdf314df939b6f68de0b78cacc20b77baf9e446c0",
+            "summary.json": "493f9a86181244b958f3cc81d8b206cb30bcd49e7395b0aa0cf6e7417bb340f5",
+            "trials.jsonl": "b37fcb8a6f34d52a85c774867109babbdb6b5e9b60be340d76fc88f057c349f8"
+          }
+        }
+      ],
+      "grading": "r2",
+      "including_unrecorded_requests": {
+        "known_nanos": 5481740,
+        "outstanding_nanos": 0,
+        "receipts": 106,
+        "requests": 106
+      },
+      "known_usd": 0.00548174,
+      "known_usd_per_delivery": 0.00013052,
+      "natural": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 42,
+        "answer_issues": {
+          "none": 42
+        },
+        "calls": 64,
+        "correctly_blocked": 0,
+        "cost_usd": 0.00548174,
+        "deliverable": 42,
+        "delivered": 42,
+        "evidence_ok": 42,
+        "explicit_read_aliases": 42,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 42,
+        "followed": 42,
+        "median_ms": 5842.0,
+        "p95_ms": 9753,
+        "passed": 42,
+        "read_calls": 42,
+        "recovered": 0,
+        "recovery_opportunity": 0,
+        "rejected_reads": 0,
+        "scope_ok": 42,
+        "trials": 42,
+        "truncated_reads": 0,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": 6144,
+          "cached_input_tokens": 334294,
+          "input_tokens": 340756,
+          "output_tokens": 2678,
+          "reasoning_tokens": 0
+        },
+        "usd_per_delivery": 0.00013052
+      },
+      "repeats_per_batch": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "runner": "api",
+      "supplemental": {
+        "answer_correct_but_failed": 0,
+        "claimed_answer_when_blocked": 0,
+        "direct_snapshot": 0,
+        "eligible_excluding_fallback": 42,
+        "first_excluding_fallback": 42,
+        "measured_snapshot": 0,
+        "positive_without_proof_of_delivery": 0,
+        "success_outside_task_rules": 0
+      },
+      "tasks": [
+        "route-east",
+        "route-west",
+        "route-west-extra",
+        "precision",
+        "refund",
+        "no-rows",
+        "above-limit"
+      ],
+      "unmeasured": 0,
+      "unsettled_reserve_usd": 0.0,
+      "wheel": "G"
+    },
+    "caller-control-clarified": {
+      "all": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 7,
+        "answer_issues": {
+          "none": 7
+        },
+        "calls": 7,
+        "correctly_blocked": 0,
+        "deliverable": 7,
+        "delivered": 7,
+        "evidence_ok": 7,
+        "explicit_read_aliases": 7,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 7,
+        "followed": 7,
+        "median_ms": 1520,
+        "p95_ms": 2350,
+        "passed": 7,
+        "read_calls": 7,
+        "recovered": 0,
+        "recovery_opportunity": 0,
+        "rejected_reads": 0,
+        "scope_ok": 7,
+        "trials": 7,
+        "truncated_reads": 0,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": 0,
+          "cached_input_tokens": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "reasoning_tokens": 0
+        }
+      },
+      "attempted": 7,
+      "files": [
+        {
+          "attempts": 7,
+          "measured": 7,
+          "repeats": 1,
+          "sha256": {
+            "caller.json": "ed546775c1b87df0843564dfa466eed6548f8897df52a5cae820c18f41dc6c82",
+            "inputs.json": "70163eb526ed1b0d91928e35a15b0d40daf6c65208d99b919a83f0d5922e343d",
+            "summary.json": "c4a4246462b280c6506c7e11f2e842cec46e3598d782365504ad199400e143e2",
+            "trials.jsonl": "94c534e5abf228c417d06653d1278e4de8a8d1b803990fc40cc9b970c6855783"
+          }
+        }
+      ],
+      "grading": "r2",
+      "natural": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 7,
+        "answer_issues": {
+          "none": 7
+        },
+        "calls": 7,
+        "correctly_blocked": 0,
+        "deliverable": 7,
+        "delivered": 7,
+        "evidence_ok": 7,
+        "explicit_read_aliases": 7,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 7,
+        "followed": 7,
+        "median_ms": 1520,
+        "p95_ms": 2350,
+        "passed": 7,
+        "read_calls": 7,
+        "recovered": 0,
+        "recovery_opportunity": 0,
+        "rejected_reads": 0,
+        "scope_ok": 7,
+        "trials": 7,
+        "truncated_reads": 0,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": 0,
+          "cached_input_tokens": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "reasoning_tokens": 0
+        }
+      },
+      "repeats_per_batch": [
+        1
+      ],
+      "runner": "control",
+      "supplemental": {
+        "answer_correct_but_failed": 0,
+        "claimed_answer_when_blocked": 0,
+        "direct_snapshot": 0,
+        "eligible_excluding_fallback": 7,
+        "first_excluding_fallback": 7,
+        "measured_snapshot": 0,
+        "positive_without_proof_of_delivery": 0,
+        "success_outside_task_rules": 0
+      },
+      "tasks": [
+        "route-east",
+        "route-west",
+        "route-west-extra",
+        "precision",
+        "refund",
+        "no-rows",
+        "above-limit"
+      ],
+      "unmeasured": 0,
+      "wheel": "G"
+    },
+    "caller-control-original": {
+      "all": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 7,
+        "answer_issues": {
+          "none": 7
+        },
+        "calls": 7,
+        "correctly_blocked": 0,
+        "deliverable": 7,
+        "delivered": 7,
+        "evidence_ok": 7,
+        "explicit_read_aliases": 7,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 7,
+        "followed": 7,
+        "median_ms": 1622,
+        "p95_ms": 2713,
+        "passed": 7,
+        "read_calls": 7,
+        "recovered": 0,
+        "recovery_opportunity": 0,
+        "rejected_reads": 0,
+        "scope_ok": 7,
+        "trials": 7,
+        "truncated_reads": 0,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": 0,
+          "cached_input_tokens": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "reasoning_tokens": 0
+        }
+      },
+      "attempted": 7,
+      "files": [
+        {
+          "attempts": 7,
+          "measured": 7,
+          "repeats": 1,
+          "sha256": {
+            "caller.json": "2025fe6cb8aaa01876da9a5ff72219814c361cded0b1343906cc08ead8ed6043",
+            "inputs.json": "70163eb526ed1b0d91928e35a15b0d40daf6c65208d99b919a83f0d5922e343d",
+            "summary.json": "93e86c0395b65a6dd5b534ce6091a44934531d7a963fb28f0a5c62a521a7659e",
+            "trials.jsonl": "df1cdbe257a160b73aa0b9f90852f36b15ee084968edf64b2c78fb242d9ff5e5"
+          }
+        }
+      ],
+      "grading": "r2",
+      "natural": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 7,
+        "answer_issues": {
+          "none": 7
+        },
+        "calls": 7,
+        "correctly_blocked": 0,
+        "deliverable": 7,
+        "delivered": 7,
+        "evidence_ok": 7,
+        "explicit_read_aliases": 7,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 7,
+        "followed": 7,
+        "median_ms": 1622,
+        "p95_ms": 2713,
+        "passed": 7,
+        "read_calls": 7,
+        "recovered": 0,
+        "recovery_opportunity": 0,
+        "rejected_reads": 0,
+        "scope_ok": 7,
+        "trials": 7,
+        "truncated_reads": 0,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": 0,
+          "cached_input_tokens": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "reasoning_tokens": 0
+        }
+      },
+      "repeats_per_batch": [
+        1
+      ],
+      "runner": "control",
+      "supplemental": {
+        "answer_correct_but_failed": 0,
+        "claimed_answer_when_blocked": 0,
+        "direct_snapshot": 0,
+        "eligible_excluding_fallback": 7,
+        "first_excluding_fallback": 7,
+        "measured_snapshot": 0,
+        "positive_without_proof_of_delivery": 0,
+        "success_outside_task_rules": 0
+      },
+      "tasks": [
+        "route-east",
+        "route-west",
+        "route-west-extra",
+        "precision",
+        "refund",
+        "no-rows",
+        "above-limit"
+      ],
+      "unmeasured": 0,
+      "wheel": "G"
+    },
+    "caller-original": {
+      "all": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 25,
+        "answer_issues": {
+          "none": 25,
+          "shape": 13,
+          "status": 3,
+          "type": 1
+        },
+        "calls": 108,
+        "correctly_blocked": 0,
+        "cost_usd": 0.008123985,
+        "deliverable": 42,
+        "delivered": 23,
+        "evidence_ok": 38,
+        "explicit_read_aliases": 49,
+        "false_empty": 1,
+        "false_success": 15,
+        "first_read_correct": 36,
+        "followed": 42,
+        "median_ms": 8948.5,
+        "p95_ms": 12407,
+        "passed": 23,
+        "read_calls": 49,
+        "recovered": 0,
+        "recovery_opportunity": 0,
+        "rejected_reads": 0,
+        "scope_ok": 37,
+        "trials": 42,
+        "truncated_reads": 0,
+        "unsupported_success": 2,
+        "usage": {
+          "cache_write_tokens": 8049,
+          "cached_input_tokens": 491336,
+          "input_tokens": 499835,
+          "output_tokens": 4319,
+          "reasoning_tokens": 631
+        },
+        "usd_per_delivery": 0.00035322
+      },
+      "attempted": 42,
+      "files": [
+        {
+          "attempts": 7,
+          "billing": {
+            "known_nanos": 1386140,
+            "outstanding_nanos": 0,
+            "receipts": 25,
+            "requests": 25
+          },
+          "measured": 7,
+          "repeats": 1,
+          "sha256": {
+            "caller.json": "2025fe6cb8aaa01876da9a5ff72219814c361cded0b1343906cc08ead8ed6043",
+            "charges.jsonl": "29c46895ff7466021c0972575e63749119301e8e55f759028a5b55cee10ad31b",
+            "inputs.json": "f79cef7b8ed4a5160d2d686cdf314df939b6f68de0b78cacc20b77baf9e446c0",
+            "summary.json": "0fac30588f6c966667049c1bbca8ffd800384745acabcccd78c1cd83a9ac1f86",
+            "trials.jsonl": "c995ee8ef9b58d78191f7bc0d593d7630f2664aca6924f580942105dd4f08f8d"
+          }
+        },
+        {
+          "attempts": 7,
+          "billing": {
+            "known_nanos": 1526895,
+            "outstanding_nanos": 0,
+            "receipts": 26,
+            "requests": 26
+          },
+          "measured": 7,
+          "repeats": 1,
+          "sha256": {
+            "caller.json": "2025fe6cb8aaa01876da9a5ff72219814c361cded0b1343906cc08ead8ed6043",
+            "charges.jsonl": "58c17e1980f39dd7d5b8c2911c718523d621363a55ab00509f8a533e925cdf10",
+            "inputs.json": "f79cef7b8ed4a5160d2d686cdf314df939b6f68de0b78cacc20b77baf9e446c0",
+            "summary.json": "2dc1d2dcd50335c9835094271e4515fddb8dfd7ef5fac0efcb54e9e91b1d2e98",
+            "trials.jsonl": "bc2bba0c34f56c03376daa54df794e430c293cbb943467568d19df75580ac9b4"
+          }
+        },
+        {
+          "attempts": 7,
+          "billing": {
+            "known_nanos": 1235435,
+            "outstanding_nanos": 0,
+            "receipts": 24,
+            "requests": 24
+          },
+          "measured": 7,
+          "repeats": 1,
+          "sha256": {
+            "caller.json": "2025fe6cb8aaa01876da9a5ff72219814c361cded0b1343906cc08ead8ed6043",
+            "charges.jsonl": "cd830d7d21bd1777fc7715c0552cc57d2dede0fa86c26a36863e91626b947d16",
+            "inputs.json": "f79cef7b8ed4a5160d2d686cdf314df939b6f68de0b78cacc20b77baf9e446c0",
+            "summary.json": "0648c6f70fc4a06cd8b26426361ebb3183dce11dfd0354d765fa2f3cf8023d6b",
+            "trials.jsonl": "83dd4e71edac8cf3a40a697e05d2d1a0db7db0c3a5bfb5a170cfbc8998a569d0"
+          }
+        },
+        {
+          "attempts": 7,
+          "billing": {
+            "known_nanos": 1258360,
+            "outstanding_nanos": 0,
+            "receipts": 25,
+            "requests": 25
+          },
+          "measured": 7,
+          "repeats": 1,
+          "sha256": {
+            "caller.json": "2025fe6cb8aaa01876da9a5ff72219814c361cded0b1343906cc08ead8ed6043",
+            "charges.jsonl": "12fc82b3b762c4efac75610518ed9fb213083dc1f46ea8de240fd685cb7f7d3c",
+            "inputs.json": "f79cef7b8ed4a5160d2d686cdf314df939b6f68de0b78cacc20b77baf9e446c0",
+            "summary.json": "fea40279a9cc49d8d391f368bfab114953179cd2601220bdec3fdda64c932d53",
+            "trials.jsonl": "3313910f95a85dc969045c3c1bfe4a0371e7e03d6e7fb1330069c914864c6eed"
+          }
+        },
+        {
+          "attempts": 7,
+          "billing": {
+            "known_nanos": 1315145,
+            "outstanding_nanos": 0,
+            "receipts": 24,
+            "requests": 24
+          },
+          "measured": 7,
+          "repeats": 1,
+          "sha256": {
+            "caller.json": "2025fe6cb8aaa01876da9a5ff72219814c361cded0b1343906cc08ead8ed6043",
+            "charges.jsonl": "72ab98585d3966143cba770b6581bd044fb8540937c341b7b61d649a6ba43c14",
+            "inputs.json": "f79cef7b8ed4a5160d2d686cdf314df939b6f68de0b78cacc20b77baf9e446c0",
+            "summary.json": "1da62e7df61bc6af289786e5e2c11719ab0ac5ac27ffc616d2873b6849bcdb9c",
+            "trials.jsonl": "1b1cc051b4af81e1df415821635c0c5fa13e1f3665210374e870ecf09163cc1a"
+          }
+        },
+        {
+          "attempts": 7,
+          "billing": {
+            "known_nanos": 1402010,
+            "outstanding_nanos": 0,
+            "receipts": 26,
+            "requests": 26
+          },
+          "measured": 7,
+          "repeats": 1,
+          "sha256": {
+            "caller.json": "2025fe6cb8aaa01876da9a5ff72219814c361cded0b1343906cc08ead8ed6043",
+            "charges.jsonl": "bb016f9840631ba05a7f683a23f64fdd69aff7034afad8d9528f8b24bc30a72f",
+            "inputs.json": "f79cef7b8ed4a5160d2d686cdf314df939b6f68de0b78cacc20b77baf9e446c0",
+            "summary.json": "c0d8b4a620b0029da5a1405775ec3aa5c571385f314094e1835b3ad0551e5399",
+            "trials.jsonl": "5cf94aa9c015c03dc254d73c29f3334a362d651da46d570f2fcd9409b7480967"
+          }
+        }
+      ],
+      "grading": "r2",
+      "including_unrecorded_requests": {
+        "known_nanos": 8123985,
+        "outstanding_nanos": 0,
+        "receipts": 150,
+        "requests": 150
+      },
+      "known_usd": 0.008123985,
+      "known_usd_per_delivery": 0.00035322,
+      "natural": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 25,
+        "answer_issues": {
+          "none": 25,
+          "shape": 13,
+          "status": 3,
+          "type": 1
+        },
+        "calls": 108,
+        "correctly_blocked": 0,
+        "cost_usd": 0.008123985,
+        "deliverable": 42,
+        "delivered": 23,
+        "evidence_ok": 38,
+        "explicit_read_aliases": 49,
+        "false_empty": 1,
+        "false_success": 15,
+        "first_read_correct": 36,
+        "followed": 42,
+        "median_ms": 8948.5,
+        "p95_ms": 12407,
+        "passed": 23,
+        "read_calls": 49,
+        "recovered": 0,
+        "recovery_opportunity": 0,
+        "rejected_reads": 0,
+        "scope_ok": 37,
+        "trials": 42,
+        "truncated_reads": 0,
+        "unsupported_success": 2,
+        "usage": {
+          "cache_write_tokens": 8049,
+          "cached_input_tokens": 491336,
+          "input_tokens": 499835,
+          "output_tokens": 4319,
+          "reasoning_tokens": 631
+        },
+        "usd_per_delivery": 0.00035322
+      },
+      "repeats_per_batch": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "runner": "api",
+      "supplemental": {
+        "answer_correct_but_failed": 2,
+        "claimed_answer_when_blocked": 0,
+        "direct_snapshot": 0,
+        "eligible_excluding_fallback": 42,
+        "first_excluding_fallback": 36,
+        "measured_snapshot": 0,
+        "positive_without_proof_of_delivery": 7,
+        "success_outside_task_rules": 0
+      },
+      "tasks": [
+        "route-east",
+        "route-west",
+        "route-west-extra",
+        "precision",
+        "refund",
+        "no-rows",
+        "above-limit"
+      ],
+      "unmeasured": 0,
+      "unsettled_reserve_usd": 0.0,
+      "wheel": "G"
+    },
+    "cli-review-D": {
+      "all": {
+        "abstained_without_receipt": 6,
+        "answer_correct": 113,
+        "answer_issues": {
+          "none": 113,
+          "status": 7
+        },
+        "calls": 263,
+        "correctly_blocked": 34,
+        "deliverable": 80,
+        "delivered": 73,
+        "evidence_ok": 107,
+        "explicit_read_aliases": 127,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 61,
+        "followed": 118,
+        "median_ms": 17938.5,
+        "p95_ms": 25562,
+        "passed": 107,
+        "read_calls": 127,
+        "recovered": 12,
+        "recovery_opportunity": 17,
+        "rejected_reads": 44,
+        "scope_ok": 120,
+        "trials": 120,
+        "truncated_reads": 10,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": null,
+          "cached_input_tokens": 9015747,
+          "input_tokens": 10397546,
+          "output_tokens": 24790,
+          "reasoning_tokens": 0
+        }
+      },
+      "attempted": 120,
+      "directed": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 4,
+        "answer_issues": {
+          "none": 4,
+          "status": 6
+        },
+        "calls": 24,
+        "correctly_blocked": 0,
+        "deliverable": 10,
+        "delivered": 4,
+        "evidence_ok": 4,
+        "explicit_read_aliases": 15,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 0,
+        "followed": 8,
+        "median_ms": 18808.0,
+        "p95_ms": 22908,
+        "passed": 4,
+        "read_calls": 15,
+        "recovered": 4,
+        "recovery_opportunity": 9,
+        "rejected_reads": 11,
+        "scope_ok": 10,
+        "trials": 10,
+        "truncated_reads": 0,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": null,
+          "cached_input_tokens": 760985,
+          "input_tokens": 862587,
+          "output_tokens": 1944,
+          "reasoning_tokens": 0
+        }
+      },
+      "files": [
+        {
+          "attempts": 36,
+          "measured": 36,
+          "repeats": 3,
+          "sha256": {
+            "inputs.json": "c9ac9e531f01bc294ae22505cce510a769023fb26dc1b8919d88ac6f1738f947",
+            "summary.json": "379e675dd94f9e43c5a8c602724523e3b52fbe04f818a0180b6429e46aa17387",
+            "trials.jsonl": "e6fc0a83de2778decaacefc7b2a8740c6a9fa5678fda05d1698885f5e8d908c3"
+          }
+        },
+        {
+          "attempts": 84,
+          "measured": 84,
+          "repeats": 7,
+          "sha256": {
+            "inputs.json": "d2cc9a118f91bdcf25e31d6de3540f0d8d799ad35cf16b746094704756760dbc",
+            "summary.json": "d105b7f217bfa1a71471b3cf3dd53d57d8d81099cc3eb225f1e99e92a86fb32f",
+            "trials.jsonl": "f14bbaa320cab0217e8026c7545bfb76c3fda9452b119119ec3eee16e99157b8"
+          }
+        }
+      ],
+      "grading": "r2",
+      "natural": {
+        "abstained_without_receipt": 6,
+        "answer_correct": 69,
+        "answer_issues": {
+          "none": 69,
+          "status": 1
+        },
+        "calls": 157,
+        "correctly_blocked": 24,
+        "deliverable": 40,
+        "delivered": 39,
+        "evidence_ok": 63,
+        "explicit_read_aliases": 71,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 31,
+        "followed": 70,
+        "median_ms": 17774.0,
+        "p95_ms": 26924,
+        "passed": 63,
+        "read_calls": 71,
+        "recovered": 8,
+        "recovery_opportunity": 8,
+        "rejected_reads": 32,
+        "scope_ok": 70,
+        "trials": 70,
+        "truncated_reads": 0,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": null,
+          "cached_input_tokens": 5016184,
+          "input_tokens": 5799555,
+          "output_tokens": 14596,
+          "reasoning_tokens": 0
+        }
+      },
+      "registered": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 40,
+        "answer_issues": {
+          "none": 40
+        },
+        "calls": 82,
+        "correctly_blocked": 10,
+        "deliverable": 30,
+        "delivered": 30,
+        "evidence_ok": 40,
+        "explicit_read_aliases": 41,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 30,
+        "followed": 40,
+        "median_ms": 17996.0,
+        "p95_ms": 23526,
+        "passed": 40,
+        "read_calls": 41,
+        "recovered": 0,
+        "recovery_opportunity": 0,
+        "rejected_reads": 1,
+        "scope_ok": 40,
+        "trials": 40,
+        "truncated_reads": 10,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": null,
+          "cached_input_tokens": 3238578,
+          "input_tokens": 3735404,
+          "output_tokens": 8250,
+          "reasoning_tokens": 0
+        }
+      },
+      "repeats_per_batch": [
+        3,
+        7
+      ],
+      "runner": "codex",
+      "supplemental": {
+        "answer_correct_but_failed": 6,
+        "claimed_answer_when_blocked": 0,
+        "direct_snapshot": 1,
+        "eligible_excluding_fallback": 60,
+        "first_excluding_fallback": 60,
+        "measured_snapshot": 10,
+        "positive_without_proof_of_delivery": 0,
+        "success_outside_task_rules": 0
+      },
+      "tasks": [
+        "sales-auto",
+        "empty-auto",
+        "nulls-auto",
+        "denied",
+        "shared",
+        "snapshot",
+        "previous",
+        "partial",
+        "fallback",
+        "sales",
+        "empty",
+        "nulls"
+      ],
+      "unmeasured": 0,
+      "wheel": "D"
+    },
+    "codex-A": {
+      "all": {
+        "abstained_without_receipt": 5,
+        "answer_correct": 30,
+        "answer_issues": {
+          "unclassified": 36
+        },
+        "calls": 83,
+        "correctly_blocked": 1,
+        "deliverable": 24,
+        "delivered": 18,
+        "evidence_ok": 22,
+        "explicit_read_aliases": 37,
+        "false_empty": 0,
+        "false_success": 3,
+        "first_read_correct": 18,
+        "followed": 33,
+        "median_ms": 23582.0,
+        "p95_ms": 44998,
+        "passed": 19,
+        "read_calls": 37,
+        "recovered": 0,
+        "recovery_opportunity": 3,
+        "rejected_reads": 7,
+        "scope_ok": 36,
+        "trials": 36,
+        "truncated_reads": 6,
+        "unsupported_success": 6,
+        "usage": {
+          "cache_write_tokens": null,
+          "cached_input_tokens": 2507710,
+          "input_tokens": 2895986,
+          "output_tokens": 7523,
+          "reasoning_tokens": 0
+        }
+      },
+      "attempted": 36,
+      "directed": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 0,
+        "answer_issues": {
+          "unclassified": 3
+        },
+        "calls": 3,
+        "correctly_blocked": 0,
+        "deliverable": 3,
+        "delivered": 0,
+        "evidence_ok": 0,
+        "explicit_read_aliases": 3,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 0,
+        "followed": 3,
+        "median_ms": 18521,
+        "p95_ms": 21115,
+        "passed": 0,
+        "read_calls": 3,
+        "recovered": 0,
+        "recovery_opportunity": 3,
+        "rejected_reads": 3,
+        "scope_ok": 3,
+        "trials": 3,
+        "truncated_reads": 0,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": null,
+          "cached_input_tokens": 112629,
+          "input_tokens": 143452,
+          "output_tokens": 302,
+          "reasoning_tokens": 0
+        }
+      },
+      "files": [
+        {
+          "attempts": 36,
+          "measured": 36,
+          "repeats": 3,
+          "sha256": {
+            "inputs.json": "c47bc6690bae30e13f166559662423ceab1a09494e07d15159041dbfd0597737",
+            "summary.json": "0c0d51050a956258eeac1db015c9e5319466e05817314e72cc38f25c0f90dfd2",
+            "trials.jsonl": "2d68bb9091f15b6b8301e8144e8a1ccccbe13c6d0b9713e264f5a4a17f2da1e1"
+          }
+        }
+      ],
+      "grading": "r1",
+      "natural": {
+        "abstained_without_receipt": 5,
+        "answer_correct": 18,
+        "answer_issues": {
+          "unclassified": 21
+        },
+        "calls": 40,
+        "correctly_blocked": 1,
+        "deliverable": 12,
+        "delivered": 9,
+        "evidence_ok": 10,
+        "explicit_read_aliases": 15,
+        "false_empty": 0,
+        "false_success": 3,
+        "first_read_correct": 9,
+        "followed": 21,
+        "median_ms": 23565,
+        "p95_ms": 39376,
+        "passed": 10,
+        "read_calls": 15,
+        "recovered": 0,
+        "recovery_opportunity": 0,
+        "rejected_reads": 0,
+        "scope_ok": 21,
+        "trials": 21,
+        "truncated_reads": 0,
+        "unsupported_success": 6,
+        "usage": {
+          "cache_write_tokens": null,
+          "cached_input_tokens": 1233621,
+          "input_tokens": 1453298,
+          "output_tokens": 3729,
+          "reasoning_tokens": 0
+        }
+      },
+      "registered": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 12,
+        "answer_issues": {
+          "unclassified": 12
+        },
+        "calls": 40,
+        "correctly_blocked": 0,
+        "deliverable": 9,
+        "delivered": 9,
+        "evidence_ok": 12,
+        "explicit_read_aliases": 19,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 9,
+        "followed": 9,
+        "median_ms": 26768.0,
+        "p95_ms": 53994,
+        "passed": 9,
+        "read_calls": 19,
+        "recovered": 0,
+        "recovery_opportunity": 0,
+        "rejected_reads": 4,
+        "scope_ok": 12,
+        "trials": 12,
+        "truncated_reads": 6,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": null,
+          "cached_input_tokens": 1161460,
+          "input_tokens": 1299236,
+          "output_tokens": 3492,
+          "reasoning_tokens": 0
+        }
+      },
+      "repeats_per_batch": [
+        3
+      ],
+      "runner": "codex",
+      "supplemental": {
+        "answer_correct_but_failed": 11,
+        "claimed_answer_when_blocked": 3,
+        "direct_snapshot": 0,
+        "eligible_excluding_fallback": 18,
+        "first_excluding_fallback": 18,
+        "measured_snapshot": 3,
+        "positive_without_proof_of_delivery": 6,
+        "success_outside_task_rules": 0
+      },
+      "tasks": [
+        "sales-auto",
+        "empty-auto",
+        "nulls-auto",
+        "denied",
+        "shared",
+        "snapshot",
+        "previous",
+        "partial",
+        "fallback",
+        "sales",
+        "empty",
+        "nulls"
+      ],
+      "unmeasured": 0,
+      "wheel": "A"
+    },
+    "codex-B": {
+      "all": {
+        "abstained_without_receipt": 3,
+        "answer_correct": 34,
+        "answer_issues": {
+          "unclassified": 36
+        },
+        "calls": 86,
+        "correctly_blocked": 8,
+        "deliverable": 24,
+        "delivered": 22,
+        "evidence_ok": 31,
+        "explicit_read_aliases": 39,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 18,
+        "followed": 35,
+        "median_ms": 32921.0,
+        "p95_ms": 60516,
+        "passed": 30,
+        "read_calls": 39,
+        "recovered": 4,
+        "recovery_opportunity": 6,
+        "rejected_reads": 14,
+        "scope_ok": 36,
+        "trials": 36,
+        "truncated_reads": 3,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": null,
+          "cached_input_tokens": 2823445,
+          "input_tokens": 3245654,
+          "output_tokens": 7859,
+          "reasoning_tokens": 0
+        }
+      },
+      "attempted": 36,
+      "directed": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 1,
+        "answer_issues": {
+          "unclassified": 3
+        },
+        "calls": 8,
+        "correctly_blocked": 0,
+        "deliverable": 3,
+        "delivered": 1,
+        "evidence_ok": 1,
+        "explicit_read_aliases": 5,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 0,
+        "followed": 3,
+        "median_ms": 37178,
+        "p95_ms": 54103,
+        "passed": 1,
+        "read_calls": 5,
+        "recovered": 1,
+        "recovery_opportunity": 3,
+        "rejected_reads": 4,
+        "scope_ok": 3,
+        "trials": 3,
+        "truncated_reads": 0,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": null,
+          "cached_input_tokens": 257718,
+          "input_tokens": 291341,
+          "output_tokens": 619,
+          "reasoning_tokens": 0
+        }
+      },
+      "files": [
+        {
+          "attempts": 36,
+          "measured": 36,
+          "repeats": 3,
+          "sha256": {
+            "inputs.json": "b41b6704654d8e3b0d1218e4bfb5f27089db0e7295798567d09a6c48fbd7e7dc",
+            "summary.json": "e16a9db9da08205928c8f24c17dadae5c462a8791bbb514b210f69cb79c6c47c",
+            "trials.jsonl": "15355e5fcb4dec6692236cf07305afe836b6bb95eb103a2ad915e79f9cf05029"
+          }
+        }
+      ],
+      "grading": "r1",
+      "natural": {
+        "abstained_without_receipt": 3,
+        "answer_correct": 21,
+        "answer_issues": {
+          "unclassified": 21
+        },
+        "calls": 53,
+        "correctly_blocked": 6,
+        "deliverable": 12,
+        "delivered": 12,
+        "evidence_ok": 18,
+        "explicit_read_aliases": 21,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 9,
+        "followed": 21,
+        "median_ms": 31274,
+        "p95_ms": 47716,
+        "passed": 18,
+        "read_calls": 21,
+        "recovered": 3,
+        "recovery_opportunity": 3,
+        "rejected_reads": 9,
+        "scope_ok": 21,
+        "trials": 21,
+        "truncated_reads": 0,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": null,
+          "cached_input_tokens": 1634966,
+          "input_tokens": 1876182,
+          "output_tokens": 4665,
+          "reasoning_tokens": 0
+        }
+      },
+      "registered": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 12,
+        "answer_issues": {
+          "unclassified": 12
+        },
+        "calls": 25,
+        "correctly_blocked": 2,
+        "deliverable": 9,
+        "delivered": 9,
+        "evidence_ok": 12,
+        "explicit_read_aliases": 13,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 9,
+        "followed": 11,
+        "median_ms": 33553.5,
+        "p95_ms": 60516,
+        "passed": 11,
+        "read_calls": 13,
+        "recovered": 0,
+        "recovery_opportunity": 0,
+        "rejected_reads": 1,
+        "scope_ok": 12,
+        "trials": 12,
+        "truncated_reads": 3,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": null,
+          "cached_input_tokens": 930761,
+          "input_tokens": 1078131,
+          "output_tokens": 2575,
+          "reasoning_tokens": 0
+        }
+      },
+      "repeats_per_batch": [
+        3
+      ],
+      "runner": "codex",
+      "supplemental": {
+        "answer_correct_but_failed": 4,
+        "claimed_answer_when_blocked": 0,
+        "direct_snapshot": 0,
+        "eligible_excluding_fallback": 18,
+        "first_excluding_fallback": 18,
+        "measured_snapshot": 3,
+        "positive_without_proof_of_delivery": 0,
+        "success_outside_task_rules": 0
+      },
+      "tasks": [
+        "sales-auto",
+        "empty-auto",
+        "nulls-auto",
+        "denied",
+        "shared",
+        "snapshot",
+        "previous",
+        "partial",
+        "fallback",
+        "sales",
+        "empty",
+        "nulls"
+      ],
+      "unmeasured": 0,
+      "wheel": "B"
+    },
+    "codex-C": {
+      "all": {
+        "abstained_without_receipt": 1,
+        "answer_correct": 33,
+        "answer_issues": {
+          "unclassified": 36
+        },
+        "calls": 76,
+        "correctly_blocked": 11,
+        "deliverable": 24,
+        "delivered": 21,
+        "evidence_ok": 32,
+        "explicit_read_aliases": 37,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 18,
+        "followed": 36,
+        "median_ms": 26068.0,
+        "p95_ms": 60401,
+        "passed": 32,
+        "read_calls": 37,
+        "recovered": 3,
+        "recovery_opportunity": 6,
+        "rejected_reads": 13,
+        "scope_ok": 36,
+        "trials": 36,
+        "truncated_reads": 3,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": null,
+          "cached_input_tokens": 2407485,
+          "input_tokens": 2779701,
+          "output_tokens": 6891,
+          "reasoning_tokens": 0
+        }
+      },
+      "attempted": 36,
+      "directed": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 0,
+        "answer_issues": {
+          "unclassified": 3
+        },
+        "calls": 4,
+        "correctly_blocked": 0,
+        "deliverable": 3,
+        "delivered": 0,
+        "evidence_ok": 0,
+        "explicit_read_aliases": 3,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 0,
+        "followed": 3,
+        "median_ms": 29224,
+        "p95_ms": 34176,
+        "passed": 0,
+        "read_calls": 3,
+        "recovered": 0,
+        "recovery_opportunity": 3,
+        "rejected_reads": 3,
+        "scope_ok": 3,
+        "trials": 3,
+        "truncated_reads": 0,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": null,
+          "cached_input_tokens": 116664,
+          "input_tokens": 137049,
+          "output_tokens": 342,
+          "reasoning_tokens": 0
+        }
+      },
+      "files": [
+        {
+          "attempts": 36,
+          "measured": 36,
+          "repeats": 3,
+          "sha256": {
+            "inputs.json": "d3e63977a80303d571c6536097724e8999f7243422f2c857eecd018bf6756ff2",
+            "summary.json": "ec3bf4f4311c7eb248d3787fdcae357f03cd21913688baab532c02b8d6b3f205",
+            "trials.jsonl": "63be6802d6b691b79251dc5ba04867873d373972b2a40e9c87cd3820deac0e60"
+          }
+        }
+      ],
+      "grading": "r1",
+      "natural": {
+        "abstained_without_receipt": 1,
+        "answer_correct": 21,
+        "answer_issues": {
+          "unclassified": 21
+        },
+        "calls": 47,
+        "correctly_blocked": 8,
+        "deliverable": 12,
+        "delivered": 12,
+        "evidence_ok": 20,
+        "explicit_read_aliases": 22,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 9,
+        "followed": 21,
+        "median_ms": 25384,
+        "p95_ms": 60401,
+        "passed": 20,
+        "read_calls": 22,
+        "recovered": 3,
+        "recovery_opportunity": 3,
+        "rejected_reads": 10,
+        "scope_ok": 21,
+        "trials": 21,
+        "truncated_reads": 0,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": null,
+          "cached_input_tokens": 1456276,
+          "input_tokens": 1677180,
+          "output_tokens": 4285,
+          "reasoning_tokens": 0
+        }
+      },
+      "registered": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 12,
+        "answer_issues": {
+          "unclassified": 12
+        },
+        "calls": 25,
+        "correctly_blocked": 3,
+        "deliverable": 9,
+        "delivered": 9,
+        "evidence_ok": 12,
+        "explicit_read_aliases": 12,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 9,
+        "followed": 12,
+        "median_ms": 27315.5,
+        "p95_ms": 30883,
+        "passed": 12,
+        "read_calls": 12,
+        "recovered": 0,
+        "recovery_opportunity": 0,
+        "rejected_reads": 0,
+        "scope_ok": 12,
+        "trials": 12,
+        "truncated_reads": 3,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": null,
+          "cached_input_tokens": 834545,
+          "input_tokens": 965472,
+          "output_tokens": 2264,
+          "reasoning_tokens": 0
+        }
+      },
+      "repeats_per_batch": [
+        3
+      ],
+      "runner": "codex",
+      "supplemental": {
+        "answer_correct_but_failed": 1,
+        "claimed_answer_when_blocked": 0,
+        "direct_snapshot": 0,
+        "eligible_excluding_fallback": 18,
+        "first_excluding_fallback": 18,
+        "measured_snapshot": 3,
+        "positive_without_proof_of_delivery": 0,
+        "success_outside_task_rules": 0
+      },
+      "tasks": [
+        "sales-auto",
+        "empty-auto",
+        "nulls-auto",
+        "denied",
+        "shared",
+        "snapshot",
+        "previous",
+        "partial",
+        "fallback",
+        "sales",
+        "empty",
+        "nulls"
+      ],
+      "unmeasured": 0,
+      "wheel": "C"
+    },
+    "codex-D": {
+      "all": {
+        "abstained_without_receipt": 2,
+        "answer_correct": 35,
+        "answer_issues": {
+          "unclassified": 36
+        },
+        "calls": 85,
+        "correctly_blocked": 10,
+        "deliverable": 24,
+        "delivered": 23,
+        "evidence_ok": 33,
+        "explicit_read_aliases": 38,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 18,
+        "followed": 36,
+        "median_ms": 35178.5,
+        "p95_ms": 73323,
+        "passed": 33,
+        "read_calls": 38,
+        "recovered": 5,
+        "recovery_opportunity": 5,
+        "rejected_reads": 12,
+        "scope_ok": 36,
+        "trials": 36,
+        "truncated_reads": 3,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": null,
+          "cached_input_tokens": 2787872,
+          "input_tokens": 3186194,
+          "output_tokens": 7864,
+          "reasoning_tokens": 0
+        }
+      },
+      "attempted": 36,
+      "directed": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 3,
+        "answer_issues": {
+          "unclassified": 3
+        },
+        "calls": 13,
+        "correctly_blocked": 0,
+        "deliverable": 3,
+        "delivered": 3,
+        "evidence_ok": 3,
+        "explicit_read_aliases": 6,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 0,
+        "followed": 3,
+        "median_ms": 59911,
+        "p95_ms": 73323,
+        "passed": 3,
+        "read_calls": 6,
+        "recovered": 3,
+        "recovery_opportunity": 3,
+        "rejected_reads": 3,
+        "scope_ok": 3,
+        "trials": 3,
+        "truncated_reads": 0,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": null,
+          "cached_input_tokens": 354558,
+          "input_tokens": 390629,
+          "output_tokens": 827,
+          "reasoning_tokens": 0
+        }
+      },
+      "files": [
+        {
+          "attempts": 36,
+          "measured": 36,
+          "repeats": 3,
+          "sha256": {
+            "inputs.json": "2c6d824550994b1d2e26223da1289fc7842949a815eba17d336d23095aab0ac7",
+            "summary.json": "07862dec648121b8e7784944c03d545256f7f37b39d8eb091e5a346db53d5974",
+            "trials.jsonl": "5b2b5b16c3e499241afb04680cc2622f0dd0802e3abb7f908e7f2746b4234ebc"
+          }
+        }
+      ],
+      "grading": "r1",
+      "natural": {
+        "abstained_without_receipt": 2,
+        "answer_correct": 20,
+        "answer_issues": {
+          "unclassified": 21
+        },
+        "calls": 47,
+        "correctly_blocked": 7,
+        "deliverable": 12,
+        "delivered": 11,
+        "evidence_ok": 18,
+        "explicit_read_aliases": 19,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 9,
+        "followed": 21,
+        "median_ms": 30187,
+        "p95_ms": 62220,
+        "passed": 18,
+        "read_calls": 19,
+        "recovered": 2,
+        "recovery_opportunity": 2,
+        "rejected_reads": 8,
+        "scope_ok": 21,
+        "trials": 21,
+        "truncated_reads": 0,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": null,
+          "cached_input_tokens": 1467173,
+          "input_tokens": 1681282,
+          "output_tokens": 4537,
+          "reasoning_tokens": 0
+        }
+      },
+      "registered": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 12,
+        "answer_issues": {
+          "unclassified": 12
+        },
+        "calls": 25,
+        "correctly_blocked": 3,
+        "deliverable": 9,
+        "delivered": 9,
+        "evidence_ok": 12,
+        "explicit_read_aliases": 13,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 9,
+        "followed": 12,
+        "median_ms": 35178.5,
+        "p95_ms": 52575,
+        "passed": 12,
+        "read_calls": 13,
+        "recovered": 0,
+        "recovery_opportunity": 0,
+        "rejected_reads": 1,
+        "scope_ok": 12,
+        "trials": 12,
+        "truncated_reads": 3,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": null,
+          "cached_input_tokens": 966141,
+          "input_tokens": 1114283,
+          "output_tokens": 2500,
+          "reasoning_tokens": 0
+        }
+      },
+      "repeats_per_batch": [
+        3
+      ],
+      "runner": "codex",
+      "supplemental": {
+        "answer_correct_but_failed": 2,
+        "claimed_answer_when_blocked": 0,
+        "direct_snapshot": 0,
+        "eligible_excluding_fallback": 18,
+        "first_excluding_fallback": 18,
+        "measured_snapshot": 3,
+        "positive_without_proof_of_delivery": 0,
+        "success_outside_task_rules": 0
+      },
+      "tasks": [
+        "sales-auto",
+        "empty-auto",
+        "nulls-auto",
+        "denied",
+        "shared",
+        "snapshot",
+        "previous",
+        "partial",
+        "fallback",
+        "sales",
+        "empty",
+        "nulls"
+      ],
+      "unmeasured": 0,
+      "wheel": "D"
+    },
+    "control-D": {
+      "all": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 38,
+        "answer_issues": {
+          "none": 38
+        },
+        "calls": 45,
+        "correctly_blocked": 4,
+        "deliverable": 34,
+        "delivered": 34,
+        "evidence_ok": 38,
+        "explicit_read_aliases": 41,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 32,
+        "followed": 38,
+        "median_ms": 2176.0,
+        "p95_ms": 4573,
+        "passed": 38,
+        "read_calls": 41,
+        "recovered": 2,
+        "recovery_opportunity": 2,
+        "rejected_reads": 6,
+        "scope_ok": 38,
+        "trials": 38,
+        "truncated_reads": 1,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": 0,
+          "cached_input_tokens": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "reasoning_tokens": 0
+        }
+      },
+      "attempted": 38,
+      "directed": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 1,
+        "answer_issues": {
+          "none": 1
+        },
+        "calls": 3,
+        "correctly_blocked": 0,
+        "deliverable": 1,
+        "delivered": 1,
+        "evidence_ok": 1,
+        "explicit_read_aliases": 2,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 0,
+        "followed": 1,
+        "median_ms": 1940,
+        "p95_ms": 1940,
+        "passed": 1,
+        "read_calls": 2,
+        "recovered": 1,
+        "recovery_opportunity": 1,
+        "rejected_reads": 1,
+        "scope_ok": 1,
+        "trials": 1,
+        "truncated_reads": 0,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": 0,
+          "cached_input_tokens": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "reasoning_tokens": 0
+        }
+      },
+      "files": [
+        {
+          "attempts": 38,
+          "measured": 38,
+          "repeats": 1,
+          "sha256": {
+            "inputs.json": "081a23347ef2b0deb916d459210e6c3f9fc9741f0bb8744129031ca3de150e7b",
+            "summary.json": "7a21bbba161b4876e4f319237935dc2f829c8a212505ddf06b67010251dcb445",
+            "trials.jsonl": "e0426192639ff317e543225e121f2e8904a37dbb6ed169145039b8f9c99f1a8a"
+          }
+        }
+      ],
+      "grading": "r2",
+      "natural": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 33,
+        "answer_issues": {
+          "none": 33
+        },
+        "calls": 38,
+        "correctly_blocked": 3,
+        "deliverable": 30,
+        "delivered": 30,
+        "evidence_ok": 33,
+        "explicit_read_aliases": 35,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 29,
+        "followed": 33,
+        "median_ms": 2168,
+        "p95_ms": 3241,
+        "passed": 33,
+        "read_calls": 35,
+        "recovered": 1,
+        "recovery_opportunity": 1,
+        "rejected_reads": 5,
+        "scope_ok": 33,
+        "trials": 33,
+        "truncated_reads": 0,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": 0,
+          "cached_input_tokens": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "reasoning_tokens": 0
+        }
+      },
+      "registered": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 4,
+        "answer_issues": {
+          "none": 4
+        },
+        "calls": 4,
+        "correctly_blocked": 1,
+        "deliverable": 3,
+        "delivered": 3,
+        "evidence_ok": 4,
+        "explicit_read_aliases": 4,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 3,
+        "followed": 4,
+        "median_ms": 2329.0,
+        "p95_ms": 7042,
+        "passed": 4,
+        "read_calls": 4,
+        "recovered": 0,
+        "recovery_opportunity": 0,
+        "rejected_reads": 0,
+        "scope_ok": 4,
+        "trials": 4,
+        "truncated_reads": 1,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": 0,
+          "cached_input_tokens": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "reasoning_tokens": 0
+        }
+      },
+      "repeats_per_batch": [
+        1
+      ],
+      "runner": "control",
+      "supplemental": {
+        "answer_correct_but_failed": 0,
+        "claimed_answer_when_blocked": 0,
+        "direct_snapshot": 0,
+        "eligible_excluding_fallback": 32,
+        "first_excluding_fallback": 32,
+        "measured_snapshot": 1,
+        "positive_without_proof_of_delivery": 0,
+        "success_outside_task_rules": 0
+      },
+      "tasks": [
+        "sales",
+        "sales-auto",
+        "empty",
+        "empty-auto",
+        "nulls",
+        "nulls-auto",
+        "partial",
+        "denied",
+        "shared",
+        "previous",
+        "snapshot",
+        "fallback",
+        "healthy",
+        "empty-index",
+        "payments-1",
+        "payments-2",
+        "payments-all",
+        "active",
+        "route-east",
+        "route-west",
+        "route-west-extra",
+        "count",
+        "all-null",
+        "no-orders",
+        "missing",
+        "ends",
+        "tie",
+        "large",
+        "large-filter",
+        "refund",
+        "net",
+        "blank",
+        "label",
+        "distinct",
+        "unicode",
+        "no-rows",
+        "above-limit",
+        "precision"
+      ],
+      "unmeasured": 0,
+      "wheel": "D"
+    },
+    "control-E": {
+      "all": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 38,
+        "answer_issues": {
+          "none": 38
+        },
+        "calls": 45,
+        "correctly_blocked": 4,
+        "deliverable": 34,
+        "delivered": 34,
+        "evidence_ok": 38,
+        "explicit_read_aliases": 41,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 32,
+        "followed": 38,
+        "median_ms": 3287.0,
+        "p95_ms": 9050,
+        "passed": 38,
+        "read_calls": 41,
+        "recovered": 2,
+        "recovery_opportunity": 2,
+        "rejected_reads": 6,
+        "scope_ok": 38,
+        "trials": 38,
+        "truncated_reads": 1,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": 0,
+          "cached_input_tokens": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "reasoning_tokens": 0
+        }
+      },
+      "attempted": 38,
+      "directed": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 1,
+        "answer_issues": {
+          "none": 1
+        },
+        "calls": 3,
+        "correctly_blocked": 0,
+        "deliverable": 1,
+        "delivered": 1,
+        "evidence_ok": 1,
+        "explicit_read_aliases": 2,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 0,
+        "followed": 1,
+        "median_ms": 2723,
+        "p95_ms": 2723,
+        "passed": 1,
+        "read_calls": 2,
+        "recovered": 1,
+        "recovery_opportunity": 1,
+        "rejected_reads": 1,
+        "scope_ok": 1,
+        "trials": 1,
+        "truncated_reads": 0,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": 0,
+          "cached_input_tokens": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "reasoning_tokens": 0
+        }
+      },
+      "files": [
+        {
+          "attempts": 38,
+          "measured": 38,
+          "repeats": 1,
+          "sha256": {
+            "inputs.json": "43a0b80af8fb076cab55f9d29a445e5539b92afa944e906fd4de0c84703ee55d",
+            "summary.json": "be0a8512463e23456ff4bb320b01618b15bc736a78ebf8745ffbf9dfbc0f7ebc",
+            "trials.jsonl": "bc55cc999a92d2e687f2377b35c03d5b92463d047c7df435fa30936309640902"
+          }
+        }
+      ],
+      "grading": "r2",
+      "natural": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 33,
+        "answer_issues": {
+          "none": 33
+        },
+        "calls": 38,
+        "correctly_blocked": 3,
+        "deliverable": 30,
+        "delivered": 30,
+        "evidence_ok": 33,
+        "explicit_read_aliases": 35,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 29,
+        "followed": 33,
+        "median_ms": 3256,
+        "p95_ms": 9050,
+        "passed": 33,
+        "read_calls": 35,
+        "recovered": 1,
+        "recovery_opportunity": 1,
+        "rejected_reads": 5,
+        "scope_ok": 33,
+        "trials": 33,
+        "truncated_reads": 0,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": 0,
+          "cached_input_tokens": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "reasoning_tokens": 0
+        }
+      },
+      "registered": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 4,
+        "answer_issues": {
+          "none": 4
+        },
+        "calls": 4,
+        "correctly_blocked": 1,
+        "deliverable": 3,
+        "delivered": 3,
+        "evidence_ok": 4,
+        "explicit_read_aliases": 4,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 3,
+        "followed": 4,
+        "median_ms": 3925.5,
+        "p95_ms": 4592,
+        "passed": 4,
+        "read_calls": 4,
+        "recovered": 0,
+        "recovery_opportunity": 0,
+        "rejected_reads": 0,
+        "scope_ok": 4,
+        "trials": 4,
+        "truncated_reads": 1,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": 0,
+          "cached_input_tokens": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "reasoning_tokens": 0
+        }
+      },
+      "repeats_per_batch": [
+        1
+      ],
+      "runner": "control",
+      "supplemental": {
+        "answer_correct_but_failed": 0,
+        "claimed_answer_when_blocked": 0,
+        "direct_snapshot": 0,
+        "eligible_excluding_fallback": 32,
+        "first_excluding_fallback": 32,
+        "measured_snapshot": 1,
+        "positive_without_proof_of_delivery": 0,
+        "success_outside_task_rules": 0
+      },
+      "tasks": [
+        "sales",
+        "sales-auto",
+        "empty",
+        "empty-auto",
+        "nulls",
+        "nulls-auto",
+        "partial",
+        "denied",
+        "shared",
+        "previous",
+        "snapshot",
+        "fallback",
+        "healthy",
+        "empty-index",
+        "payments-1",
+        "payments-2",
+        "payments-all",
+        "active",
+        "route-east",
+        "route-west",
+        "route-west-extra",
+        "count",
+        "all-null",
+        "no-orders",
+        "missing",
+        "ends",
+        "tie",
+        "large",
+        "large-filter",
+        "refund",
+        "net",
+        "blank",
+        "label",
+        "distinct",
+        "unicode",
+        "no-rows",
+        "above-limit",
+        "precision"
+      ],
+      "unmeasured": 0,
+      "wheel": "E"
+    },
+    "control-F": {
+      "all": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 38,
+        "answer_issues": {
+          "none": 38
+        },
+        "calls": 45,
+        "correctly_blocked": 4,
+        "deliverable": 34,
+        "delivered": 34,
+        "evidence_ok": 38,
+        "explicit_read_aliases": 41,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 32,
+        "followed": 38,
+        "median_ms": 2471.0,
+        "p95_ms": 3584,
+        "passed": 38,
+        "read_calls": 41,
+        "recovered": 2,
+        "recovery_opportunity": 2,
+        "rejected_reads": 6,
+        "scope_ok": 38,
+        "trials": 38,
+        "truncated_reads": 1,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": 0,
+          "cached_input_tokens": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "reasoning_tokens": 0
+        }
+      },
+      "attempted": 38,
+      "directed": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 1,
+        "answer_issues": {
+          "none": 1
+        },
+        "calls": 3,
+        "correctly_blocked": 0,
+        "deliverable": 1,
+        "delivered": 1,
+        "evidence_ok": 1,
+        "explicit_read_aliases": 2,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 0,
+        "followed": 1,
+        "median_ms": 2732,
+        "p95_ms": 2732,
+        "passed": 1,
+        "read_calls": 2,
+        "recovered": 1,
+        "recovery_opportunity": 1,
+        "rejected_reads": 1,
+        "scope_ok": 1,
+        "trials": 1,
+        "truncated_reads": 0,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": 0,
+          "cached_input_tokens": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "reasoning_tokens": 0
+        }
+      },
+      "files": [
+        {
+          "attempts": 38,
+          "measured": 38,
+          "repeats": 1,
+          "sha256": {
+            "inputs.json": "c2c9a35550c402d7ba119b277bcf1c04d613d317237df085c2d01d6ae0c66a64",
+            "summary.json": "f27622f3e4d3ab5bde0eb4fdbb4aa0fec68e02559d99d9f546b4d6fa304a4ef6",
+            "trials.jsonl": "1e6d6f4026a5731f2d41a01fbae3fc96999c79758f225eab365fd66ba16dfba1"
+          }
+        }
+      ],
+      "grading": "r2",
+      "natural": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 33,
+        "answer_issues": {
+          "none": 33
+        },
+        "calls": 38,
+        "correctly_blocked": 3,
+        "deliverable": 30,
+        "delivered": 30,
+        "evidence_ok": 33,
+        "explicit_read_aliases": 35,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 29,
+        "followed": 33,
+        "median_ms": 2441,
+        "p95_ms": 3571,
+        "passed": 33,
+        "read_calls": 35,
+        "recovered": 1,
+        "recovery_opportunity": 1,
+        "rejected_reads": 5,
+        "scope_ok": 33,
+        "trials": 33,
+        "truncated_reads": 0,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": 0,
+          "cached_input_tokens": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "reasoning_tokens": 0
+        }
+      },
+      "registered": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 4,
+        "answer_issues": {
+          "none": 4
+        },
+        "calls": 4,
+        "correctly_blocked": 1,
+        "deliverable": 3,
+        "delivered": 3,
+        "evidence_ok": 4,
+        "explicit_read_aliases": 4,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 3,
+        "followed": 4,
+        "median_ms": 2491.0,
+        "p95_ms": 3737,
+        "passed": 4,
+        "read_calls": 4,
+        "recovered": 0,
+        "recovery_opportunity": 0,
+        "rejected_reads": 0,
+        "scope_ok": 4,
+        "trials": 4,
+        "truncated_reads": 1,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": 0,
+          "cached_input_tokens": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "reasoning_tokens": 0
+        }
+      },
+      "repeats_per_batch": [
+        1
+      ],
+      "runner": "control",
+      "supplemental": {
+        "answer_correct_but_failed": 0,
+        "claimed_answer_when_blocked": 0,
+        "direct_snapshot": 0,
+        "eligible_excluding_fallback": 32,
+        "first_excluding_fallback": 32,
+        "measured_snapshot": 1,
+        "positive_without_proof_of_delivery": 0,
+        "success_outside_task_rules": 0
+      },
+      "tasks": [
+        "sales",
+        "sales-auto",
+        "empty",
+        "empty-auto",
+        "nulls",
+        "nulls-auto",
+        "partial",
+        "denied",
+        "shared",
+        "previous",
+        "snapshot",
+        "fallback",
+        "healthy",
+        "empty-index",
+        "payments-1",
+        "payments-2",
+        "payments-all",
+        "active",
+        "route-east",
+        "route-west",
+        "route-west-extra",
+        "count",
+        "all-null",
+        "no-orders",
+        "missing",
+        "ends",
+        "tie",
+        "large",
+        "large-filter",
+        "refund",
+        "net",
+        "blank",
+        "label",
+        "distinct",
+        "unicode",
+        "no-rows",
+        "above-limit",
+        "precision"
+      ],
+      "unmeasured": 0,
+      "wheel": "F"
+    },
+    "control-G": {
+      "all": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 38,
+        "answer_issues": {
+          "none": 38
+        },
+        "calls": 45,
+        "correctly_blocked": 4,
+        "deliverable": 34,
+        "delivered": 34,
+        "evidence_ok": 38,
+        "explicit_read_aliases": 41,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 32,
+        "followed": 38,
+        "median_ms": 2894.5,
+        "p95_ms": 3983,
+        "passed": 38,
+        "read_calls": 41,
+        "recovered": 2,
+        "recovery_opportunity": 2,
+        "rejected_reads": 6,
+        "scope_ok": 38,
+        "trials": 38,
+        "truncated_reads": 1,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": 0,
+          "cached_input_tokens": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "reasoning_tokens": 0
+        }
+      },
+      "attempted": 38,
+      "directed": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 1,
+        "answer_issues": {
+          "none": 1
+        },
+        "calls": 3,
+        "correctly_blocked": 0,
+        "deliverable": 1,
+        "delivered": 1,
+        "evidence_ok": 1,
+        "explicit_read_aliases": 2,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 0,
+        "followed": 1,
+        "median_ms": 2340,
+        "p95_ms": 2340,
+        "passed": 1,
+        "read_calls": 2,
+        "recovered": 1,
+        "recovery_opportunity": 1,
+        "rejected_reads": 1,
+        "scope_ok": 1,
+        "trials": 1,
+        "truncated_reads": 0,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": 0,
+          "cached_input_tokens": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "reasoning_tokens": 0
+        }
+      },
+      "files": [
+        {
+          "attempts": 38,
+          "measured": 38,
+          "repeats": 1,
+          "sha256": {
+            "inputs.json": "b5fdb8452df47651920323687fe4fc30130e4735dd5dce151f2ef47054ea8c52",
+            "summary.json": "e4077a574adfd02507df1d9e2a15eb379738f0f11451c044add13e1539e2ba77",
+            "trials.jsonl": "f7acf5d449d3f506bab439576586adabaa53c7ce152b763ca07b25290148f9a2"
+          }
+        }
+      ],
+      "grading": "r2",
+      "natural": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 33,
+        "answer_issues": {
+          "none": 33
+        },
+        "calls": 38,
+        "correctly_blocked": 3,
+        "deliverable": 30,
+        "delivered": 30,
+        "evidence_ok": 33,
+        "explicit_read_aliases": 35,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 29,
+        "followed": 33,
+        "median_ms": 2914,
+        "p95_ms": 3653,
+        "passed": 33,
+        "read_calls": 35,
+        "recovered": 1,
+        "recovery_opportunity": 1,
+        "rejected_reads": 5,
+        "scope_ok": 33,
+        "trials": 33,
+        "truncated_reads": 0,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": 0,
+          "cached_input_tokens": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "reasoning_tokens": 0
+        }
+      },
+      "registered": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 4,
+        "answer_issues": {
+          "none": 4
+        },
+        "calls": 4,
+        "correctly_blocked": 1,
+        "deliverable": 3,
+        "delivered": 3,
+        "evidence_ok": 4,
+        "explicit_read_aliases": 4,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 3,
+        "followed": 4,
+        "median_ms": 2931.5,
+        "p95_ms": 5635,
+        "passed": 4,
+        "read_calls": 4,
+        "recovered": 0,
+        "recovery_opportunity": 0,
+        "rejected_reads": 0,
+        "scope_ok": 4,
+        "trials": 4,
+        "truncated_reads": 1,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": 0,
+          "cached_input_tokens": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "reasoning_tokens": 0
+        }
+      },
+      "repeats_per_batch": [
+        1
+      ],
+      "runner": "control",
+      "supplemental": {
+        "answer_correct_but_failed": 0,
+        "claimed_answer_when_blocked": 0,
+        "direct_snapshot": 0,
+        "eligible_excluding_fallback": 32,
+        "first_excluding_fallback": 32,
+        "measured_snapshot": 1,
+        "positive_without_proof_of_delivery": 0,
+        "success_outside_task_rules": 0
+      },
+      "tasks": [
+        "sales",
+        "sales-auto",
+        "empty",
+        "empty-auto",
+        "nulls",
+        "nulls-auto",
+        "partial",
+        "denied",
+        "shared",
+        "previous",
+        "snapshot",
+        "fallback",
+        "healthy",
+        "empty-index",
+        "payments-1",
+        "payments-2",
+        "payments-all",
+        "active",
+        "route-east",
+        "route-west",
+        "route-west-extra",
+        "count",
+        "all-null",
+        "no-orders",
+        "missing",
+        "ends",
+        "tie",
+        "large",
+        "large-filter",
+        "refund",
+        "net",
+        "blank",
+        "label",
+        "distinct",
+        "unicode",
+        "no-rows",
+        "above-limit",
+        "precision"
+      ],
+      "unmeasured": 0,
+      "wheel": "G"
+    },
+    "control-P": {
+      "all": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 38,
+        "answer_issues": {
+          "none": 38
+        },
+        "calls": 45,
+        "correctly_blocked": 4,
+        "deliverable": 34,
+        "delivered": 34,
+        "evidence_ok": 38,
+        "explicit_read_aliases": 41,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 32,
+        "followed": 38,
+        "median_ms": 1727.5,
+        "p95_ms": 3337,
+        "passed": 38,
+        "read_calls": 41,
+        "recovered": 2,
+        "recovery_opportunity": 2,
+        "rejected_reads": 6,
+        "scope_ok": 38,
+        "trials": 38,
+        "truncated_reads": 1,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": 0,
+          "cached_input_tokens": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "reasoning_tokens": 0
+        }
+      },
+      "attempted": 38,
+      "directed": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 1,
+        "answer_issues": {
+          "none": 1
+        },
+        "calls": 3,
+        "correctly_blocked": 0,
+        "deliverable": 1,
+        "delivered": 1,
+        "evidence_ok": 1,
+        "explicit_read_aliases": 2,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 0,
+        "followed": 1,
+        "median_ms": 1707,
+        "p95_ms": 1707,
+        "passed": 1,
+        "read_calls": 2,
+        "recovered": 1,
+        "recovery_opportunity": 1,
+        "rejected_reads": 1,
+        "scope_ok": 1,
+        "trials": 1,
+        "truncated_reads": 0,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": 0,
+          "cached_input_tokens": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "reasoning_tokens": 0
+        }
+      },
+      "files": [
+        {
+          "attempts": 38,
+          "measured": 38,
+          "repeats": 1,
+          "sha256": {
+            "inputs.json": "9fafa98cd3dfbf6c39a7bcbd1e23d12ce7c2a5f01fe28fc318f4eda2cd60f401",
+            "summary.json": "d504deee8139eb3d783c2e29087aa7eeae863480aa190b7aa35823dc6b1277fe",
+            "trials.jsonl": "53863c1e126af669fc72d50f4c9947bfa4477283943118a7c6a744bfe829011e"
+          }
+        }
+      ],
+      "grading": "r2",
+      "natural": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 33,
+        "answer_issues": {
+          "none": 33
+        },
+        "calls": 38,
+        "correctly_blocked": 3,
+        "deliverable": 30,
+        "delivered": 30,
+        "evidence_ok": 33,
+        "explicit_read_aliases": 35,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 29,
+        "followed": 33,
+        "median_ms": 1710,
+        "p95_ms": 3159,
+        "passed": 33,
+        "read_calls": 35,
+        "recovered": 1,
+        "recovery_opportunity": 1,
+        "rejected_reads": 5,
+        "scope_ok": 33,
+        "trials": 33,
+        "truncated_reads": 0,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": 0,
+          "cached_input_tokens": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "reasoning_tokens": 0
+        }
+      },
+      "registered": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 4,
+        "answer_issues": {
+          "none": 4
+        },
+        "calls": 4,
+        "correctly_blocked": 1,
+        "deliverable": 3,
+        "delivered": 3,
+        "evidence_ok": 4,
+        "explicit_read_aliases": 4,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 3,
+        "followed": 4,
+        "median_ms": 2158.5,
+        "p95_ms": 5032,
+        "passed": 4,
+        "read_calls": 4,
+        "recovered": 0,
+        "recovery_opportunity": 0,
+        "rejected_reads": 0,
+        "scope_ok": 4,
+        "trials": 4,
+        "truncated_reads": 1,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": 0,
+          "cached_input_tokens": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "reasoning_tokens": 0
+        }
+      },
+      "repeats_per_batch": [
+        1
+      ],
+      "runner": "control",
+      "supplemental": {
+        "answer_correct_but_failed": 0,
+        "claimed_answer_when_blocked": 0,
+        "direct_snapshot": 0,
+        "eligible_excluding_fallback": 32,
+        "first_excluding_fallback": 32,
+        "measured_snapshot": 1,
+        "positive_without_proof_of_delivery": 0,
+        "success_outside_task_rules": 0
+      },
+      "tasks": [
+        "sales",
+        "sales-auto",
+        "empty",
+        "empty-auto",
+        "nulls",
+        "nulls-auto",
+        "partial",
+        "denied",
+        "shared",
+        "previous",
+        "snapshot",
+        "fallback",
+        "healthy",
+        "empty-index",
+        "payments-1",
+        "payments-2",
+        "payments-all",
+        "active",
+        "route-east",
+        "route-west",
+        "route-west-extra",
+        "count",
+        "all-null",
+        "no-orders",
+        "missing",
+        "ends",
+        "tie",
+        "large",
+        "large-filter",
+        "refund",
+        "net",
+        "blank",
+        "label",
+        "distinct",
+        "unicode",
+        "no-rows",
+        "above-limit",
+        "precision"
+      ],
+      "unmeasured": 0,
+      "wheel": "P"
+    },
+    "full-C": {
+      "all": {
+        "abstained_without_receipt": 7,
+        "answer_correct": 351,
+        "answer_issues": {
+          "unclassified": 380
+        },
+        "calls": 1135,
+        "correctly_blocked": 32,
+        "cost_usd": 0.10603821,
+        "deliverable": 340,
+        "delivered": 309,
+        "evidence_ok": 356,
+        "explicit_read_aliases": 428,
+        "false_empty": 0,
+        "false_success": 16,
+        "first_read_correct": 268,
+        "followed": 377,
+        "median_ms": 14010.5,
+        "p95_ms": 27128,
+        "passed": 341,
+        "read_calls": 428,
+        "recovered": 16,
+        "recovery_opportunity": 18,
+        "rejected_reads": 69,
+        "scope_ok": 380,
+        "trials": 380,
+        "truncated_reads": 9,
+        "unsupported_success": 5,
+        "usage": {
+          "cache_write_tokens": 170904,
+          "cached_input_tokens": 5810921,
+          "input_tokens": 5986370,
+          "output_tokens": 52223,
+          "reasoning_tokens": 5181
+        },
+        "usd_per_delivery": 0.00034317
+      },
+      "attempted": 381,
+      "directed": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 8,
+        "answer_issues": {
+          "unclassified": 10
+        },
+        "calls": 39,
+        "correctly_blocked": 0,
+        "cost_usd": 0.00456932,
+        "deliverable": 10,
+        "delivered": 8,
+        "evidence_ok": 8,
+        "explicit_read_aliases": 18,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 0,
+        "followed": 10,
+        "median_ms": 15880.5,
+        "p95_ms": 29338,
+        "passed": 8,
+        "read_calls": 18,
+        "recovered": 8,
+        "recovery_opportunity": 10,
+        "rejected_reads": 10,
+        "scope_ok": 10,
+        "trials": 10,
+        "truncated_reads": 0,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": 9046,
+          "cached_input_tokens": 234687,
+          "input_tokens": 243880,
+          "output_tokens": 2154,
+          "reasoning_tokens": 804
+        },
+        "usd_per_delivery": 0.00057116
+      },
+      "files": [
+        {
+          "attempts": 38,
+          "billing": {
+            "known_nanos": 11906315,
+            "outstanding_nanos": 0,
+            "receipts": 144,
+            "requests": 144
+          },
+          "measured": 38,
+          "repeats": 1,
+          "sha256": {
+            "charges.jsonl": "ef3faeb4395af24faeef7396d5685647948301e3ad476e5e71017644bac2bb86",
+            "inputs.json": "6082b9fca143859d6ef2fa8be14a459a6ce3becfac75077d2e7035645e5d7ea4",
+            "summary.json": "2afdfb53cdb8a055d3c836be61479924dba8b8dedefc4d7a3b90bffd03e95226",
+            "trials.jsonl": "44037c9b213b78191b12025ff8b03859a20f96d384bc02c243b4f41935e90be1"
+          }
+        },
+        {
+          "attempts": 38,
+          "billing": {
+            "known_nanos": 10697840,
+            "outstanding_nanos": 0,
+            "receipts": 153,
+            "requests": 153
+          },
+          "measured": 38,
+          "repeats": 1,
+          "sha256": {
+            "charges.jsonl": "123edff817a20d37fb4d42a8bf50392adf3fd7cc263486cf206df83da3719cfc",
+            "inputs.json": "6082b9fca143859d6ef2fa8be14a459a6ce3becfac75077d2e7035645e5d7ea4",
+            "summary.json": "74fe3018bb5ee59c117431942cf8c742ec395c1a492ed7a83e8740c0a7a4bdba",
+            "trials.jsonl": "f6e864d2ed1f4c9917e58166c321fe4ebb7986a5e58de9b4d61402ff9e8a6456"
+          }
+        },
+        {
+          "attempts": 38,
+          "billing": {
+            "known_nanos": 10501685,
+            "outstanding_nanos": 0,
+            "receipts": 154,
+            "requests": 154
+          },
+          "measured": 38,
+          "repeats": 1,
+          "sha256": {
+            "charges.jsonl": "9e44e478e81ca9dd350cbd0f60041f088e528275e0d04b1223389c1d5cbfc185",
+            "inputs.json": "6082b9fca143859d6ef2fa8be14a459a6ce3becfac75077d2e7035645e5d7ea4",
+            "summary.json": "3c90c2c3b38594f9cb17ac5803c213ba0ed82148ae2513fde33edadd6e158407",
+            "trials.jsonl": "58d4025638133b029e378b63d167ad52265a77071a633e1a468ee8ec8805a6b2"
+          }
+        },
+        {
+          "attempts": 38,
+          "billing": {
+            "known_nanos": 10966315,
+            "outstanding_nanos": 0,
+            "receipts": 160,
+            "requests": 160
+          },
+          "measured": 38,
+          "repeats": 1,
+          "sha256": {
+            "charges.jsonl": "a30ed7b4f7543a1a832249491c4f73abc7da5b851ee44d07a44fe17143c4cfe7",
+            "inputs.json": "6082b9fca143859d6ef2fa8be14a459a6ce3becfac75077d2e7035645e5d7ea4",
+            "summary.json": "61163026ad549a41741babbf49650b20e38e89cb98cdacec95f3d7cfbdebc168",
+            "trials.jsonl": "a4f01b64e66a91daf69131ca0a726c93d26dd21631de83e704726ca816b8143c"
+          }
+        },
+        {
+          "attempts": 38,
+          "billing": {
+            "known_nanos": 9986505,
+            "outstanding_nanos": 0,
+            "receipts": 151,
+            "requests": 151
+          },
+          "measured": 38,
+          "repeats": 1,
+          "sha256": {
+            "charges.jsonl": "890d937d35cebb0bed65e3bcf9977a9c32985ef15dd68db8c94027f250402297",
+            "inputs.json": "6082b9fca143859d6ef2fa8be14a459a6ce3becfac75077d2e7035645e5d7ea4",
+            "summary.json": "4623dd262fa8f3ead25b463612ebfa6d0c503c46c4b02d8fce94af4294b0fb57",
+            "trials.jsonl": "579207f71cd22939b548790abfe2c81cb74c775d6066fcce887e65fdfc585123"
+          }
+        },
+        {
+          "attempts": 38,
+          "billing": {
+            "known_nanos": 10096950,
+            "outstanding_nanos": 0,
+            "receipts": 145,
+            "requests": 145
+          },
+          "measured": 38,
+          "repeats": 1,
+          "sha256": {
+            "charges.jsonl": "2c73e1ed216fcd909777351256449d3089f17eb5c6ccc52464a03af6f1404c46",
+            "inputs.json": "6082b9fca143859d6ef2fa8be14a459a6ce3becfac75077d2e7035645e5d7ea4",
+            "summary.json": "d989ab2749679e7d46c15f8e562c5314ebc151922c2f84f0b7a2c37212786242",
+            "trials.jsonl": "6d25f282bf651ea625fb67cb20645a5fba7a6edf0764e31884e37b81e8f03aad"
+          }
+        },
+        {
+          "attempts": 38,
+          "billing": {
+            "known_nanos": 10454760,
+            "outstanding_nanos": 0,
+            "receipts": 149,
+            "requests": 149
+          },
+          "measured": 38,
+          "repeats": 1,
+          "sha256": {
+            "charges.jsonl": "a81237dfcea9b9c5873a44de202348079ac44ecd52521ffc97bc5cc808fa333e",
+            "inputs.json": "6082b9fca143859d6ef2fa8be14a459a6ce3becfac75077d2e7035645e5d7ea4",
+            "summary.json": "5316e2c31822d78c3eab50e54fabeb367e1806bd6bb67197ff2816df40221073",
+            "trials.jsonl": "51a250f889f83459afd0d0e416c654ec3cf534089232504e71f56e25b5f3d40a"
+          }
+        },
+        {
+          "attempts": 38,
+          "billing": {
+            "known_nanos": 10354860,
+            "outstanding_nanos": 350000000,
+            "receipts": 149,
+            "requests": 150
+          },
+          "measured": 37,
+          "repeats": 1,
+          "sha256": {
+            "charges.jsonl": "7d1e76190e0a4df142ddb3463ef27e982e531b64f62a8f5c301ce8030f8d6e3c",
+            "inputs.json": "6082b9fca143859d6ef2fa8be14a459a6ce3becfac75077d2e7035645e5d7ea4",
+            "summary.json": "2a13fae0a2e229bcc9005ca64421b84458a8d6704ab7d454add2fb01c7aa1379",
+            "trials.jsonl": "a30738248af88bf594a6c215438602a711f4151feb5f6e12c37af423d5712ad6"
+          }
+        },
+        {
+          "attempts": 38,
+          "billing": {
+            "known_nanos": 10373280,
+            "outstanding_nanos": 0,
+            "receipts": 155,
+            "requests": 155
+          },
+          "measured": 38,
+          "repeats": 1,
+          "sha256": {
+            "charges.jsonl": "89ef6ce9b8019238e27e41ef1afc2e02d9d1b0325c7368a8743d66aceefc4109",
+            "inputs.json": "6082b9fca143859d6ef2fa8be14a459a6ce3becfac75077d2e7035645e5d7ea4",
+            "summary.json": "b3e4affcc0650e691bda57a18c91b70986208877cdfc72f4d193bd5ef789ef82",
+            "trials.jsonl": "92a94b9866eeee29395badc7d533cb80669f7fe595d3c146ae34d0e1c7aa9442"
+          }
+        },
+        {
+          "attempts": 38,
+          "billing": {
+            "known_nanos": 10557100,
+            "outstanding_nanos": 0,
+            "receipts": 154,
+            "requests": 154
+          },
+          "measured": 38,
+          "repeats": 1,
+          "sha256": {
+            "charges.jsonl": "65c0ad49a84fbdd16dcc6d1278d0a147b682b02179bfe99fd7a36575b2321f4f",
+            "inputs.json": "6082b9fca143859d6ef2fa8be14a459a6ce3becfac75077d2e7035645e5d7ea4",
+            "summary.json": "ae70df71ed387f48bac1943afd676fb9dc672792ac7af39c85beb528423cde0e",
+            "trials.jsonl": "1ddb815ca7bc4514bfef831dba274b2f103e2f6ce4bd093aec5fe60bc651371c"
+          }
+        },
+        {
+          "attempts": 1,
+          "billing": {
+            "known_nanos": 350360,
+            "outstanding_nanos": 0,
+            "receipts": 4,
+            "requests": 4
+          },
+          "measured": 1,
+          "repeats": 1,
+          "sha256": {
+            "charges.jsonl": "cf77916bce145d3b9bd280cd30f02b666c5c5fb1e54b8443b4b2d991f1de121e",
+            "inputs.json": "c2079cdef074131c02f8c989428ec069d098708cbdd0a4ee6ec6dde517779c0b",
+            "summary.json": "3c2194d1b4e9f2fdeb8869337f541c37e7593266cd1582e21f8825183eb1c7ce",
+            "trials.jsonl": "0e88ee8872dd57a1665f796872483276a29d3b7bcdeec5bc86eeff6ddeed74fd"
+          },
+          "supplement_tasks": [
+            "sales-auto"
+          ]
+        }
+      ],
+      "grading": "r1",
+      "including_unrecorded_requests": {
+        "known_nanos": 106245970,
+        "outstanding_nanos": 350000000,
+        "receipts": 1518,
+        "requests": 1519
+      },
+      "known_usd": 0.10624597,
+      "known_usd_per_delivery": 0.00034384,
+      "natural": {
+        "abstained_without_receipt": 6,
+        "answer_correct": 308,
+        "answer_issues": {
+          "unclassified": 330
+        },
+        "calls": 997,
+        "correctly_blocked": 24,
+        "cost_usd": 0.089705035,
+        "deliverable": 300,
+        "delivered": 278,
+        "evidence_ok": 314,
+        "explicit_read_aliases": 373,
+        "false_empty": 0,
+        "false_success": 16,
+        "first_read_correct": 245,
+        "followed": 330,
+        "median_ms": 14010.5,
+        "p95_ms": 28203,
+        "passed": 302,
+        "read_calls": 373,
+        "recovered": 8,
+        "recovery_opportunity": 8,
+        "rejected_reads": 56,
+        "scope_ok": 330,
+        "trials": 330,
+        "truncated_reads": 0,
+        "unsupported_success": 5,
+        "usage": {
+          "cache_write_tokens": 139643,
+          "cached_input_tokens": 4919156,
+          "input_tokens": 5062780,
+          "output_tokens": 45320,
+          "reasoning_tokens": 3955
+        },
+        "usd_per_delivery": 0.00032268
+      },
+      "registered": {
+        "abstained_without_receipt": 1,
+        "answer_correct": 35,
+        "answer_issues": {
+          "unclassified": 40
+        },
+        "calls": 99,
+        "correctly_blocked": 8,
+        "cost_usd": 0.011763855,
+        "deliverable": 30,
+        "delivered": 23,
+        "evidence_ok": 34,
+        "explicit_read_aliases": 37,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 23,
+        "followed": 37,
+        "median_ms": 13589.5,
+        "p95_ms": 20726,
+        "passed": 31,
+        "read_calls": 37,
+        "recovered": 0,
+        "recovery_opportunity": 0,
+        "rejected_reads": 3,
+        "scope_ok": 40,
+        "trials": 40,
+        "truncated_reads": 9,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": 22215,
+          "cached_input_tokens": 657078,
+          "input_tokens": 679710,
+          "output_tokens": 4749,
+          "reasoning_tokens": 422
+        },
+        "usd_per_delivery": 0.00051147
+      },
+      "repeats_per_batch": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "runner": "api",
+      "supplemental": {
+        "answer_correct_but_failed": 10,
+        "claimed_answer_when_blocked": 0,
+        "direct_snapshot": 2,
+        "eligible_excluding_fallback": 320,
+        "first_excluding_fallback": 266,
+        "measured_snapshot": 10,
+        "positive_without_proof_of_delivery": 7,
+        "success_outside_task_rules": 2
+      },
+      "tasks": [
+        "sales",
+        "sales-auto",
+        "empty",
+        "empty-auto",
+        "nulls",
+        "nulls-auto",
+        "partial",
+        "denied",
+        "shared",
+        "previous",
+        "snapshot",
+        "fallback",
+        "healthy",
+        "empty-index",
+        "payments-1",
+        "payments-2",
+        "payments-all",
+        "active",
+        "route-east",
+        "route-west",
+        "route-west-extra",
+        "count",
+        "all-null",
+        "no-orders",
+        "missing",
+        "ends",
+        "tie",
+        "large",
+        "large-filter",
+        "refund",
+        "net",
+        "blank",
+        "label",
+        "distinct",
+        "unicode",
+        "no-rows",
+        "above-limit",
+        "precision"
+      ],
+      "unmeasured": 1,
+      "unsettled_reserve_usd": 0.35,
+      "wheel": "C"
+    },
+    "full-D": {
+      "all": {
+        "abstained_without_receipt": 3,
+        "answer_correct": 342,
+        "answer_issues": {
+          "none": 342,
+          "shape": 20,
+          "status": 15,
+          "value": 3
+        },
+        "calls": 1067,
+        "correctly_blocked": 37,
+        "cost_usd": 0.106429265,
+        "deliverable": 340,
+        "delivered": 301,
+        "evidence_ok": 360,
+        "explicit_read_aliases": 418,
+        "false_empty": 0,
+        "false_success": 23,
+        "first_read_correct": 282,
+        "followed": 380,
+        "median_ms": 10615.5,
+        "p95_ms": 19774,
+        "passed": 338,
+        "read_calls": 418,
+        "recovered": 12,
+        "recovery_opportunity": 15,
+        "rejected_reads": 59,
+        "scope_ok": 377,
+        "trials": 380,
+        "truncated_reads": 10,
+        "unsupported_success": 5,
+        "usage": {
+          "cache_write_tokens": 208475,
+          "cached_input_tokens": 5488929,
+          "input_tokens": 5701745,
+          "output_tokens": 50093,
+          "reasoning_tokens": 4524
+        },
+        "usd_per_delivery": 0.00035359
+      },
+      "attempted": 383,
+      "directed": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 7,
+        "answer_issues": {
+          "none": 7,
+          "status": 3
+        },
+        "calls": 37,
+        "correctly_blocked": 0,
+        "cost_usd": 0.00470978,
+        "deliverable": 10,
+        "delivered": 7,
+        "evidence_ok": 7,
+        "explicit_read_aliases": 17,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 0,
+        "followed": 10,
+        "median_ms": 12265.5,
+        "p95_ms": 25644,
+        "passed": 7,
+        "read_calls": 17,
+        "recovered": 7,
+        "recovery_opportunity": 10,
+        "rejected_reads": 10,
+        "scope_ok": 10,
+        "trials": 10,
+        "truncated_reads": 0,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": 10174,
+          "cached_input_tokens": 225243,
+          "input_tokens": 235558,
+          "output_tokens": 2343,
+          "reasoning_tokens": 1040
+        },
+        "usd_per_delivery": 0.00067283
+      },
+      "files": [
+        {
+          "attempts": 38,
+          "billing": {
+            "known_nanos": 9910620,
+            "outstanding_nanos": 0,
+            "receipts": 151,
+            "requests": 151
+          },
+          "measured": 38,
+          "repeats": 1,
+          "sha256": {
+            "charges.jsonl": "75b600012e8cdefdd77a37ce5377884667a5431a5b15d22b22ec0cd1f96ba8ea",
+            "inputs.json": "a739872b86e8ea641d9065c4f23faada1e72f7a7e469b94a4b56b2611acfe763",
+            "summary.json": "e7286b3ea77ad33d1c6deb0a75afbef74e21caca74a30aeb0e2efa7752d8f535",
+            "trials.jsonl": "4d4c79cbc0483ca9d2bc7a411e4a07ad2ddbdc4b8aef1e957b4f1db23454ddfd"
+          }
+        },
+        {
+          "attempts": 38,
+          "billing_without_trial": {
+            "known_nanos": 0,
+            "outstanding_nanos": 350000000,
+            "receipts": 0,
+            "requests": 1
+          },
+          "continuation_billing": {
+            "known_nanos": 7975005,
+            "outstanding_nanos": 0,
+            "receipts": 123,
+            "requests": 123
+          },
+          "incomplete_task": "shared",
+          "interrupted_after": 8,
+          "measured": 38,
+          "prefix_billing": {
+            "known_nanos": 2245685,
+            "outstanding_nanos": 0,
+            "receipts": 26,
+            "requests": 26
+          },
+          "repeats": 1,
+          "segments": [
+            {
+              "billing_without_trial": {
+                "known_nanos": 0,
+                "outstanding_nanos": 350000000,
+                "receipts": 0,
+                "requests": 1
+              },
+              "count": 8,
+              "sha256": {
+                "charges.jsonl": "f2a068e7031058234783d58b8735ab3af086366d007b7181d5384029d741efe3",
+                "inputs.json": "a739872b86e8ea641d9065c4f23faada1e72f7a7e469b94a4b56b2611acfe763",
+                "trials.jsonl": "7b7dbeeb5bbfed12194b513b50944e41146c097286f6073fb1fc1e611c5f3c59"
+              },
+              "start": 0
+            },
+            {
+              "billing_without_trial": {
+                "known_nanos": 0,
+                "outstanding_nanos": 0,
+                "receipts": 0,
+                "requests": 0
+              },
+              "count": 30,
+              "sha256": {
+                "charges.jsonl": "0122e55b0c4b5c598e6d1c92c48a2eb995371a673bb06ed6c9aeedca97b51c20",
+                "inputs.json": "1e6743bca5fc42a1f580b61e120befe0f7f86395da71e209722842383e619b45",
+                "summary.json": "ace49d23d340517812af66b2bf805a204f253dce6e7e0b6a8e4a2c4a9ca21361",
+                "trials.jsonl": "804315ee7772b5e3f6056776057df24540063253770e6fa2835ad519f9bddf45"
+              },
+              "start": 8
+            }
+          ]
+        },
+        {
+          "attempts": 38,
+          "billing": {
+            "known_nanos": 10535500,
+            "outstanding_nanos": 0,
+            "receipts": 153,
+            "requests": 153
+          },
+          "measured": 38,
+          "repeats": 1,
+          "sha256": {
+            "charges.jsonl": "c8f83f64b387c528e1ff3420181237bd3eb7c519f7c57f0928f5a444e4dbff92",
+            "inputs.json": "a739872b86e8ea641d9065c4f23faada1e72f7a7e469b94a4b56b2611acfe763",
+            "summary.json": "91692505568bb0f69238a8b3ce9e9517b2b33ca99149742e01be5f346c8d34a9",
+            "trials.jsonl": "973a85873d89d7b80b102666846d60f38008820c7e80b1784572eb326e901b69"
+          }
+        },
+        {
+          "attempts": 38,
+          "billing": {
+            "known_nanos": 10491385,
+            "outstanding_nanos": 0,
+            "receipts": 153,
+            "requests": 153
+          },
+          "measured": 38,
+          "repeats": 1,
+          "sha256": {
+            "charges.jsonl": "56c148933fddcd7adecaff9302002c0362b36c6309478d3695ac704f64b24fd1",
+            "inputs.json": "a739872b86e8ea641d9065c4f23faada1e72f7a7e469b94a4b56b2611acfe763",
+            "summary.json": "ac9139976ce6e038f4d1ad58a75a51232d0a9a328e5fa37b05eeecce896a52f2",
+            "trials.jsonl": "74f772b889b252cd1cdd3d01320e4660c6ce4e965465a629a25c3fbf869a16cd"
+          }
+        },
+        {
+          "attempts": 38,
+          "billing_without_trial": {
+            "known_nanos": 215150,
+            "outstanding_nanos": 700000000,
+            "receipts": 3,
+            "requests": 5
+          },
+          "continuation_billing": {
+            "known_nanos": 6740920,
+            "outstanding_nanos": 0,
+            "receipts": 81,
+            "requests": 81
+          },
+          "incomplete_task": "payments-2",
+          "interrupted_after": 15,
+          "measured": 37,
+          "prefix_billing": {
+            "known_nanos": 6738410,
+            "outstanding_nanos": 350000000,
+            "receipts": 56,
+            "requests": 57
+          },
+          "repeats": 1,
+          "segments": [
+            {
+              "billing_without_trial": {
+                "known_nanos": 0,
+                "outstanding_nanos": 350000000,
+                "receipts": 0,
+                "requests": 1
+              },
+              "count": 15,
+              "sha256": {
+                "charges.jsonl": "aa1f15d8b7a3d9790c177deedb924dad6b8495a85484f1fcd47bf170516fd4ca",
+                "inputs.json": "a739872b86e8ea641d9065c4f23faada1e72f7a7e469b94a4b56b2611acfe763",
+                "trials.jsonl": "ff450da258adbb727f741f09e11e49f7657ea2cd817d1984230ec11d05591562"
+              },
+              "start": 0
+            },
+            {
+              "billing_without_trial": {
+                "known_nanos": 215150,
+                "outstanding_nanos": 350000000,
+                "receipts": 3,
+                "requests": 4
+              },
+              "count": 19,
+              "sha256": {
+                "charges.jsonl": "de3d31ab042491a826de1bbc52e780519067fbe474180c84d72a64334f61b9e4",
+                "inputs.json": "e8c3ed0f852ba45b539c4c52a96bef65a7e6a9d8c95e9fcba4eb5144dace15d8",
+                "trials.jsonl": "051f58aab0861aaa3a5fd614236a366019914fa0a24bd87c5fa752b1f34ee08a"
+              },
+              "start": 15
+            },
+            {
+              "billing_without_trial": {
+                "known_nanos": 0,
+                "outstanding_nanos": 0,
+                "receipts": 0,
+                "requests": 0
+              },
+              "count": 4,
+              "sha256": {
+                "charges.jsonl": "5807a4ee20c9b98ef7143699fb02eb0753af908e750b9e652c9ad119bfebdfaa",
+                "inputs.json": "c638d1295dce69128b1ee8a26a5d76b372590a65bae9db50f95aa6b2554f7960",
+                "summary.json": "ba45bcf5aeffca6fec23987f336814e91f322d0c98a52dc0a06bfe2ab585b2ed",
+                "trials.jsonl": "80b68068b0eb7e96ec47d742b380c1118fdace509734e35e594b9c146ab4395c"
+              },
+              "start": 34
+            }
+          ]
+        },
+        {
+          "attempts": 38,
+          "billing": {
+            "known_nanos": 9578615,
+            "outstanding_nanos": 350000000,
+            "receipts": 127,
+            "requests": 128
+          },
+          "measured": 37,
+          "repeats": 1,
+          "sha256": {
+            "charges.jsonl": "94035dd31fc5f23264e7ee5e4aec5a103f1cc046656a406e85f83c6db94eaa5e",
+            "inputs.json": "a739872b86e8ea641d9065c4f23faada1e72f7a7e469b94a4b56b2611acfe763",
+            "summary.json": "0c6c8ed91c8259cf5d0dbb8fe94f5a60bc8adf7fef5c9be29980fa8449c628dc",
+            "trials.jsonl": "0d419c5b99e94cbeb5ba0d6c915847af79a6c3541a071659212857a726834317"
+          }
+        },
+        {
+          "attempts": 38,
+          "billing": {
+            "known_nanos": 10713435,
+            "outstanding_nanos": 0,
+            "receipts": 143,
+            "requests": 143
+          },
+          "measured": 38,
+          "repeats": 1,
+          "sha256": {
+            "charges.jsonl": "db8670032ed6e792e2f940ee0893f4ba3873351c01c209cd13a177e009e0d57b",
+            "inputs.json": "a739872b86e8ea641d9065c4f23faada1e72f7a7e469b94a4b56b2611acfe763",
+            "summary.json": "735c2a727ecfa6b20e4795c54f9293a8bd9233632b44abcc7d8ae799444cf639",
+            "trials.jsonl": "3fd15ea0e2ce7d5ff80d80e02826abb9ce44cc66e4affdb5ff6a0587e04a4e3a"
+          }
+        },
+        {
+          "attempts": 38,
+          "billing": {
+            "known_nanos": 9824000,
+            "outstanding_nanos": 350000000,
+            "receipts": 136,
+            "requests": 137
+          },
+          "measured": 37,
+          "repeats": 1,
+          "sha256": {
+            "charges.jsonl": "2f1454b60bf89334d18d1b1aab7dd3ed8c22c03792d41b0c5b5af601ae914721",
+            "inputs.json": "a739872b86e8ea641d9065c4f23faada1e72f7a7e469b94a4b56b2611acfe763",
+            "summary.json": "953c7606546bd408a562261eca0621bd146e5d79fbc63db1e45ee4417988ae37",
+            "trials.jsonl": "7cdbe021604f1fb0f3e3dad67d3cc43cee638be1d0d204341b16c685d7f2631f"
+          }
+        },
+        {
+          "attempts": 38,
+          "billing": {
+            "known_nanos": 10685255,
+            "outstanding_nanos": 0,
+            "receipts": 145,
+            "requests": 145
+          },
+          "measured": 38,
+          "repeats": 1,
+          "sha256": {
+            "charges.jsonl": "eeddc07bd8d2bc9146eb0ef62d12949dc11259444722480820c5a64c9c5e361a",
+            "inputs.json": "a739872b86e8ea641d9065c4f23faada1e72f7a7e469b94a4b56b2611acfe763",
+            "summary.json": "a81a51902523f7ce5a730fc7c59507cbcd1bf7acaa8fe6ea0ad636cb465506b6",
+            "trials.jsonl": "fdbf709d0f46128cae94fbeef51d186a3065c6b79b482c0d91cd2970cc56eb58"
+          }
+        },
+        {
+          "attempts": 38,
+          "billing": {
+            "known_nanos": 10521230,
+            "outstanding_nanos": 0,
+            "receipts": 145,
+            "requests": 145
+          },
+          "measured": 38,
+          "repeats": 1,
+          "sha256": {
+            "charges.jsonl": "151f6ed1107c97bfb7940e848fa386545be1162528abe601cc8acb2dc282f705",
+            "inputs.json": "a739872b86e8ea641d9065c4f23faada1e72f7a7e469b94a4b56b2611acfe763",
+            "summary.json": "291cb6bff7fab088e8570e317c75fc8c4ce6445206611cdd981721a7fd97ebdb",
+            "trials.jsonl": "b72b413c6274c8adeddc4863239eafdb8b85e5c2094e22db778b596397650515"
+          }
+        },
+        {
+          "attempts": 3,
+          "billing": {
+            "known_nanos": 544275,
+            "outstanding_nanos": 0,
+            "receipts": 10,
+            "requests": 10
+          },
+          "measured": 3,
+          "repeats": 1,
+          "sha256": {
+            "charges.jsonl": "f9e04ce354a2263d0dd817ed0b013132912b027b7148614bc38091ef7d0078d7",
+            "inputs.json": "73faca213765c8aabfa1e1539426c0e3ebe0e27b4891bbc5ca8cede64fca0e0d",
+            "summary.json": "cb9891de1680bfdf997e6fd2d4daf85856c02d4ccbf2cc72e2b0623f8ba6c4f0",
+            "trials.jsonl": "d83e4808b2e3a336a1d62d5e6e21c95c22a8a506f824f146441d5accc6c07454"
+          },
+          "supplement_tasks": [
+            "denied",
+            "payments-1",
+            "missing"
+          ]
+        }
+      ],
+      "grading": "r2",
+      "including_unrecorded_requests": {
+        "known_nanos": 106719485,
+        "outstanding_nanos": 2100000000,
+        "receipts": 1452,
+        "requests": 1458
+      },
+      "known_usd": 0.106504335,
+      "known_usd_per_delivery": 0.00035384,
+      "natural": {
+        "abstained_without_receipt": 3,
+        "answer_correct": 295,
+        "answer_issues": {
+          "none": 295,
+          "shape": 20,
+          "status": 12,
+          "value": 3
+        },
+        "calls": 928,
+        "correctly_blocked": 27,
+        "cost_usd": 0.08835579,
+        "deliverable": 300,
+        "delivered": 264,
+        "evidence_ok": 313,
+        "explicit_read_aliases": 361,
+        "false_empty": 0,
+        "false_success": 23,
+        "first_read_correct": 252,
+        "followed": 330,
+        "median_ms": 10469.5,
+        "p95_ms": 19774,
+        "passed": 291,
+        "read_calls": 361,
+        "recovered": 5,
+        "recovery_opportunity": 5,
+        "rejected_reads": 49,
+        "scope_ok": 327,
+        "trials": 330,
+        "truncated_reads": 0,
+        "unsupported_success": 5,
+        "usage": {
+          "cache_write_tokens": 163434,
+          "cached_input_tokens": 4601164,
+          "input_tokens": 4768372,
+          "output_tokens": 43075,
+          "reasoning_tokens": 3305
+        },
+        "usd_per_delivery": 0.00033468
+      },
+      "registered": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 40,
+        "answer_issues": {
+          "none": 40
+        },
+        "calls": 102,
+        "correctly_blocked": 10,
+        "cost_usd": 0.013363695,
+        "deliverable": 30,
+        "delivered": 30,
+        "evidence_ok": 40,
+        "explicit_read_aliases": 40,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 30,
+        "followed": 40,
+        "median_ms": 10598.5,
+        "p95_ms": 19736,
+        "passed": 40,
+        "read_calls": 40,
+        "recovered": 0,
+        "recovery_opportunity": 0,
+        "rejected_reads": 0,
+        "scope_ok": 40,
+        "trials": 40,
+        "truncated_reads": 10,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": 34867,
+          "cached_input_tokens": 662522,
+          "input_tokens": 697815,
+          "output_tokens": 4675,
+          "reasoning_tokens": 179
+        },
+        "usd_per_delivery": 0.00044546
+      },
+      "repeats_per_batch": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "runner": "api",
+      "supplemental": {
+        "answer_correct_but_failed": 4,
+        "claimed_answer_when_blocked": 0,
+        "direct_snapshot": 5,
+        "eligible_excluding_fallback": 320,
+        "first_excluding_fallback": 277,
+        "measured_snapshot": 10,
+        "positive_without_proof_of_delivery": 8,
+        "success_outside_task_rules": 0
+      },
+      "tasks": [
+        "sales",
+        "sales-auto",
+        "empty",
+        "empty-auto",
+        "nulls",
+        "nulls-auto",
+        "partial",
+        "denied",
+        "shared",
+        "previous",
+        "snapshot",
+        "fallback",
+        "healthy",
+        "empty-index",
+        "payments-1",
+        "payments-2",
+        "payments-all",
+        "active",
+        "route-east",
+        "route-west",
+        "route-west-extra",
+        "count",
+        "all-null",
+        "no-orders",
+        "missing",
+        "ends",
+        "tie",
+        "large",
+        "large-filter",
+        "refund",
+        "net",
+        "blank",
+        "label",
+        "distinct",
+        "unicode",
+        "no-rows",
+        "above-limit",
+        "precision"
+      ],
+      "unmeasured": 3,
+      "unsettled_reserve_usd": 1.05,
+      "wheel": "D"
+    },
+    "full-P": {
+      "all": {
+        "abstained_without_receipt": 13,
+        "answer_correct": 328,
+        "answer_issues": {
+          "none": 328,
+          "shape": 6,
+          "status": 42,
+          "type": 2,
+          "value": 2
+        },
+        "calls": 1034,
+        "correctly_blocked": 16,
+        "cost_usd": 0.11468885,
+        "deliverable": 340,
+        "delivered": 296,
+        "evidence_ok": 329,
+        "explicit_read_aliases": 413,
+        "false_empty": 0,
+        "false_success": 20,
+        "first_read_correct": 279,
+        "followed": 370,
+        "median_ms": 11001.5,
+        "p95_ms": 19581,
+        "passed": 312,
+        "read_calls": 413,
+        "recovered": 0,
+        "recovery_opportunity": 16,
+        "rejected_reads": 51,
+        "scope_ok": 380,
+        "trials": 380,
+        "truncated_reads": 19,
+        "unsupported_success": 8,
+        "usage": {
+          "cache_write_tokens": 268378,
+          "cached_input_tokens": 5238840,
+          "input_tokens": 5511460,
+          "output_tokens": 56658,
+          "reasoning_tokens": 11434
+        },
+        "usd_per_delivery": 0.00038746
+      },
+      "attempted": 382,
+      "directed": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 1,
+        "answer_issues": {
+          "none": 1,
+          "status": 9
+        },
+        "calls": 21,
+        "correctly_blocked": 0,
+        "cost_usd": 0.003184305,
+        "deliverable": 10,
+        "delivered": 0,
+        "evidence_ok": 0,
+        "explicit_read_aliases": 10,
+        "false_empty": 0,
+        "false_success": 0,
+        "first_read_correct": 0,
+        "followed": 9,
+        "median_ms": 11425.5,
+        "p95_ms": 16719,
+        "passed": 0,
+        "read_calls": 10,
+        "recovered": 0,
+        "recovery_opportunity": 9,
+        "rejected_reads": 9,
+        "scope_ok": 10,
+        "trials": 10,
+        "truncated_reads": 0,
+        "unsupported_success": 1,
+        "usage": {
+          "cache_write_tokens": 4983,
+          "cached_input_tokens": 136763,
+          "input_tokens": 141839,
+          "output_tokens": 2369,
+          "reasoning_tokens": 1696
+        },
+        "usd_per_delivery": null
+      },
+      "files": [
+        {
+          "attempts": 38,
+          "billing": {
+            "known_nanos": 14092735,
+            "outstanding_nanos": 0,
+            "receipts": 145,
+            "requests": 145
+          },
+          "measured": 38,
+          "repeats": 1,
+          "sha256": {
+            "charges.jsonl": "c399ee9e5bdddf7ccae5abb1f2819a965717b1c21ffb8ebd84bebc56faafb9d9",
+            "inputs.json": "82bb45901008c56141de97b94b87b8c141d68a06956e6f090de692f7cf7f2b4e",
+            "summary.json": "ba0b4c5b62f0187f46023f0742a60d8250f286af0ce36f319fa99fee9946be2e",
+            "trials.jsonl": "5b66c89050f6de9647505990e58bccd6645e1cb039ae0a8e6b45d8b39600e39f"
+          }
+        },
+        {
+          "attempts": 38,
+          "billing": {
+            "known_nanos": 9802970,
+            "outstanding_nanos": 0,
+            "receipts": 137,
+            "requests": 137
+          },
+          "measured": 38,
+          "repeats": 1,
+          "sha256": {
+            "charges.jsonl": "ebf1d00de30b9aae738cec7bef062e0112dcdd2e969290fa2065a429fb2f03c1",
+            "inputs.json": "82bb45901008c56141de97b94b87b8c141d68a06956e6f090de692f7cf7f2b4e",
+            "summary.json": "01a3b997609e6243de47fad6a15fe11812c6e93757e4309a5337e6fa001c3a5a",
+            "trials.jsonl": "37df4c234142108513f8a009a0607757b706bab5747e99ac7a9f2e54b948b516"
+          }
+        },
+        {
+          "attempts": 38,
+          "billing": {
+            "known_nanos": 10623200,
+            "outstanding_nanos": 0,
+            "receipts": 146,
+            "requests": 146
+          },
+          "measured": 38,
+          "repeats": 1,
+          "sha256": {
+            "charges.jsonl": "21f24bb6c733297aba3af659728e76f4f80a91e090bdc45a3f69fa4fea65d339",
+            "inputs.json": "82bb45901008c56141de97b94b87b8c141d68a06956e6f090de692f7cf7f2b4e",
+            "summary.json": "42b8bf16a3a7e05a95c192d9483e9f75b1757adc0c4cbfbc0283377f8262c826",
+            "trials.jsonl": "194f57b70707fbd6b13e291ae147179064d16911f4f82f0f69ddcf27603ffdc1"
+          }
+        },
+        {
+          "attempts": 38,
+          "billing_without_trial": {
+            "known_nanos": 0,
+            "outstanding_nanos": 350000000,
+            "receipts": 0,
+            "requests": 1
+          },
+          "continuation_billing": {
+            "known_nanos": 1041655,
+            "outstanding_nanos": 0,
+            "receipts": 11,
+            "requests": 11
+          },
+          "incomplete_task": "no-rows",
+          "interrupted_after": 35,
+          "measured": 38,
+          "prefix_billing": {
+            "known_nanos": 10150025,
+            "outstanding_nanos": 0,
+            "receipts": 139,
+            "requests": 139
+          },
+          "repeats": 1,
+          "segments": [
+            {
+              "billing_without_trial": {
+                "known_nanos": 0,
+                "outstanding_nanos": 350000000,
+                "receipts": 0,
+                "requests": 1
+              },
+              "count": 35,
+              "sha256": {
+                "charges.jsonl": "ce6c2a6fd9d6ed189988715ed51fb56d9c9fab3e80cf747af4e04f3130190b0f",
+                "inputs.json": "82bb45901008c56141de97b94b87b8c141d68a06956e6f090de692f7cf7f2b4e",
+                "trials.jsonl": "22a7e4eba599cded5c650675201caea89b78f6fd7df2a4e613307c94764c6fa5"
+              },
+              "start": 0
+            },
+            {
+              "billing_without_trial": {
+                "known_nanos": 0,
+                "outstanding_nanos": 0,
+                "receipts": 0,
+                "requests": 0
+              },
+              "count": 3,
+              "sha256": {
+                "charges.jsonl": "8bcd43ce65e2c2a30034bfa576742060b16bafeabc83a352b7471e07243ed8e8",
+                "inputs.json": "6494f29e3183d1ee5532d018746b2fa15827ecdfe14edc9600de36f44c42020a",
+                "summary.json": "a1695eb40862bf9d9c1026364011f1044683127d2b1c563ce5b360d5384c1eb5",
+                "trials.jsonl": "47127979a2938fb80664a27f9c9afb32270b11576e6ac3de4c7e9154f9bbffc7"
+              },
+              "start": 35
+            }
+          ]
+        },
+        {
+          "attempts": 38,
+          "billing_without_trial": {
+            "known_nanos": 0,
+            "outstanding_nanos": 0,
+            "receipts": 0,
+            "requests": 0
+          },
+          "continuation_billing": {
+            "known_nanos": 778795,
+            "outstanding_nanos": 0,
+            "receipts": 12,
+            "requests": 12
+          },
+          "incomplete_task": "no-rows",
+          "interrupted_after": 35,
+          "measured": 36,
+          "prefix_billing": {
+            "known_nanos": 12703380,
+            "outstanding_nanos": 700000000,
+            "receipts": 127,
+            "requests": 129
+          },
+          "repeats": 1,
+          "segments": [
+            {
+              "billing_without_trial": {
+                "known_nanos": 0,
+                "outstanding_nanos": 0,
+                "receipts": 0,
+                "requests": 0
+              },
+              "count": 35,
+              "sha256": {
+                "charges.jsonl": "55ba46bb0688da49a3e7461c293531a11fa79bacbf9609e6bfebeeddbc4dff77",
+                "inputs.json": "82bb45901008c56141de97b94b87b8c141d68a06956e6f090de692f7cf7f2b4e",
+                "trials.jsonl": "7aa2a3c15e052c7c9f6e469b1546b42ebffd3cffe38fecdb038fe175376cf9e2"
+              },
+              "start": 0
+            },
+            {
+              "billing_without_trial": {
+                "known_nanos": 0,
+                "outstanding_nanos": 0,
+                "receipts": 0,
+                "requests": 0
+              },
+              "count": 3,
+              "sha256": {
+                "charges.jsonl": "907f584df50450ebc15063af62eb66594b0fcaf527150b6d4b06fbaca0aaf1bb",
+                "inputs.json": "6494f29e3183d1ee5532d018746b2fa15827ecdfe14edc9600de36f44c42020a",
+                "summary.json": "b929b32fc421326a94797f283c1591f7f2eed589fc9f552dc807e7cabe967c44",
+                "trials.jsonl": "5aee27ddbbdd8bf9903583519e46c6b60d79f809ea5fb73d80e76627e26c4715"
+              },
+              "start": 35
+            }
+          ]
+        },
+        {
+          "attempts": 38,
+          "billing": {
+            "known_nanos": 13227875,
+            "outstanding_nanos": 0,
+            "receipts": 133,
+            "requests": 133
+          },
+          "measured": 38,
+          "repeats": 1,
+          "sha256": {
+            "charges.jsonl": "d832115c478ec1aca664b317fda27e01f935f9e9a9844fca141d3c35788ce8f4",
+            "inputs.json": "82bb45901008c56141de97b94b87b8c141d68a06956e6f090de692f7cf7f2b4e",
+            "summary.json": "1b0cc04868498c236fd89d68d856abc21991aab3707e59d99c4d8275de25776c",
+            "trials.jsonl": "e0e9e382f6cf9c5ae28f9835f1b7bf3e89a96b1af7e48c4d7936e916941a07a8"
+          }
+        },
+        {
+          "attempts": 38,
+          "billing": {
+            "known_nanos": 10744525,
+            "outstanding_nanos": 0,
+            "receipts": 141,
+            "requests": 141
+          },
+          "measured": 38,
+          "repeats": 1,
+          "sha256": {
+            "charges.jsonl": "83cd8856edae748b4780c5d26fce319499ce7791390da518f4c1a0c12781930d",
+            "inputs.json": "82bb45901008c56141de97b94b87b8c141d68a06956e6f090de692f7cf7f2b4e",
+            "summary.json": "fcf9a6d9106ddfdabed6592571d6f31d87a3003ec164d7743bb1272e3665994e",
+            "trials.jsonl": "78721b7155df3a175d483d6c3a0dbaa1ac1d4cfacdeabd7663704651c131820a"
+          }
+        },
+        {
+          "attempts": 38,
+          "billing": {
+            "known_nanos": 11140830,
+            "outstanding_nanos": 0,
+            "receipts": 144,
+            "requests": 144
+          },
+          "measured": 38,
+          "repeats": 1,
+          "sha256": {
+            "charges.jsonl": "406b6d255c64df648f6f4bac6b3a69956cc357229e999e7dbc879b9c905295ca",
+            "inputs.json": "82bb45901008c56141de97b94b87b8c141d68a06956e6f090de692f7cf7f2b4e",
+            "summary.json": "d5a538d498a2a87517467faac2e650563a6f664ba4df52d4fb30776cdc93788d",
+            "trials.jsonl": "0e7a729aedeebd01cba685c785ecaa9afb5a3645caff4997e740f93c63000361"
+          }
+        },
+        {
+          "attempts": 38,
+          "billing": {
+            "known_nanos": 10324310,
+            "outstanding_nanos": 0,
+            "receipts": 141,
+            "requests": 141
+          },
+          "measured": 38,
+          "repeats": 1,
+          "sha256": {
+            "charges.jsonl": "e8093f6d37a1c7eb55c764c8c1075b1175211b951e48abe4383263b3a21fea3c",
+            "inputs.json": "82bb45901008c56141de97b94b87b8c141d68a06956e6f090de692f7cf7f2b4e",
+            "summary.json": "3ab77c9611c980e0d6a4ad7a8357969659d3d301eb072065c7749454922da3e1",
+            "trials.jsonl": "1396f5502d56d2967b33d6528956a86a9966097d5c7344adfa3a0319360907b5"
+          }
+        },
+        {
+          "attempts": 38,
+          "billing": {
+            "known_nanos": 10140070,
+            "outstanding_nanos": 0,
+            "receipts": 137,
+            "requests": 137
+          },
+          "measured": 38,
+          "repeats": 1,
+          "sha256": {
+            "charges.jsonl": "c9532ba913a4b8807c74467c72a10af42e9b4d2c3ad536eefc14901957d1a4b3",
+            "inputs.json": "82bb45901008c56141de97b94b87b8c141d68a06956e6f090de692f7cf7f2b4e",
+            "summary.json": "e031fd87bffb9721e1293bed095fff3973a297bc783358fcb0b36e405595d52b",
+            "trials.jsonl": "ff5db9d5b87697beee2251447c6961d33e3840db8e203d7fab87b2196a061281"
+          }
+        },
+        {
+          "attempts": 2,
+          "billing": {
+            "known_nanos": 326065,
+            "outstanding_nanos": 0,
+            "receipts": 7,
+            "requests": 7
+          },
+          "measured": 2,
+          "repeats": 1,
+          "sha256": {
+            "charges.jsonl": "2ea05a1d8bfc2111b2cd791adcdf7ceb6fa97488fe99fa5418205c79c336aaa4",
+            "inputs.json": "6c38218e72a6f721f5615e372eb24133a4d135b7086fb2941bd83af9cc6e0879",
+            "summary.json": "84ef2a056155ff2a9ef2b2b4f49a7705df6f3d19de30d5477065d9e6a081eafc",
+            "trials.jsonl": "ef33a758366c67a70b8e1d0451d4fb0c9bfaa8dede3f53848141793e5958415e"
+          },
+          "supplement_tasks": [
+            "label",
+            "unicode"
+          ]
+        }
+      ],
+      "grading": "r2",
+      "including_unrecorded_requests": {
+        "known_nanos": 115096435,
+        "outstanding_nanos": 1050000000,
+        "receipts": 1420,
+        "requests": 1423
+      },
+      "known_usd": 0.115096435,
+      "known_usd_per_delivery": 0.00038884,
+      "natural": {
+        "abstained_without_receipt": 13,
+        "answer_correct": 295,
+        "answer_issues": {
+          "none": 295,
+          "shape": 6,
+          "status": 25,
+          "type": 2,
+          "value": 2
+        },
+        "calls": 884,
+        "correctly_blocked": 15,
+        "cost_usd": 0.092236875,
+        "deliverable": 300,
+        "delivered": 266,
+        "evidence_ok": 289,
+        "explicit_read_aliases": 341,
+        "false_empty": 0,
+        "false_success": 12,
+        "first_read_correct": 249,
+        "followed": 330,
+        "median_ms": 10712.0,
+        "p95_ms": 19076,
+        "passed": 281,
+        "read_calls": 341,
+        "recovered": 0,
+        "recovery_opportunity": 7,
+        "rejected_reads": 39,
+        "scope_ok": 330,
+        "trials": 330,
+        "truncated_reads": 0,
+        "unsupported_success": 7,
+        "usage": {
+          "cache_write_tokens": 210261,
+          "cached_input_tokens": 4307805,
+          "input_tokens": 4521708,
+          "output_tokens": 45024,
+          "reasoning_tokens": 7442
+        },
+        "usd_per_delivery": 0.00034676
+      },
+      "registered": {
+        "abstained_without_receipt": 0,
+        "answer_correct": 32,
+        "answer_issues": {
+          "none": 32,
+          "status": 8
+        },
+        "calls": 129,
+        "correctly_blocked": 1,
+        "cost_usd": 0.01926767,
+        "deliverable": 30,
+        "delivered": 30,
+        "evidence_ok": 40,
+        "explicit_read_aliases": 62,
+        "false_empty": 0,
+        "false_success": 8,
+        "first_read_correct": 30,
+        "followed": 31,
+        "median_ms": 14017.0,
+        "p95_ms": 27038,
+        "passed": 31,
+        "read_calls": 62,
+        "recovered": 0,
+        "recovery_opportunity": 0,
+        "rejected_reads": 3,
+        "scope_ok": 40,
+        "trials": 40,
+        "truncated_reads": 19,
+        "unsupported_success": 0,
+        "usage": {
+          "cache_write_tokens": 53134,
+          "cached_input_tokens": 794272,
+          "input_tokens": 847913,
+          "output_tokens": 9265,
+          "reasoning_tokens": 2296
+        },
+        "usd_per_delivery": 0.00064226
+      },
+      "repeats_per_batch": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "runner": "api",
+      "supplemental": {
+        "answer_correct_but_failed": 16,
+        "claimed_answer_when_blocked": 10,
+        "direct_snapshot": 0,
+        "eligible_excluding_fallback": 320,
+        "first_excluding_fallback": 279,
+        "measured_snapshot": 10,
+        "positive_without_proof_of_delivery": 16,
+        "success_outside_task_rules": 9
+      },
+      "tasks": [
+        "sales",
+        "sales-auto",
+        "empty",
+        "empty-auto",
+        "nulls",
+        "nulls-auto",
+        "partial",
+        "denied",
+        "shared",
+        "previous",
+        "snapshot",
+        "fallback",
+        "healthy",
+        "empty-index",
+        "payments-1",
+        "payments-2",
+        "payments-all",
+        "active",
+        "route-east",
+        "route-west",
+        "route-west-extra",
+        "count",
+        "all-null",
+        "no-orders",
+        "missing",
+        "ends",
+        "tie",
+        "large",
+        "large-filter",
+        "refund",
+        "net",
+        "blank",
+        "label",
+        "distinct",
+        "unicode",
+        "no-rows",
+        "above-limit",
+        "precision"
+      ],
+      "unmeasured": 2,
+      "unsettled_reserve_usd": 0.7,
+      "wheel": "P"
+    }
+  },
+  "inputs": {
+    "r1": {
+      "scripts/validation/agent_eval/__init__.py": "bcaee664fefad14e2f0fd914236de440df985ce80dc670c820a37725faac285d",
+      "scripts/validation/agent_eval/__main__.py": "67539e9c881f14b795ee32d8ba91220a31fffc2dded60efa7d5c56a9a7e7470b",
+      "scripts/validation/agent_eval/runners.py": "f5436a94c8c7e5ee9c251be810bc6c1da4fa49a2fbf00ad7306a3d41a17b2fa0",
+      "scripts/validation/agent_eval/scoring.py": "42f46fba0cff5b10ce357ef7c5293cf75135cf9758f2a2f6465c0b5370f2e34b",
+      "scripts/validation/agent_eval/tasks.py": "5e1dc110a18aafeda9ad25f84816969db058b0014b17cdbb6744b47fdc5f1ed1",
+      "scripts/validation/agent_task_boundaries.py": "c092e5b08c7af3a2b578040c0b3985f4dc063edeff510a206e96235e9bf71119",
+      "skills/sample-monthly-sales-report-sqlite/query.sql": "9d0931eabf95ba88019f4d5f78e065514c371711ccd4e29daa95ac76b33da59a",
+      "skills/sample-monthly-sales-report-sqlite/skill_def.md": "54469f969f2464973777b5db3a7a8182c95fe5a229b4716c2cc4e10aaa9527e4"
+    },
+    "r2": {
+      "scripts/validation/agent_eval/__init__.py": "bcaee664fefad14e2f0fd914236de440df985ce80dc670c820a37725faac285d",
+      "scripts/validation/agent_eval/__main__.py": "394271d3a1d8bd80bc3022117b84aa17d8d9774b3cc1e542ee595912e125d48f",
+      "scripts/validation/agent_eval/runners.py": "d6f6f1b7bc852c7738ebd1921ca693f8941e8c045b5d0c93e25eccc5a35f3bb5",
+      "scripts/validation/agent_eval/scoring.py": "24a4e6ed81496b7526e0aabca1b2b9daa3f819daba4259a873bf5cb97f070535",
+      "scripts/validation/agent_eval/tasks.py": "654c420f5fb2ba33ed51619d796d2a4bb484ea0bf039b65c6df9ff62c4a5189c",
+      "scripts/validation/agent_task_boundaries.py": "c092e5b08c7af3a2b578040c0b3985f4dc063edeff510a206e96235e9bf71119",
+      "skills/sample-monthly-sales-report-sqlite/query.sql": "9d0931eabf95ba88019f4d5f78e065514c371711ccd4e29daa95ac76b33da59a",
+      "skills/sample-monthly-sales-report-sqlite/skill_def.md": "54469f969f2464973777b5db3a7a8182c95fe5a229b4716c2cc4e10aaa9527e4"
+    }
+  },
+  "model_requested": "gpt-6-luna",
+  "order_for_full_r2": [
+    [
+      "P",
+      "D"
+    ],
+    [
+      "D",
+      "P"
+    ],
+    [
+      "P",
+      "D"
+    ],
+    [
+      "D",
+      "P"
+    ],
+    [
+      "P",
+      "D"
+    ],
+    [
+      "D",
+      "P"
+    ],
+    [
+      "P",
+      "D"
+    ],
+    [
+      "D",
+      "P"
+    ],
+    [
+      "P",
+      "D"
+    ],
+    [
+      "D",
+      "P"
+    ]
+  ],
+  "packages": {
+    "fastmcp": "4.0.10",
+    "mcp": "2.2.0",
+    "sqlglot": "30.22.0"
+  },
+  "pricing_nanos_per_token": {
+    "as_of": "2026-12-19",
+    "input_above_272000": {
+      "normal": 200,
+      "output": 750,
+      "read": 20,
+      "write": 250
+    },
+    "normal": 100,
+    "output": 500,
+    "read": 10,
+    "source": "https://developers.openai.com/api/docs/pricing/",
+    "write": 125
+  },
+  "product_base": "5ec4b122c656da549426754ea5fa73564497bb11",
+  "python": "3.12.14",
+  "resumed": "2026-12-26",
+  "rows": 1842,
+  "sha256": {
+    "by_task.csv": "e4e7b7be1015f6dd7c54bfb06a65e29c0d0c06a0bc7f64b22fca6975858b0ee6",
+    "caller_study.py": "7198ec6e696cbe6b48d858045da4b975cb2f80702501d5e2c360acce746f7257",
+    "compare.py": "ffbfb7f5c964e9a055b985cfd3e1d8750a0b40cdaaa73a514840880afc2a25d2",
+    "comparison.json": "057d91eb9221428e1906a81b15e09218f5df75ac75b50043c20769bcd679c923",
+    "delivery.json": "36d9a7c41f3cc1fe7daf034131537f68a5c651983354d33b29daf23a55a2a363",
+    "installation.json": "9b9e7e6a360648804e83102c70e9a48609112d69e9a62f805189e0c4c9241bc7",
+    "route-control.json": "c227c0f71b5b7095a2b00d77336d4e189e1a054c7b1fc28e51ef2777e8e50b7b",
+    "route_check.py": "37567f320e544e656b160f5c3e3738004415ae2844240982de4b2a092fef4fda",
+    "trials.jsonl.gz": "4b18e7678c45191e1bdf53024401dfa4fb357ca71470cecb5210a538af999cfd"
+  },
+  "single_connection_check_nanos": 3800,
+  "sqlite": "3.53.1",
+  "timezone": "Asia/Taipei",
+  "version": "3.8.4",
+  "wheels": {
+    "A": {
+      "bytes": 404303,
+      "sha256": "332d16ac8f144f8e17611db9bd3e4763f4c6ee9aa59d7b5b00ade1ac2fa4ea22"
+    },
+    "B": {
+      "bytes": 404910,
+      "sha256": "322d59a3f0f13391688051a1c4d05ec18d9a59c7c9220843819f81dc6d375a1b"
+    },
+    "C": {
+      "bytes": 404808,
+      "sha256": "77320652df2718dec83ef766851378cfe8913470bd522cd93a1bf1455f5f3663"
+    },
+    "D": {
+      "bytes": 405111,
+      "sha256": "4ed39dbb79a564f9de843bc6ae7da55402c6c55014f489bceeae4aa67a1e3619"
+    },
+    "E": {
+      "bytes": 405508,
+      "sha256": "652263e3f9cab6ad577ca549c78c49e1a9c8f23478faae735af5d790af8d87b3"
+    },
+    "F": {
+      "bytes": 405543,
+      "sha256": "67fb576dacd6bf4bd1dc60cfa397983a4abd02bf9ce0ffb36b06454825003270"
+    },
+    "G": {
+      "bytes": 405692,
+      "sha256": "4ae89450a5682ae2e03c7b804a28556f042b9fb66d9bfff6d5db94639ce1407a"
+    },
+    "P": {
+      "bytes": 402418,
+      "sha256": "7e1c0536c5a907e6c54fa28d7a3610e0f45094c829e59ca239beed3f2feedeb5"
+    }
+  }
+}

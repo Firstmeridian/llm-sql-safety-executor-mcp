@@ -241,7 +241,7 @@ def skill_signature(meta: SkillMetadata) -> str:
 
 
 # =============================================================================
-# Module-level cache (populated by discover())
+# Query validation for service and standalone callers
 # =============================================================================
 
 
@@ -1131,6 +1131,175 @@ class SkillReloadError(ValueError):
         super().__init__(reason)
 
 
+def _file_identity(path: Path) -> tuple[int, int, int, int, int]:
+    info = path.stat()
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+
+@dataclass
+class _DiscoveryFiles:
+    """Observations for a single scan. Strict reload rechecks them before publication."""
+
+    root: Path
+    strict: bool
+    observed: dict[Path, tuple[int, int, int, int, int]] = field(default_factory=dict)
+    active_directories: dict[Path, tuple[int, int]] = field(default_factory=dict)
+    mutation_sources: dict[Path, str] = field(default_factory=dict)
+
+    def reject(self, name: str, reason: str) -> None:
+        if self.strict:
+            raise SkillReloadError(name, reason)
+
+    def observe(self, path: Path) -> None:
+        if self.strict:
+            self.observed[path] = _file_identity(path)
+
+    def definition(self, entry: Path, *, required_kind: str | None) -> SkillMetadata | None:
+        if self.strict and required_kind:
+            try:
+                info = entry.stat()
+            except OSError:
+                raise SkillReloadError(entry.name, "skill_directory_unavailable") from None
+            if not stat.S_ISDIR(info.st_mode):
+                raise SkillReloadError(entry.name, "skill_directory_unavailable")
+            self.active_directories[entry] = info.st_dev, info.st_ino
+        elif not entry.is_dir():
+            return None
+
+        if not _is_path_within(entry, self.root):
+            self.reject(entry.name, "skill_directory_outside_root")
+            logger.warning("Skipping Skill directory outside configured trust root: %s", entry.name)
+            return None
+        path = entry / "skill_def.md"
+        if not _is_path_within(path, entry):
+            self.reject(entry.name, "definition_outside_skill")
+            logger.warning("Skipping Skill definition outside its directory: %s", entry.name)
+            return None
+        if not path.is_file():
+            if required_kind:
+                self.reject(entry.name, f"{required_kind}_definition_unavailable")
+            return None
+        try:
+            self.observe(path)
+            return _parse_skill_md(path, entry.name)
+        except Exception as exc:
+            self.reject(entry.name, "invalid_skill_definition")
+            logger.error("Failed to parse %s: %s", path, exc)
+            return None
+
+    def source(self, entry: Path, meta: SkillMetadata) -> Path | None:
+        path = entry / meta.source
+        if not path.is_file():
+            self.reject(meta.name, f"{meta.type}_source_unavailable")
+            logger.error("Skill '%s': source file '%s' not found", meta.name, meta.source)
+            return None
+        if not _is_path_within(path, entry):
+            self.reject(meta.name, f"{meta.type}_source_outside_skill")
+            logger.error(
+                "Skill '%s': source file '%s' resolves outside skill directory (symlink escape blocked)",
+                meta.name, meta.source,
+            )
+            return None
+        self.observe(path)
+        return path
+
+    def verify(self, entries: list[Path]) -> None:
+        if not self.strict:
+            return
+        try:
+            directory_changed = sorted(self.root.iterdir()) != entries
+        except OSError:
+            directory_changed = True
+        if directory_changed:
+            raise SkillReloadError("", "directory_changed_during_reload")
+        for path, before in self.active_directories.items():
+            try:
+                info = path.stat()
+                changed = not stat.S_ISDIR(info.st_mode) or (info.st_dev, info.st_ino) != before
+            except OSError:
+                changed = True
+            if changed:
+                raise SkillReloadError(path.name, "files_changed_during_reload")
+        for path, before in self.observed.items():
+            try:
+                changed = _file_identity(path) != before
+                if path in self.mutation_sources:
+                    changed = changed or hashlib.sha256(path.read_bytes()).hexdigest() != self.mutation_sources[path]
+            except OSError:
+                changed = True
+            if changed:
+                raise SkillReloadError(path.parent.name, "files_changed_during_reload")
+
+
+def _load_query_source(
+    files: _DiscoveryFiles, entry: Path, meta: SkillMetadata, validate: QueryValidator,
+) -> SkillMetadata | None:
+    """Validate the template before binding it to the new definition."""
+    path = files.source(entry, meta)
+    if path is None:
+        return None
+    sql = path.read_text(encoding="utf-8").strip()
+    if not sql:
+        files.reject(meta.name, "empty_query_source")
+        logger.error("Skill '%s': source file '%s' is empty", meta.name, meta.source)
+        return None
+    decision = validate(sql)
+    if not decision.allowed:
+        files.reject(meta.name, decision.error_code or "query_policy_failed")
+        logger.error(
+            "Skill '%s': '%s' failed SQL safety policy, skipping (%s: %s)",
+            meta.name, meta.source, decision.error_code, decision.message,
+        )
+        return None
+    meta._sql_template = sql
+    return meta
+
+
+def _load_mutation_source(
+    files: _DiscoveryFiles, entry: Path, meta: SkillMetadata, *,
+    load_mutations: bool, previous: SkillMetadata | None,
+) -> SkillMetadata | None:
+    """Use the same bytes for identity and import, including on candidate reload."""
+    try:
+        path = files.source(entry, meta)
+        if path is None:
+            return None
+        source = path.read_bytes()
+    except (OSError, RuntimeError) as exc:
+        files.reject(meta.name, "mutation_source_unavailable")
+        logger.error("Skill '%s': cannot read mutation source: %s", meta.name, exc)
+        return None
+    meta._mutation_source_digest = hashlib.sha256(source).hexdigest()
+    if files.strict:
+        files.mutation_sources[path] = meta._mutation_source_digest
+
+    if (
+        previous is not None
+        and previous.type == "mutation"
+        and (previous._mutation_class is not None) == load_mutations
+        and skill_signature(meta) == skill_signature(previous)
+    ):
+        return previous
+
+    # Metadata-only discovery never imports application Python.
+    if load_mutations:
+        try:
+            mutation_class = _load_mutation_class(meta.name, path, source)
+        except (Exception, SystemExit) as exc:
+            files.reject(meta.name, "invalid_mutation_module")
+            logger.error("Skill '%s': failed to load '%s': %s", meta.name, meta.source, exc)
+            return None
+        meta._mutation_class = mutation_class
+        try:
+            meta._managed_mutation_plan = _managed_plan_for_class(meta, mutation_class)
+        except Exception as exc:
+            files.reject(meta.name, "invalid_managed_mutation_plan")
+            logger.error("Skill '%s': failed to load '%s': %s", meta.name, meta.source, exc)
+            return None
+    meta._mutation_generation = uuid4().hex
+    return meta
+
+
 class SkillCatalog:
     """One published catalog snapshot; execution never re-reads definitions."""
 
@@ -1153,44 +1322,16 @@ class SkillCatalog:
         required_definitions: frozenset[str] = frozenset(),
         reuse_mutations: dict[str, SkillMetadata] | None = None,
     ) -> dict[str, SkillMetadata]:
-        """
-        Scan skills/ directory, parse all skill_def.md frontmatter, and return
-        metadata for enabled skills.
+        """Load one catalog, or stage one kind for strict reload.
 
-        Each skill_def.md must declare a 'source' field pointing to the execution
-        file (e.g. source: query.sql). The source filename is validated for
-        security (no path traversal, suffix must match type).
+        Startup skips invalid definitions. Strict reload rejects the candidate
+        on an invalid or changing input. A missing active directory is a removal
+        only if absent from the scan. Preserved names are never inspected.
 
-        For type: query skills, reads the source SQL file and runs query_validator
-        at discovery (defense-in-depth). MCP passes the same policy used by query(sql);
-        direct catalog callers fall back to classify_sql_statement(). Unsafe SQL causes
-        the skill to be skipped with an error log.
-
-        Validated SQL templates are cached in SkillMetadata._sql_template.
-        SkillMetadata.tables retains only declared dependencies. Inference is
-        cached separately for exact and ASCII-insensitive CTE rules; each target
-        chooses its dependencies for authorization, readiness and projection.
-
-        Args:
-            skills_dir: Path to the skills/ directory
-            query_validator: Optional SQL safety policy callback.
-            load_mutations: Import and validate mutation Python modules. Set false
-                when mutation execution is disabled so application mutation code is
-                not imported merely to list its metadata.
-            query_only: Skip Mutation sources entirely; used for staged reload.
-            mutation_only: Skip Query sources entirely; used for staged reload.
-            strict: Reject the whole candidate on invalid or changing files.
-            skip_names: Skip callers' preserved names without reading definitions.
-            required_definitions: Active selected names. A surviving entry must
-                be a stable directory containing a definition; only absence
-                from the scan is a removal, not an abnormal or disappearing entry.
-            reuse_mutations: Prior Mutation snapshot. Identical metadata and entry
-                bytes reuse the exact object without importing Python again.
-                Changed/new candidates get a fresh random activation generation.
-                Imported Python dependencies are not reloaded.
-
-        Returns:
-            Dict mapping skill_name -> SkillMetadata for enabled skills
+        The service supplies a startup SQL validator. Standalone callers use
+        statement classification. Target grants and dependency inference stay
+        separate from these template checks. Unchanged Mutation definitions
+        may reuse a previous activation. Python dependencies are not reloaded.
         """
         if query_only and mutation_only:
             raise ValueError("query_only and mutation_only are mutually exclusive")
@@ -1199,201 +1340,48 @@ class SkillCatalog:
         self.ignored_queries = set()
         discovered: dict[str, SkillMetadata] = {}
         validate_query = query_validator or _default_query_validator
-        observed: dict[Path, tuple[int, int, int, int, int]] = {}
-        active_directories: dict[Path, tuple[int, int]] = {}
-        mutation_sources: dict[Path, str] = {}
-
-        def reject(name: str, reason: str) -> None:
-            if strict:
-                raise SkillReloadError(name, reason)
-
-        def identity(path: Path) -> tuple[int, int, int, int, int]:
-            info = path.stat()
-            return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
-
-        def observe(path: Path) -> None:
-            if strict:
-                observed[path] = identity(path)
-
+        files = _DiscoveryFiles(skills_dir, strict)
         if not skills_dir.is_dir():
-            reject("", "skills_directory_unavailable")
-            logger.warning(f"Skills directory not found: {skills_dir}")
+            files.reject("", "skills_directory_unavailable")
+            logger.warning("Skills directory not found: %s", skills_dir)
             self._skills_cache = discovered
             return discovered
 
         try:
             entries = sorted(skills_dir.iterdir())
         except OSError:
-            reject("", "skills_directory_unavailable")
+            files.reject("", "skills_directory_unavailable")
             raise
+        selected_kind = "mutation" if mutation_only else "query"
         for entry in entries:
-            # Preserved kinds and internal directories are outside this scan,
-            # including symlinks whose targets currently cannot be inspected.
             if entry.name in skip_names or entry.name.startswith("_"):
                 continue
-            if strict and entry.name in required_definitions:
-                try:
-                    info = entry.stat()
-                except OSError:
-                    raise SkillReloadError(entry.name, "skill_directory_unavailable") from None
-                if not stat.S_ISDIR(info.st_mode):
-                    raise SkillReloadError(entry.name, "skill_directory_unavailable")
-                active_directories[entry] = info.st_dev, info.st_ino
-            elif not entry.is_dir():
+            metadata = files.definition(
+                entry, required_kind=selected_kind if entry.name in required_definitions else None,
+            )
+            if metadata is None:
                 continue
 
-            if not _is_path_within(entry, skills_dir):
-                reject(entry.name, "skill_directory_outside_root")
-                logger.warning(
-                    "Skipping Skill directory outside configured trust root: %s",
-                    entry.name,
-                )
-                continue
-            skill_md_path = entry / "skill_def.md"
-            if not _is_path_within(skill_md_path, entry):
-                reject(entry.name, "definition_outside_skill")
-                logger.warning(
-                    "Skipping Skill definition outside its directory: %s", entry.name
-                )
-                continue
-            if not skill_md_path.is_file():
-                if entry.name in required_definitions:
-                    kind = "mutation" if mutation_only else "query"
-                    reject(entry.name, f"{kind}_definition_unavailable")
-                continue
-
-            try:
-                observe(skill_md_path)
-                metadata = _parse_skill_md(skill_md_path, entry.name)
-            except Exception as e:
-                reject(entry.name, "invalid_skill_definition")
-                logger.error(f"Failed to parse {skill_md_path}: {e}")
-                continue
-
-            # Never import or replace Python mutations during Query-only reload.
+            # Filter kinds before opening the source or importing Python.
             if query_only and metadata.type == "mutation":
                 self.ignored_mutations.add(metadata.name)
                 continue
             if mutation_only and metadata.type == "query":
                 self.ignored_queries.add(metadata.name)
                 continue
-
-            # Skip disabled skills
             if not metadata.enabled:
-                logger.info(f"Skill '{metadata.name}' is disabled, skipping")
+                logger.info("Skill '%s' is disabled, skipping", metadata.name)
                 continue
 
-            # For query skills: read and validate source SQL file at startup
             if metadata.type == "query":
-                query_sql_path = entry / metadata.source
-                if not query_sql_path.is_file():
-                    reject(metadata.name, "query_source_unavailable")
-                    logger.error(
-                        f"Skill '{metadata.name}': source file '{metadata.source}' not found"
-                    )
-                    continue
-
-                # Symlink escape prevention: resolved path must stay within skill dir
-                if not _is_path_within(query_sql_path, entry):
-                    reject(metadata.name, "query_source_outside_skill")
-                    logger.error(
-                        f"Skill '{metadata.name}': source file '{metadata.source}' "
-                        "resolves outside skill directory (symlink escape blocked)"
-                    )
-                    continue
-
-                observe(query_sql_path)
-                sql_template = query_sql_path.read_text(encoding="utf-8").strip()
-                if not sql_template:
-                    reject(metadata.name, "empty_query_source")
-                    logger.error(
-                        f"Skill '{metadata.name}': source file '{metadata.source}' is empty"
-                    )
-                    continue
-
-                # Defense-in-depth: validate SQL safety at startup (fail-fast)
-                decision = validate_query(sql_template)
-                if not decision.allowed:
-                    reject(metadata.name, decision.error_code or "query_policy_failed")
-                    logger.error(
-                        f"Skill '{metadata.name}': '{metadata.source}' failed SQL safety policy, "
-                        f"skipping ({decision.error_code}: {decision.message})"
-                    )
-                    continue
-
-                # Cache the SQL template (TOCTOU mitigation)
-                metadata._sql_template = sql_template
-                # Do not merge target-dependent inference into declared policy.
-                metadata._inferred_analysis = {}
-
-            elif metadata.type == "mutation":
-                mutation_py_path = entry / metadata.source
-                try:
-                    if not mutation_py_path.is_file():
-                        reject(metadata.name, "mutation_source_unavailable")
-                        logger.error(
-                            f"Skill '{metadata.name}': source file '{metadata.source}' not found"
-                        )
-                        continue
-
-                    # Resolved sources must stay within their Skill directory.
-                    if not _is_path_within(mutation_py_path, entry):
-                        reject(metadata.name, "mutation_source_outside_skill")
-                        logger.error(
-                            f"Skill '{metadata.name}': source file '{metadata.source}' "
-                            "resolves outside skill directory (symlink escape blocked)"
-                        )
-                        continue
-
-                    observe(mutation_py_path)
-                    source_bytes = mutation_py_path.read_bytes()
-                except (OSError, RuntimeError) as e:
-                    reject(metadata.name, "mutation_source_unavailable")
-                    logger.error("Skill '%s': cannot read mutation source: %s", metadata.name, e)
-                    continue
-                metadata._mutation_source_digest = hashlib.sha256(source_bytes).hexdigest()
-                if strict:
-                    mutation_sources[mutation_py_path] = metadata._mutation_source_digest
-
-                previous = (reuse_mutations or {}).get(metadata.name)
-                if (
-                    previous is not None
-                    and previous.type == "mutation"
-                    and (previous._mutation_class is not None) == load_mutations
-                    and skill_signature(metadata) == skill_signature(previous)
-                ):
-                    discovered[metadata.name] = previous
-                    continue
-
-                if load_mutations:
-                    # Pre-load mutation module class at startup (TOCTOU + performance).
-                    # When writes are disabled, deliberately stop before importing
-                    # application Python from mutation.py.
-                    try:
-                        mutation_class = _load_mutation_class(
-                            metadata.name, mutation_py_path, source_bytes
-                        )
-                        metadata._mutation_class = mutation_class
-                    except (Exception, SystemExit) as e:
-                        reject(metadata.name, "invalid_mutation_module")
-                        logger.error(
-                            f"Skill '{metadata.name}': failed to load '{metadata.source}': {e}"
-                        )
-                        continue
-                    try:
-                        metadata._managed_mutation_plan = _managed_plan_for_class(
-                            metadata,
-                            mutation_class,
-                        )
-                    except Exception as e:
-                        reject(metadata.name, "invalid_managed_mutation_plan")
-                        logger.error(
-                            f"Skill '{metadata.name}': failed to load '{metadata.source}': {e}"
-                        )
-                        continue
-                metadata._mutation_generation = uuid4().hex
-
-            discovered[metadata.name] = metadata
+                loaded = _load_query_source(files, entry, metadata, validate_query)
+            else:
+                loaded = _load_mutation_source(
+                    files, entry, metadata, load_mutations=load_mutations,
+                    previous=reuse_mutations.get(metadata.name) if reuse_mutations else None,
+                )
+            if loaded is not None:
+                discovered[loaded.name] = loaded
 
         # Validate related_skills references (warning-only)
         for name, meta in discovered.items():
@@ -1404,33 +1392,7 @@ class SkillCatalog:
                         "which does not exist or is disabled"
                     )
 
-        if strict:
-            try:
-                directory_changed = sorted(skills_dir.iterdir()) != entries
-            except OSError:
-                directory_changed = True
-            if directory_changed:
-                raise SkillReloadError("", "directory_changed_during_reload")
-            for path, before in active_directories.items():
-                try:
-                    info = path.stat()
-                    changed = not stat.S_ISDIR(info.st_mode) or (info.st_dev, info.st_ino) != before
-                except OSError:
-                    changed = True
-                if changed:
-                    raise SkillReloadError(path.name, "files_changed_during_reload")
-            for path, before in observed.items():
-                try:
-                    changed = identity(path) != before
-                    if path in mutation_sources:
-                        changed = changed or (
-                            hashlib.sha256(path.read_bytes()).hexdigest()
-                            != mutation_sources[path]
-                        )
-                except OSError:
-                    changed = True
-                if changed:
-                    raise SkillReloadError(path.parent.name, "files_changed_during_reload")
+        files.verify(entries)
         self._skills_cache = discovered
         logger.info(
             f"Discovered {len(discovered)} enabled skill(s): "

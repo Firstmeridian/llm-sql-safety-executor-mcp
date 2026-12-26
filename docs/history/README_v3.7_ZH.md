@@ -506,7 +506,7 @@ Agent **既是决策者又是执行者**，安全保障依赖于：
 2. 打开 VS Code 命令面板 (`Ctrl+Shift+P` / `Cmd+Shift+P`)。
 3. 输入并选择 `MCP: Add Server`。
 
-    ![MCP: Add Server](../../readme_pic/MCP:AddServer.png)
+    ![MCP: Add Server](../../readme_pic/MCP-AddServer.png)
 4. 根据引导一步一步添加上面的内容（请根据实际路径修改）。
 
 实际上二者殊途同归，它们会生成一样位置的 `mcp.json` 文件。无论如何，您只需要保证 `.vscode` 中的 `mcp.json` 有以上配置即可。

@@ -1,30 +1,32 @@
 from __future__ import annotations
-from sql_safety_executor.core.decisions import PolicyDecision
+
 import logging
+from dataclasses import dataclass
 from typing import Any
-from sql_safety_executor.core.types import (
-    OperationError as ToolError,
-    ConnectionContext,
-    SkillSchemaSnapshot as _SkillSchemaSnapshot,
-)
-from sql_safety_executor.database.models import DatabaseConfig
-from sql_safety_executor.database.relations import RelationReference
-from sql_safety_executor.database.outcomes import MetadataQueryError
+
+from sql_safety_executor.core.analysis import SQLAnalysis, analyze_sql
 from sql_safety_executor.core.connections import read_access_enabled
-from sql_safety_executor.core.policy import _validate_sql_query_policy
-from sql_safety_executor.database.errors import DatabaseQueryError, SQLITE_RUNTIME_UNSUPPORTED
-from sql_safety_executor.skills.catalog import SkillMetadata
-
-logger = logging.getLogger(__name__)
-
 from sql_safety_executor.core.constants import (
     _SKILL_DETAIL_PROJECTION_LEVELS,
     _SKILLS_DETAIL_LEVELS,
     SkillListDetailLevel,
     SkillDetailProjection,
 )
-
+from sql_safety_executor.core.decisions import PolicyDecision
+from sql_safety_executor.core.policy import ReadPlan, _prepare_sql_read
 from sql_safety_executor.core.results import _require_boolean
+from sql_safety_executor.core.types import (
+    OperationError as ToolError,
+    ConnectionContext,
+    SkillSchemaSnapshot as _SkillSchemaSnapshot,
+)
+from sql_safety_executor.database.errors import DatabaseQueryError, SQLITE_RUNTIME_UNSUPPORTED
+from sql_safety_executor.database.models import DatabaseConfig
+from sql_safety_executor.database.outcomes import MetadataQueryError
+from sql_safety_executor.database.relations import RelationReference
+from sql_safety_executor.skills.catalog import SkillMetadata
+
+logger = logging.getLogger(__name__)
 
 
 def _normalize_skill_detail_level(
@@ -90,6 +92,14 @@ def _skill_excluded_profiles(runtime, meta: SkillMetadata) -> list[str]:
     ]
 
 
+def _matches_skill_alias(meta: SkillMetadata, alias: str) -> bool:
+    return meta.connection_ids is None or alias in meta.connection_ids
+
+
+def _supports_skill_database(meta: SkillMetadata, db_type: str) -> bool:
+    return not meta.databases or db_type in meta.databases
+
+
 def _skill_connection_scope_state(
     runtime,
     meta: SkillMetadata,
@@ -100,46 +110,21 @@ def _skill_connection_scope_state(
     This metadata never grants access. It is evaluated in addition to DB
     type compatibility and all query/mutation server policies.
     """
-    _configured_skill_connection_types = {
-        key: value.db_type for key, value in runtime.config.connections.items()
-    }
-    declared = meta.connection_ids
-    configured_ids = (
-        [
-            connection_id
-            for connection_id in declared
-            if connection_id in _configured_skill_connection_types
-        ]
-        if declared is not None
-        else []
-    )
-    unconfigured_ids = (
-        [
-            connection_id
-            for connection_id in declared
-            if connection_id not in _configured_skill_connection_types
-        ]
-        if declared is not None
-        else []
-    )
-    type_conflicts = (
-        [
-            {
-                "connection_id": connection_id,
-                "actual_db_type": _configured_skill_connection_types[connection_id],
-                "supported_db_types": list(meta.databases),
-            }
-            for connection_id in configured_ids
-            if meta.databases
-            and _configured_skill_connection_types[connection_id] not in meta.databases
-        ]
-        if declared is not None
-        else []
-    )
+    configured = runtime.config.connections
+    declared = meta.connection_ids or ()
+    configured_ids = [alias for alias in declared if alias in configured]
+    unconfigured_ids = [alias for alias in declared if alias not in configured]
+    type_conflicts = [
+        {
+            "connection_id": alias,
+            "actual_db_type": configured[alias].db_type,
+            "supported_db_types": list(meta.databases or ()),
+        }
+        for alias in configured_ids
+        if not _supports_skill_database(meta, configured[alias].db_type)
+    ]
     return {
-        "connection_scope_allowed": (
-            declared is None or connection.connection_id in declared
-        ),
+        "connection_scope_allowed": _matches_skill_alias(meta, connection.connection_id),
         "configured_connection_ids": configured_ids,
         "unconfigured_connection_ids": unconfigured_ids,
         "connection_type_conflicts": type_conflicts,
@@ -151,16 +136,13 @@ def _ensure_skill_connection_allowed(
     config: DatabaseConfig,
 ) -> None:
     """Fail closed unless target alias and DB type satisfy Skill metadata."""
-    if (
-        meta.connection_ids is not None
-        and config.connection_id not in meta.connection_ids
-    ):
+    if not _matches_skill_alias(meta, config.connection_id):
         raise ToolError(
             f"Skill '{meta.name}' cannot run on connection "
             f"'{config.connection_id}'; allowed connection_ids: "
             f"{meta.connection_ids}. Pass an allowed configured connection_id."
         )
-    if meta.databases and config.db_type not in meta.databases:
+    if not _supports_skill_database(meta, config.db_type):
         raise ToolError(
             f"Skill '{meta.name}' is not compatible with target connection "
             f"database type '{config.db_type}'. Supported: {meta.databases}"
@@ -235,24 +217,21 @@ def _query_skill_blocked_tables(
             if not connection.policy.allows_relation(table, default_schema=connection.default_schema)]
 
 
-def _inferred_skill_relations(meta: SkillMetadata, connection: ConnectionContext, snapshot: _SkillSchemaSnapshot | None = None) -> list[RelationReference]:
-    """Keep independently inferred dependencies distinct from declarations."""
-    if meta.type == "query" and meta._sql_template is not None:
-        from sql_safety_executor.core.analysis import analyze_sql
-        context = connection.adapter.analysis_context
-        key = context.fingerprint
-        if key not in meta._inferred_analysis:
-            analysis = analyze_sql(meta._sql_template, context)
-            if not analysis.complete:
-                raise ValueError("Skill SQL dependency analysis is incomplete for this connection")
-            meta._inferred_analysis[key] = analysis
-        analysis = meta._inferred_analysis[key]
-        inferred = list(analysis.relations)
-        for reference, state in _conditional_skill_relations(analysis, connection, snapshot).items():
-            if state != "builtin" and reference not in inferred:
-                inferred.append(reference)
-        return inferred
-    return []
+def _skill_analysis(
+    meta: SkillMetadata, connection: ConnectionContext,
+) -> SQLAnalysis | None:
+    """Reuse only SQL analysis for this definition and dialect, never a grant or schema observation."""
+    if meta.type != "query" or meta._sql_template is None:
+        return None
+    context = connection.adapter.analysis_context
+    key = context.fingerprint
+    analysis = meta._inferred_analysis.get(key)
+    if analysis is None or analysis.source_sql != meta._sql_template:
+        analysis = analyze_sql(meta._sql_template, context)
+        if not analysis.complete:
+            raise ValueError("Skill SQL dependency analysis is incomplete for this connection")
+        meta._inferred_analysis[key] = analysis
+    return analysis
 
 
 def _conditional_skill_relations(analysis, connection, snapshot):
@@ -287,22 +266,35 @@ def _conditional_skill_relations(analysis, connection, snapshot):
     return result
 
 
-def _required_skill_relations(meta: SkillMetadata, connection: ConnectionContext, snapshot: _SkillSchemaSnapshot | None = None) -> list[RelationReference]:
-    """Resolve inference for this target, without changing declared restrictions."""
-    inferred = _inferred_skill_relations(meta, connection, snapshot)
+@dataclass
+class _SkillDependencies:
+    """One readiness observation. Only the immutable syntax analysis can be cached."""
+
+    inferred: list[RelationReference]
+    required: list[RelationReference]
+    conditional: dict[RelationReference, str]
+
+
+def _skill_dependencies(
+    meta: SkillMetadata,
+    connection: ConnectionContext,
+    snapshot: _SkillSchemaSnapshot | None = None,
+) -> _SkillDependencies:
+    """Merge declared and inferred identities after resolving conditional names once."""
+    analysis = _skill_analysis(meta, connection)
+    conditional = _conditional_skill_relations(analysis, connection, snapshot) if analysis else {}
+    inferred = list(analysis.relations) if analysis else []
+    for reference, state in conditional.items():
+        if state != "builtin" and reference not in inferred:
+            inferred.append(reference)
     required: dict[RelationReference, RelationReference] = {}
-    declared = meta.declared_relations
-    for table in [*declared, *inferred]:
+    for table in [*meta.declared_relations, *inferred]:
         required.setdefault(connection.policy.relation_key(table), table)
-    return list(required.values())
-
-
-def _inferred_skill_tables(meta: SkillMetadata, connection: ConnectionContext) -> list[str]:
-    return [table.display_name for table in _inferred_skill_relations(meta, connection)]
+    return _SkillDependencies(inferred, list(required.values()), conditional)
 
 
 def _required_skill_tables(meta: SkillMetadata, connection: ConnectionContext) -> list[str]:
-    return [table.display_name for table in _required_skill_relations(meta, connection)]
+    return [table.display_name for table in _skill_dependencies(meta, connection).required]
 
 
 def _mutation_connection_policy_state(
@@ -363,16 +355,17 @@ def _skill_schema_readiness_state(
     analysis_complete = True
     inferred_tables = None
     try:
-        required_relations = _required_skill_relations(meta, connection, schema_snapshot)
-        inferred_tables = [ref.display_name for ref in _inferred_skill_relations(meta, connection, schema_snapshot)]
+        dependencies = _skill_dependencies(meta, connection, schema_snapshot)
+        required_relations = dependencies.required
+        inferred_tables = [ref.display_name for ref in dependencies.inferred]
+        conditional = dependencies.conditional
     except ValueError:
         analysis_complete = False
         schema_ready = False
         required_relations = meta.declared_relations
+        conditional = {}
         reasons.append("SQL dependency analysis is incomplete for this target; dependencies are unverified.")
     required_tables = [table.display_name for table in required_relations]
-    cached = meta._inferred_analysis.get(connection.adapter.analysis_context.fingerprint) if meta.type == "query" else None
-    conditional = _conditional_skill_relations(cached, connection, schema_snapshot) if cached is not None else {}
     conditional_blocked = [table.display_name for table, state in conditional.items()
         if state == "stored"
         and not connection.policy.allows_relation(table, default_schema=connection.default_schema)]
@@ -443,7 +436,7 @@ def _skill_availability_state(
     blocked_tables: list[str] = []
     excluded_profiles = _skill_excluded_profiles(runtime, meta)
     connection_scope = _skill_connection_scope_state(runtime, meta, connection)
-    db_compatible = not meta.databases or connection.db_type in meta.databases
+    db_compatible = _supports_skill_database(meta, connection.db_type)
     mutation_enabled = meta.type != "mutation" or runtime.config.skills.mutation.enabled
     (
         mutation_connection_supported,
@@ -455,6 +448,7 @@ def _skill_availability_state(
         connection,
     )
     profile_allowed = not excluded_profiles
+    target_allowed = profile_allowed and db_compatible and connection_scope["connection_scope_allowed"]
     policy_allowed = True
 
     if excluded_profiles:
@@ -469,7 +463,7 @@ def _skill_availability_state(
             f"the Skill connection_ids scope: {meta.connection_ids}."
         )
 
-    if meta.databases and connection.db_type not in meta.databases:
+    if not db_compatible:
         reasons.append(
             f"Target connection database type '{connection.db_type}' is not compatible; "
             f"supported: {meta.databases}."
@@ -480,28 +474,25 @@ def _skill_availability_state(
         reasons.append(mutation_policy_reason)
         policy_allowed = False
 
-    if (meta.type == "mutation" and mutation_enabled and mutation_policy_allowed
-            and profile_allowed and db_compatible and connection_scope["connection_scope_allowed"]):
+    if meta.type == "mutation" and mutation_enabled and mutation_policy_allowed and target_allowed:
         decision = _managed_plan_policy_decision(runtime, meta, connection)
         if not decision.allowed:
             policy_allowed = False
             reasons.append(decision.message or "Managed mutation plan cannot use the target SQL semantics.")
 
-    blocked_tables = _query_skill_blocked_tables(meta, connection)
     if meta.type == "query":
         if meta._sql_template is None:
             policy_allowed = False
             reasons.append("Query skill SQL template is not cached (internal error).")
         else:
-            decision = _query_skill_policy_decision(meta, connection)
-            if decision.allowed:
-                decision = _validate_sql_query_policy(
-                    runtime, meta._sql_template, connection.policy,
-                    adapter=connection.adapter if profile_allowed and db_compatible and connection_scope["connection_scope_allowed"] else None,
-                )
+            decision = _prepare_query_skill_read(
+                runtime, meta, connection, meta._sql_template, resolve_session=target_allowed,
+            ).decision
             if not decision.allowed:
                 policy_allowed = False
                 reasons.append(f"Skill '{meta.name}' failed SQL safety policy: {decision.message}")
+        if not policy_allowed:
+            blocked_tables = _query_skill_blocked_tables(meta, connection)
 
     readiness = _skill_schema_readiness_state(meta, schema_snapshot, connection)
     for table in readiness.pop("_blocked_relations"):
@@ -609,6 +600,28 @@ def _query_skill_policy_decision(meta: SkillMetadata, connection: ConnectionCont
             "Use a Skill whose declared dependencies are authorized on the same connection.",
         )
     return PolicyDecision.allow()
+
+
+def _prepare_query_skill_read(
+    runtime, meta: SkillMetadata, connection: ConnectionContext, sql: str, *,
+    resolve_session: bool = True,
+) -> ReadPlan:
+    """Check declarations and SQL afresh for each discovery or execution.
+
+    Discovery can show static diagnostics for an excluded target without
+    probing its session. Execution has already checked scope and profile.
+    """
+    decision = _query_skill_policy_decision(meta, connection)
+    if not decision.allowed:
+        return ReadPlan(decision, SQLAnalysis("failed", "unknown"))
+    plan = _prepare_sql_read(
+        runtime, sql, connection.policy, adapter=connection.adapter if resolve_session else None,
+    )
+    # Let readiness reuse this parse only under its exact interpretation key.
+    analysis = plan.analysis
+    if resolve_session and analysis.complete and analysis.source_sql == meta._sql_template:
+        meta._inferred_analysis[analysis.context_key] = analysis
+    return plan
 
 
 def _ensure_skill_profile_allowed(runtime, meta: SkillMetadata) -> None:

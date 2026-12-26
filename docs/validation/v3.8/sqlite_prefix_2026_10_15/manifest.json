@@ -86,7 +86,7 @@
       "uncompressed_sha256": "419aae78126088568594a6d8bba3c6b77238f71584aabc51d9622140c4e989ab"
     },
     {
-      "path": "installed-auto-table-SQLITEXorders.log.gz",
+      "path": "installed-auto-table-uppercase-SQLITEXorders.log.gz",
       "bytes": 655,
       "sha256": "5caa57d7fc28354e6467dfcf63cf7ca11be396edae67a59c15cdcd809264eb7b",
       "uncompressed_bytes": 2320,
@@ -107,7 +107,7 @@
       "uncompressed_sha256": "0bba24c22dd8e35920ce8f639bd3aaabcd49fdbd8cc646b471761ee6f0a863b6"
     },
     {
-      "path": "installed-auto-view-SQLITEXorders.log.gz",
+      "path": "installed-auto-view-uppercase-SQLITEXorders.log.gz",
       "bytes": 655,
       "sha256": "a5d4ab6e7bf55d23118ed036e5feb07f06960c3b3db2fe058cd72a24fa629e5a",
       "uncompressed_bytes": 2320,
@@ -128,7 +128,7 @@
       "uncompressed_sha256": "3268649e1dc18a32e9ea42008b9a2c113f102434701e4bfdb5ef3b126e763f27"
     },
     {
-      "path": "installed-legacy-table-SQLITEXorders.log.gz",
+      "path": "installed-legacy-table-uppercase-SQLITEXorders.log.gz",
       "bytes": 883,
       "sha256": "0845a4e77a79ea87fb448e477d70d90e12a3fdd3427fcd9db0427af09011a632",
       "uncompressed_bytes": 4485,
@@ -149,7 +149,7 @@
       "uncompressed_sha256": "31f1b738e24cac5cdc732f5dba61b63e0372b0a0b42e18998be775400b17069e"
     },
     {
-      "path": "installed-legacy-view-SQLITEXorders.log.gz",
+      "path": "installed-legacy-view-uppercase-SQLITEXorders.log.gz",
       "bytes": 885,
       "sha256": "7c36132b79d554819a215609d63e38288c06e12120ea91f22558385f11d56ce0",
       "uncompressed_bytes": 4485,

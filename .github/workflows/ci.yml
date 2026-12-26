@@ -58,6 +58,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+      - name: Check portable file names and case collisions
+        shell: bash
+        run: git ls-files -z | python3 -I scripts/validation/checkout_paths.py
       - uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f # v6.1.0
         with:
           node-version: '24.19.0'
@@ -119,3 +122,7 @@ jobs:
           uv pip sync --python /tmp/sql-safety-wheel/bin/python /tmp/server-requirements.txt
           uv pip install --python /tmp/sql-safety-wheel/bin/python --no-deps dist/*.whl
           /tmp/sql-safety-wheel/bin/python scripts/verify_installed.py
+      - name: Exercise synthetic read tasks without a model or API credentials
+        run: |
+          /tmp/sql-safety-wheel/bin/python -B -m scripts.validation.agent_eval \
+            --runner control --all --wheel dist/*.whl --output "$RUNNER_TEMP/agent-controls"

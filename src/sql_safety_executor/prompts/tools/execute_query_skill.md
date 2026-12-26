@@ -1,15 +1,13 @@
-Execute a pre-defined query skill with parameterized SQL.
-
-Skills are pre-audited SQL templates and are checked against the same
-read-query policy used by the raw query(sql) tool at startup and runtime.
-
-Uses named parameters (:param_name) via SQLAlchemy text() for SQL injection prevention.
+Execute a registered Query Skill on the selected connection.
+If the exact skill_name is unknown, call list_skills on that connection
+first. Use detail_level="full" to get its parameters in the same call.
+If only the parameters are unknown, use get_skill_detail.
 
 Args:
-    skill_name: The skill name (e.g., "sample-monthly-sales-report")
-    params: Parameter dict matching the skill's frontmatter schema
+    skill_name: Exact name of the executable Skill
+    params: Object matching its declared schema, bound as named SQL parameters
 
 Returns:
-    Query results (same format as query(), plus skill_name). SQL/policy
-    failures return success=false, error_code, a safe error and an optional
-    hint; discovery does not authorize writes or bypass the target policy.
+    Query results (same format as query(), plus skill_name). Each template
+    is checked under the target's read policy. SQL/policy failures return
+    success=false, error_code, a safe error and an optional hint.

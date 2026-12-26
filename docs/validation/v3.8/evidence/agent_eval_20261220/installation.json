@@ -1,0 +1,1045 @@
+{
+  "apps": {
+    "browser_stats": {
+      "duration": 134860.489,
+      "expected": 24,
+      "flaky": 0,
+      "skipped": 0,
+      "startTime": "2026-12-19T17:07:58.699Z",
+      "unexpected": 0
+    },
+    "chromium": "Google Chrome for Testing 158.0.8127.18",
+    "model_tests": {
+      "cancelled": 0,
+      "fail": 0,
+      "pass": 21,
+      "skipped": 0,
+      "tests": 21,
+      "todo": 0
+    },
+    "node": "v24.19.0",
+    "playwright": "1.65.0",
+    "scope": "model tests and installed browser tests with simulated host",
+    "viewer": {
+      "bytes": 452540,
+      "sha256": "a7ea8085e66e00af634b23147dceede419094e6a468e9fc500e52d3483373c0c"
+    }
+  },
+  "deployment": {
+    "control_fields_changed": [
+      "answer_issue",
+      "elapsed_ms",
+      "mcp_ms"
+    ],
+    "demo": {
+      "README_inspect_and_query_pass": true,
+      "methods": [
+        "uv",
+        "pip"
+      ],
+      "native": [
+        {
+          "n": 5,
+          "runtime": "3.53.1"
+        }
+      ],
+      "protocol": "2026-07-28",
+      "tools": 7
+    },
+    "install": {
+      "all_wheel_bytes": 23262997,
+      "identical_runtime_distributions": true,
+      "legacy_venv": "SQLite 3.45.1 in isolated .venv. Original pyvenv.cfg and demonstration data unchanged after all steps.",
+      "lock": "32780c5874d767bba614e4276ce8c0836de3d80719c5146e27323c7bbb3958e6",
+      "no_dev_dependencies": true,
+      "pip": "25.0.1",
+      "pip_strategy": "--no-index --require-hashes for frozen runtime.txt and --no-index --no-deps for verified project wheel, then pip check",
+      "python": "3.12.14",
+      "requirements_bytes": 63757,
+      "runtime_dependencies": 71,
+      "runtime_wheel_bytes": 22857886,
+      "server": "3.8.4",
+      "sqlite": "3.53.1",
+      "tool_effect": "uv python install --no-bin used a private copy of the managed interpreter. The shared managed interpreter and caches were not used as writable destinations. No interpreter or wheel fetched.",
+      "uv_distribution_count": 72,
+      "uv_strategy": "preinstalled managed Python, copied build cache, UV_OFFLINE=1, UV_PYTHON_DOWNLOADS=never, --no-dev --no-editable"
+    },
+    "separate_directory_initial_attempt": "stdio initialize timeout",
+    "separate_directory_replay": {
+      "count": 72,
+      "cwd": "separate, non-ASCII and space",
+      "hashes": true,
+      "ok": true,
+      "pip_check": "No broken requirements found.",
+      "python": "3.12.14",
+      "server": "3.8.4",
+      "size": 23262997,
+      "sqlite": "3.53.1",
+      "starts": [
+        [
+          {
+            "n": 5,
+            "runtime": "3.53.1"
+          }
+        ],
+        [
+          {
+            "n": 5,
+            "runtime": "3.53.1"
+          }
+        ]
+      ],
+      "wheel": "4ed39dbb79a564f9de843bc6ae7da55402c6c55014f489bceeae4aa67a1e3619"
+    },
+    "wheel": {
+      "bytes": 405111,
+      "cache_sync_matches_wheel": true,
+      "name": "llm_sql_safety_executor_mcp-3.8.4-py3-none-any.whl",
+      "service_entries": 90,
+      "sha256": "4ed39dbb79a564f9de843bc6ae7da55402c6c55014f489bceeae4aa67a1e3619"
+    }
+  },
+  "mysql": {
+    "identifier_and_timezone_checks": [
+      {
+        "cleanup": true,
+        "results": {
+          "denied": 4,
+          "success": 24
+        },
+        "server": {
+          "casing": 0,
+          "offset": "+00:00",
+          "version": "8.0.46-0ubuntu0.24.04.5"
+        },
+        "strict_structured_comparison": "matched"
+      },
+      {
+        "cleanup": true,
+        "results": {
+          "denied": 4,
+          "success": 24
+        },
+        "server": {
+          "casing": 1,
+          "offset": "+00:00",
+          "version": "8.0.46-0ubuntu0.24.04.5"
+        },
+        "strict_structured_comparison": "matched"
+      },
+      {
+        "cleanup": true,
+        "results": {
+          "denied": 4,
+          "success": 24
+        },
+        "server": {
+          "casing": 1,
+          "offset": "+08:00",
+          "version": "8.0.46-0ubuntu0.24.04.5"
+        },
+        "strict_structured_comparison": "matched"
+      }
+    ],
+    "legacy_integration": {
+      "passed": 4,
+      "skipped": 0
+    },
+    "matrix_cleanup_confirmed": true,
+    "report_runs": [
+      {
+        "calls": 16,
+        "mode": "auto",
+        "protocol": "2026-07-28",
+        "transport": "inprocess"
+      },
+      {
+        "calls": 16,
+        "mode": "legacy",
+        "protocol": "2025-11-25",
+        "transport": "inprocess"
+      },
+      {
+        "calls": 16,
+        "mode": "auto",
+        "protocol": "2026-07-28",
+        "transport": "stdio"
+      },
+      {
+        "calls": 16,
+        "mode": "legacy",
+        "protocol": "2025-11-25",
+        "transport": "stdio"
+      }
+    ],
+    "session_modes": {
+      "empty": {
+        "checks": 192,
+        "native": {
+          "lower_case_table_names": 0,
+          "session_modes": "",
+          "version": "8.0.46-0ubuntu0.24.04.5"
+        },
+        "sentinel": [
+          [
+            "inprocess",
+            "auto",
+            "2026-07-28",
+            "query",
+            "n"
+          ],
+          [
+            "inprocess",
+            "auto",
+            "2026-07-28",
+            "execute_query_skill",
+            "n"
+          ],
+          [
+            "inprocess",
+            "legacy",
+            "2025-11-25",
+            "query",
+            "n"
+          ],
+          [
+            "inprocess",
+            "legacy",
+            "2025-11-25",
+            "execute_query_skill",
+            "n"
+          ],
+          [
+            "stdio",
+            "auto",
+            "2026-07-28",
+            "query",
+            "n"
+          ],
+          [
+            "stdio",
+            "auto",
+            "2026-07-28",
+            "execute_query_skill",
+            "n"
+          ],
+          [
+            "stdio",
+            "legacy",
+            "2025-11-25",
+            "query",
+            "n"
+          ],
+          [
+            "stdio",
+            "legacy",
+            "2025-11-25",
+            "execute_query_skill",
+            "n"
+          ]
+        ]
+      },
+      "quoted": {
+        "checks": 192,
+        "native": {
+          "lower_case_table_names": 0,
+          "session_modes": "ANSI_QUOTES,STRICT_TRANS_TABLES",
+          "version": "8.0.46-0ubuntu0.24.04.5"
+        },
+        "sentinel": [
+          [
+            "inprocess",
+            "auto",
+            "2026-07-28",
+            "query",
+            17
+          ],
+          [
+            "inprocess",
+            "auto",
+            "2026-07-28",
+            "execute_query_skill",
+            17
+          ],
+          [
+            "inprocess",
+            "legacy",
+            "2025-11-25",
+            "query",
+            17
+          ],
+          [
+            "inprocess",
+            "legacy",
+            "2025-11-25",
+            "execute_query_skill",
+            17
+          ],
+          [
+            "stdio",
+            "auto",
+            "2026-07-28",
+            "query",
+            17
+          ],
+          [
+            "stdio",
+            "auto",
+            "2026-07-28",
+            "execute_query_skill",
+            17
+          ],
+          [
+            "stdio",
+            "legacy",
+            "2025-11-25",
+            "query",
+            17
+          ],
+          [
+            "stdio",
+            "legacy",
+            "2025-11-25",
+            "execute_query_skill",
+            17
+          ]
+        ]
+      }
+    }
+  },
+  "pyright": {
+    "summary": {
+      "errorCount": 0,
+      "filesAnalyzed": 65,
+      "informationCount": 0,
+      "timeInSec": 26.97,
+      "warningCount": 0
+    },
+    "version": "1.1.411"
+  },
+  "release": {
+    "checks": {
+      "fast": {
+        "failed": 0,
+        "log": "fast.log",
+        "passed": 4708,
+        "returncode": 0,
+        "skipped": 4,
+        "skipped_names": [
+          "test_mysql_connection",
+          "test_mysql_check_connection",
+          "test_mysql_db_type",
+          "test_mysql_stale_conditional_updates_allow_at_most_one_commit"
+        ],
+        "status": "passed"
+      },
+      "mysql_reads": {
+        "artifact": "mysql_reads.json.gz",
+        "calls": 128,
+        "log": "mysql_reads.log",
+        "report_calls": 64,
+        "returncode": 0,
+        "server": {
+          "lower_case_table_names": 0,
+          "session_modes": "ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION",
+          "version": "8.0.46-0ubuntu0.24.04.5"
+        },
+        "session_profiles": 2,
+        "status": "passed"
+      },
+      "mysql_unknown": {
+        "artifact": "mysql_unknown.json.gz",
+        "log": "mysql_unknown.log",
+        "returncode": 0,
+        "server": {
+          "isolation": "REPEATABLE-READ",
+          "rollback_on_timeout": 0,
+          "version": "8.0.46-0ubuntu0.24.04.5"
+        },
+        "status": "passed"
+      },
+      "mysql_writes": {
+        "artifact": "mysql_writes.json.gz",
+        "log": "mysql_writes.log",
+        "returncode": 0,
+        "server": {
+          "isolation": "REPEATABLE-READ",
+          "rollback_on_timeout": 0,
+          "version": "8.0.46-0ubuntu0.24.04.5"
+        },
+        "status": "passed"
+      },
+      "sqlite_reads": {
+        "artifact": "sqlite_reads.json.gz",
+        "log": "sqlite_reads.log",
+        "returncode": 0,
+        "status": "passed"
+      },
+      "sqlite_semantics": {
+        "artifact": "sqlite_semantics.json.gz",
+        "log": "sqlite_semantics.log",
+        "returncode": 0,
+        "status": "passed"
+      },
+      "sqlite_writes": {
+        "artifact": "sqlite_writes.json.gz",
+        "log": "sqlite_writes.log",
+        "returncode": 0,
+        "status": "passed"
+      }
+    },
+    "dependency_files": {
+      "pyproject.toml": "c8cea8ae55e177d232e00a949cf2d3c58e4c77e31748c038fb9ed666bb8e22c6",
+      "uv.lock": "32780c5874d767bba614e4276ce8c0836de3d80719c5146e27323c7bbb3958e6"
+    },
+    "private_artifacts_sha256": {
+      "fast.log": "d84d6acc3af70002f9ea61187d711b3751f9d7f423c6e1baae457a490ce53f1e",
+      "mysql_reads.json.gz": "99e5cef10a4b4d226b6d0ae634ee3f15de6d70b1225238ae826106dab6c51153",
+      "mysql_reads.log": "accf7b92727839675e77d3b8362c281f132258fb58c56d43f81f72fc048110ca",
+      "mysql_unknown.json.gz": "4969918d57ae92ada4cb9d68e6c3fb81ed1c99d92bf7d08063542b017e4974be",
+      "mysql_unknown.log": "cdf66b90d8e10c5f07f17c89f1815acc8e27949d10b861fe453ed002638617b8",
+      "mysql_writes.json.gz": "eedbea05fc8b3e130a4ebdf3d922272f8835081fc073ec994c7fecbfea59717f",
+      "mysql_writes.log": "3135d6226ff2e46938c538fd46ecd7a672b6ba9c64206505bf66195549438a5d",
+      "pytest.xml": "bd12e5ced65b01a5929dd74f5496d2c0df883c06284e820de0df9275d754ca72",
+      "sqlite_reads.json.gz": "02dd460ca7224359cc13cc8210095ea84e4d09dc437254bc15f0b77189f6f93a",
+      "sqlite_reads.log": "3f587d5329b2264d4147b1ecac9fe223ee675601e10e2caad6cd42596fcdc824",
+      "sqlite_semantics.json.gz": "f8051cf7944f4db152153aa35bb28e4b0c35622948bf3755edda5f8d2eb80c9f",
+      "sqlite_semantics.log": "806db76e739141e092b3db97eba3615b63a38fbba158d483424a3c8618fdf90f",
+      "sqlite_writes.json.gz": "3c4e86c1ee51417e8ae7d148f5bc09d5e20fed2c972b4ddaa5853e7855da420d",
+      "sqlite_writes.log": "ecd1611d78fe4ea6dbfc85adacab1b095c1fa4925d3ce26423f627d74d8fd471"
+    },
+    "profile": "release",
+    "python": {
+      "implementation": "CPython",
+      "machine": "x86_64",
+      "system": "Linux",
+      "version": "3.12.14"
+    },
+    "release_ready": true,
+    "runtime": {
+      "__init__.py": "d2c28cadc0c367799d53712a993c92e64f348a566c0955e875d9e5807522e442",
+      "__main__.py": "935a1c1166b0c1ea35a82256345000bf2c73ded718d77773bc27a71ecce28f7d",
+      "cli.py": "dd40bad16695210f4a94bddc99b008afeaba0c01523f0239e5150735e73eb758",
+      "config/__init__.py": "29695a85fa871068c9246eb0098866f03564ca5f8b436be1ae8d78f9c54bd52b",
+      "config/loader.py": "0ff665b4218eb03c6792e47d586b9039a17f2f149826c660b02e5377755e86ae",
+      "config/models.py": "425b85fd48312d43b467d6874d44a901c8aa1643fbd8f3171b739b8f6c1480f2",
+      "core/__init__.py": "c7c458557f173e203bcd11eb83f3d41e8f293ccf04befd01464e6d000956bad3",
+      "core/analysis.py": "3ceef0988e77bf8f3ee96355903d5795c5ada3bf18b9ae21f7412dfc952e13c8",
+      "core/connections.py": "bc3c1052c99368675b271d183dc8f32b30da75b012d9c2b4fd9c2c9add67a399",
+      "core/constants.py": "7f9e3d73002d119f1d39c8b2d34a2aa0f45313870477c2a184f62e3dfe3a5b2c",
+      "core/decisions.py": "428d7699592c2e1e63dcdff28cfcc9b0ae3ec82b22875f92ddbf920d08165584",
+      "core/diagnostics.py": "2070de4f726a59632c1ddf7e0e65ef724a1ff82fb5ffcec09ff40ae0fa8c2ab0",
+      "core/managed_sql.py": "b5c0d34548e0280b6847778f88a1ef60aee06790faca8cdbb159198fb236134e",
+      "core/mutation_service.py": "1972b67be648bbefb6a74d62211b7e69a3892913fd4aac701250634abd175578",
+      "core/mutations.py": "2f6049a7af1afa81e2a0100b01c4258ed449c4d5af816c94b285ebdb2b1ba205",
+      "core/policy.py": "a92a49d44a5b5dd058d2f80e8c8d346b610e969ebaf832964116ca1c6828dd14",
+      "core/preview_tokens.py": "20ad340397f0062d93b96987b52be34e420642ba7562d11c41e104f7be928ac2",
+      "core/proposals.py": "ae7e4d1d239b5fa2d57235a146020067edbcda86eff4e2ab24dc3138825bd042",
+      "core/queries.py": "47156ee1c3419a8bfda594d55071b2b224a056ec3ab2c254153cac92d103878b",
+      "core/read_rules.py": "f6c5a25ad27e7ca3bcc8b9995a92c0229b34e7bdf77566b4a18e56b86ed82c48",
+      "core/results.py": "2c59444a57853887c736fa3315a83391248c411207011060b957a2cb1c5c0844",
+      "core/runtime.py": "4432e3ded80a25fc488670427b76c1ade884aaa1d6121f17f3225b3b80f8683a",
+      "core/schema.py": "7475348b783d14c3209db441aec72b1e0da498539612426ac3bc26eb83620aa9",
+      "core/sql.py": "cf6945cacf00959cfbf16336e9dffda8b98c21ccf841dd9605544549bda7d31f",
+      "core/types.py": "18a5bb2c9964fafccc0dd3c0e374a4b978a69f001b2fd7f22b2d71d91761a134",
+      "database/__init__.py": "cfcecb95fef6113b844f9dc9911c53ccb139f792d0097a2ca094d2476ea7accf",
+      "database/authorizer.py": "1168cf1af160db9895f3ad5a598320e1e1963de3451a11b03c484ff4ca75301a",
+      "database/base.py": "d1de5c817f5933c78a1618da2342f61f58e228c51e42da1013c9f6748609d635",
+      "database/diagnostics.py": "d327bad2ebb15ff69e9a591557a24ab3ea0d06d5531bfd7badc6dcebb2043184",
+      "database/errors.py": "5745d06cdf800bb1a348db0c4da58f0c01dbab5b9309a0a628d3f9147200ed69",
+      "database/execution.py": "2617d57eeab55d4b41bf2831a45ec0ae9263b64058bb9daaa540fe7fe6817dd3",
+      "database/identifiers.py": "19cbf2c939d82d519fb6b697490ac5ee8a8916b9af3bd73c0d0ae7442950af14",
+      "database/idle.py": "50a100f923ea437a38bac00c96405eed73bbf99dd51fb3924f0443821ddc30b6",
+      "database/indexes.py": "4f8fa747d07decb7d4688cd731df660efd80f6d7c879888dbd4ace0a7c29f47f",
+      "database/models.py": "162beb11c503e16aa3daf7d8c40cc318cf1514289ce8594c828bb64a3be8d83b",
+      "database/mysql.py": "ac4c100ab8a44240303c87f37709b5d33300eeb0662de2f02659347bfe3fa2b9",
+      "database/outcomes.py": "71283fb741c8d48c8de0d842e1111ea7f381c780390e498e0cde10c002b1e66f",
+      "database/registry.py": "278712a9e772f1a90b07ae795da01ccfe4153bbb0bb139182ae8a3c316ca9da9",
+      "database/relations.py": "b4386ac22869860b1ca45f684574084b309920ba7dab955d88fbd43c16d112b5",
+      "database/semantics.py": "d8ca0996410428eafe13467fb0c6f217f03fbc285a90f1ca81b52193450ffdae",
+      "database/sqlite.py": "8328e7ce1f396e8d474a23d05251a8b86e0786766a4199f3e604758da384774a",
+      "database/sqlite_catalog.py": "eb3bcf85b68d8e1c71e330c6b58e12c40338b7e9c0a69dd0a56842fe03005069",
+      "database/sqlite_fts_storage.py": "b85f8a661e3fcdc2367a4aafba4a32b6ee89205ec166fe5bd8dc1931031c7fde",
+      "database/sqlite_read_guard.py": "6e85842243b5b0519bbd870f39fc4a0060acdcdab9a400f45d172024b6fcd4b4",
+      "database/sqlite_virtual.py": "c4ce203c26335ca8e2c21934a631c280b5d7b86f6a05f0f37b8dec2d194c35fe",
+      "database/transport.py": "7dac010c66470cc6173b7cd957fc8eca1067c12b532cd174939b974afb4702f2",
+      "mcp/__init__.py": "51f8c29c6d00edc4b90b50b674dddc3e69f88bdbdc46c6d1ec73ed996ee9fdb7",
+      "mcp/apps/__init__.py": "beea5be56b4ff56ae5a18c77bd077220585df8e68a4d50e44b909f01d08978a7",
+      "mcp/apps/assets/THIRD_PARTY_LICENSES.txt": "eab7f2d660c6b5d446890510045c67ca636208762f5df699d4190f618c4ff8e7",
+      "mcp/apps/assets/manifest.json": "15166d281a054cb7540e01e21b38869a4cad74d6e594ff57ff7c7c64d2bd601a",
+      "mcp/apps/assets/result_viewer.html": "a7ea8085e66e00af634b23147dceede419094e6a468e9fc500e52d3483373c0c",
+      "mcp/bootstrap.py": "614e88df3e0e8ff60d4d0b6c9f142334ea77a6cee0a61c33e15c6c02fb023494",
+      "mcp/context.py": "6cce4cbf8dcd72e8893205148ed279e1d84cc7da4f212cb0a1008e0da418c457",
+      "mcp/contracts.py": "6f1ce814638976fb8bf65e8a14c73a1150bed98431acfc21ac3f61fb14ad2a19",
+      "mcp/mrtr.py": "c0da21a57b410a2ee441cea04bc7dc3fa542cb1785849106164aef78cbc8b597",
+      "mcp/server.py": "b1d71a3624ed990f29ed7e48c1e557e229aa50e1266754920b7b2af55a8a98f5",
+      "observability/__init__.py": "d9dc733b9dcdd7507c65e12b0eabee01cca228c977f05940907c5e9e6060247b",
+      "observability/audit.py": "dc3aed21adea2fa646404ba1e16f29ce69ef28cf60f3be8f8cfd4d102b7c4e02",
+      "observability/telemetry.py": "4a0ffd89a9f849bb1938a17566cbf10dc8c63e45bf52978e772def40a80738ec",
+      "prompts/__init__.py": "5a4cb64e9972a6048701789c5eea0f3ade333732716b02e3b664d8f267c6d0f2",
+      "prompts/assistant.md": "64392577ff400bb4f03a09a9d5f1e07f6fd515117a77cfc0e67b78d93687a372",
+      "prompts/mrtr.md": "b6e3e9d758800930dee1d25b526a0fa2292c089316fe936e2589ca205218b73d",
+      "prompts/mutation_results.md": "11264d60e72396ddcec4e91eafdcc9fefb0895887befec38bc0a450d0298d17c",
+      "prompts/read_policy.md": "7d91258da832b0029e48caeae94e0c54746766a3a0444224325e50a3b8139716",
+      "prompts/read_results.md": "99ba89650f52b133d1137acfd568d696184995e03b75f2a6dfac2daf79d22b13",
+      "prompts/render.py": "dfbf7df81e1d4285c1b1a8839c29b6f482826f00b557044897fe90d3975b1efd",
+      "prompts/reports.md": "84bf97c633a99be24b6d221824c34a232bfa18e43cf8a2e005fdf10d19ea7699",
+      "prompts/routing.md": "6baec6f319ffeae4113ea90fc4da58843b3a099836e20eac641011df13897713",
+      "prompts/server.md": "ec5e00d7b7a68a7019e3d726fe6f4c468ba46978d2568ba5667b2fc8f482c869",
+      "prompts/tools/check_connection.md": "c859a8c2c6990ed58b0184a3270f7dc51b47deeb65b8faf7c9de5da114e8bf90",
+      "prompts/tools/describe_table.md": "a5599c141b5e5ddfbc31b987b2feb12c89dd5c9f03615cb9c12cc571abbf2609",
+      "prompts/tools/execute_mutation_skill.md": "ce6fd908980730ca70cd8fd6ca046394114ec601a95f4a625c0ed3cbdcac29e7",
+      "prompts/tools/execute_query_skill.md": "58a641cc4d08bd9a74f19e6a0dd866cbf1e0c1526ab7fbe258a41412e80e2f6e",
+      "prompts/tools/get_full_schema.md": "5db1ad990215212e99a32e5ed898ec728b64f6173e55eea1f98737e07470d3f5",
+      "prompts/tools/get_skill_detail.md": "b54e516e3e6a0d66aba5ab4873996ea57a7e7fc338bca31ffe60fd66a75ec0f1",
+      "prompts/tools/get_table_summary.md": "b8f09a505fabbcd0ba9417e66fdd2b606c3be0934921963a081999310832e7cc",
+      "prompts/tools/list_connections.md": "9d8d7badc95e1b609de1178f47f8c0d8b575a152ac086d9dc2872ced1f4650d5",
+      "prompts/tools/list_skills.md": "0e3d7c641d2df9049df77a1dc2e1ae9b1c3bdd018399bf3d7212efd5ae741c23",
+      "prompts/tools/list_tables.md": "d0e2becf2c03e301d536d00295d9c0421aa7cb864556921694db529dca236ec5",
+      "prompts/tools/query.md": "8c6c2a1a9f16a068a2de6073f15826bfe28051c84b90fc9804e631aad390ccc7",
+      "prompts/tools/reload_skills.md": "ae559818e171b7620f19eff859de20971ddceb6115bfbfc2024f6f50372d0eb2",
+      "prompts/tools/request_mutation_approval.md": "dc2a707458236bda76ad0f55e9c4be96161bd230d92ca21f405e92be990af4a3",
+      "prompts/tools/sample.md": "97f034ef60f57334a029c5dc41b91883025708a312ca97e7adf29521fbd0f9dc",
+      "skills/__init__.py": "43b88ba025119e682f31d70639f47b1b7b3eb541c728815be1d6b86b0eedb650",
+      "skills/access.py": "aa52155581d1dde97de3ab5cff15a067cffaadcb4a506e192c8d79f656f0db2b",
+      "skills/catalog.py": "f6f87e51c1fd4c7eb1185d5094656352f5746169820268b26c0d6983663f9888",
+      "skills/mutation.py": "25af0fbf1e5a4d4ce9bfb22365543e6fc194f925d763df3973e3f40a8d8d6b5e",
+      "skills/reload.py": "b7351fa0f7bd9d8cc92621d9e2434ad058b26a2a2c5fad028d4901f791de6c52",
+      "skills/tools.py": "aeffd4f854a07b49c328b2cd0263cc44f93dbec52dfc5ceb7dd8a87d54599139",
+      "skills/ui.py": "025c94221e8849e94b923016a8bff803f1f98f49c0f807b275d92bed8f4af9e5"
+    },
+    "status": "passed",
+    "time_utc": "2026-12-19T17:30:29.008765+00:00",
+    "validation": {
+      ".github/workflows/ci.yml": "eb68cffd8b29387358871294980ea35783a56a2b7c2a7387e0f282f30922a738",
+      ".github/workflows/release-contracts.yml": "17ff958d7545f12790cdb52980544c9a6559e8fa2a91390703c58127ec6424df",
+      ".gitignore": "c1de078f174e632d30abe806eacbff36336f0d092a1f5d1d9aa6246786e53efa",
+      "frontend/.gitignore": "a305958521f5e61b8274ed12814e86b9028f06fab15092ed08e355d1845684bc",
+      "frontend/README.md": "3bfe3cebfcc7ebc270f57fc0937f35f46d66d8953a2918b18a1ec5934abea101",
+      "frontend/build-manifest.mjs": "d9cf981a89e613591fbecc03fc0634fbf4c9efd64c5944ed8a2984162c57e373",
+      "frontend/index.html": "46a1638ffd69109c1a5917f4204ba606c297521af003f6449de11e59370a1e02",
+      "frontend/package-lock.json": "e6a9752500b98f530510f04cecf32d65cf87a3483e431760da8a0e43310526c6",
+      "frontend/package.json": "febbf0ece2f61b904e98ad75f2ee2a679b02f177ba4ac0c1848522027e6e711b",
+      "frontend/playwright.config.ts": "39cfffb6313966affb3e56706c45bc70e665348f81d80a4106917caf934c5db2",
+      "frontend/src/env.d.ts": "65996936fbb042915f7b74a200fcdde7e410f32a669b1ab9597cfaa4b0faddb5",
+      "frontend/src/lifecycle.ts": "23e248ca7e8cbb1dde7362dba45ccf214f5004e623eee01793063d3ac2b9e155",
+      "frontend/src/main.ts": "1a08d4842c537bb7166fec2054f8e9c4a2d052ff39dfbaa7eee461f9f0c72bcb",
+      "frontend/src/model.ts": "a5d00626082a4e677fab01aea9a064b51c25daa5ce5477ea27a88bf31646dd2a",
+      "frontend/src/style.css": "0fc6244b87e2f7c61c639445744b150fa435dca5bef7ece4fcb7ba76dea53eff",
+      "frontend/src/theme.ts": "a8fa9b57381c6f50db8451a7a6592b08c9eb37fea070fa00839e5c00e0af1bef",
+      "frontend/tests/host.ts": "24720faf2002e0d168ad0f48a525c7e913544f00774daaf2e2cfaba432ca02fc",
+      "frontend/tests/model.test.ts": "293bf50187004b1fec990ad123572143732ea433796001f557d12de7ec2dcf0d",
+      "frontend/tests/serve.mjs": "5bc928e7ee7eb77aea74af6acace6bf612b35677b7fbb0fe5afe96acce50fb07",
+      "frontend/tests/viewer.spec.ts": "763ab46ec31d8380fdc2868f511e762c98cfbe7b6ec3f5cf74c7bd48435ebb41",
+      "frontend/tsconfig.json": "08565b57fd7b8d058983a80e57f5df6adf9342e65031906de2e82611ea5e9ed4",
+      "frontend/vite.config.ts": "f29f10a8cc826a6e254186abdb43ad765a80a684051f144dbfbd8723d3b00385",
+      "scripts/validation/agent_eval/__init__.py": "bcaee664fefad14e2f0fd914236de440df985ce80dc670c820a37725faac285d",
+      "scripts/validation/agent_eval/__main__.py": "394271d3a1d8bd80bc3022117b84aa17d8d9774b3cc1e542ee595912e125d48f",
+      "scripts/validation/agent_eval/runners.py": "d6f6f1b7bc852c7738ebd1921ca693f8941e8c045b5d0c93e25eccc5a35f3bb5",
+      "scripts/validation/agent_eval/scoring.py": "24a4e6ed81496b7526e0aabca1b2b9daa3f819daba4259a873bf5cb97f070535",
+      "scripts/validation/agent_eval/tasks.py": "654c420f5fb2ba33ed51619d796d2a4bb484ea0bf039b65c6df9ff62c4a5189c",
+      "scripts/validation/agent_evidence.py": "0e4179937ed1e9285a4e967aa4afe3814b9a9ce75687f235e7ca7b2aa1d585e8",
+      "scripts/validation/agent_task_boundaries.py": "c092e5b08c7af3a2b578040c0b3985f4dc063edeff510a206e96235e9bf71119",
+      "scripts/validation/apps_browser_bridge.py": "604edcd394c8b4174ef2cdaa545749b029fc4c0c1372cffdde316c5a5d2db963",
+      "scripts/validation/build_ci_sqlite.py": "b6ab31d2168d6b0c461a9fc83c0a5d1aa2f3b3937f451fe2c9ce8f0ae81a1106",
+      "scripts/validation/comment_modes.py": "387952a911814dbb6e062b2a390195373a22ba5e0b39e11c6117fa636469f1df",
+      "scripts/validation/fts_boundaries.py": "3b3e135777b3dfe603ceb6f32816ba7b7a1196d0cb6ff72a4f3e02f59ba881e0",
+      "scripts/validation/input_identity.py": "5767ca46eaf476fa37cab925312fd5d7da27d7961c4bee8476e2d9d9982d8d6e",
+      "scripts/validation/installed_semantics.py": "b882d31f99fce18beb97eb826169d9ef694c8cd71681afbe4d24a2d364e86331",
+      "scripts/validation/managed_parser.py": "ec6d26d54dbcc7209083620a1e4c93c2241dbcc633f77dc8a7c8409ccb69bdd2",
+      "scripts/validation/metadata_projection.py": "53783118d31f77226a0d3ef87da353571cae9904532adf2b87460fdb0aa012db",
+      "scripts/validation/mutation_reload.py": "2cdbace195bf2be26965893e8cc8b199421cd8042be33c960c0267f9e81321c0",
+      "scripts/validation/mysql_reports.py": "e4bc96db5e13c7e5f9f01dba2ed7eb8a13cce28e61de0b891e47b25e39f03dbe",
+      "scripts/validation/mysql_sessions.py": "abcd5b08edd763f33e6af68036155bd40a2e1d04e5e3478de8e4fe8b1f58383a",
+      "scripts/validation/mysql_writes.py": "9de68e40a15a1563c52da4d5e94091cf0b707b3d58646dff301887944796dfea",
+      "scripts/validation/query_reload.py": "f280fc47fa8818d62537695c69c31ba0c7e27159a441acd2a6eae3377cffc14c",
+      "scripts/validation/read_boundaries.py": "f6eb13341025957ed9e190c8575f79c685fedccbf6941bcd8f02cc068c47acba",
+      "scripts/validation/read_capabilities.py": "5e718e20c7fb784d7f38a4f05edea8ed59cbaf7d3820950f356547659992aa75",
+      "scripts/validation/read_plan_followups.py": "3d032061938d5b09a08e0caa2be0faff23cbc7a36a5ef2472cd7163f3f3d9747",
+      "scripts/validation/relation_calls_columns.py": "a9fa0c58bfdc100b7b9ca21f0f9641d9d211245ecafd62269299722d96b8f88f",
+      "scripts/validation/release_gate.py": "e96e3dadf72b390dab5f56806b12dea0722e2feead3e7eb2e119e20908b1d053",
+      "scripts/validation/semantics_cost.py": "fe233299ca899395d99c73b54e917b6c15e5d11252722af1654c04839476f2d9",
+      "scripts/validation/semantics_matrix.py": "74cb9dc7f862ae7ab0d6aed8650d7fbf4f72126a1e9909b669f9d1a6386f21fc",
+      "scripts/validation/sqlite_compatibility.py": "8d3ae6abf79661fd4ecbb34867468ead1a16b1f8ab225a025d546740abfba29b",
+      "scripts/validation/sqlite_fts_files.py": "593bce3e1eada0b335b552f8db2f17c42c2e5b65804860d2deb2c336118df31b",
+      "scripts/validation/sqlite_minimum_contract.py": "d1aa7836fdf5563f38d8ed1d290bfc354b2cc6b6ebf5565659af2a3d6fbdf650",
+      "scripts/validation/sqlite_plan_cost.py": "4c9090cce32d9481bf6b5b10e42d17c42b4ea3be00fe9e0904ef2748d217f22c",
+      "scripts/validation/sqlite_plans.py": "0bd2fcec8597b4dcde6615bb0fffd8ff5596e5e59fd8429f1fa47dcf10490727",
+      "scripts/validation/sqlite_trigger_ctes.py": "2ff4cb3000608248d1e02139b503961583ee98160a7c2348430558c0c605fb80",
+      "scripts/validation/sqlite_writes.py": "ae1b95de30425e69068c32445ea2eaf9c1b688701c32b026ca282e0ab79b314b",
+      "scripts/validation/stabilization_mysql_reads.py": "8ff6f4774600b2e42bdc165976ea22de2db3d48da67512cef5a0a89abd682c38",
+      "scripts/verify_installed.py": "9a5b765dfb0b709e840fe1b541665d3c2196e9e3630da7d70b00c2fbc505c26d",
+      "skills/sample-monthly-sales-report-sqlite/query.sql": "9d0931eabf95ba88019f4d5f78e065514c371711ccd4e29daa95ac76b33da59a",
+      "skills/sample-monthly-sales-report-sqlite/skill_def.md": "54469f969f2464973777b5db3a7a8182c95fe5a229b4716c2cc4e10aaa9527e4",
+      "skills/sample-monthly-sales-report/query.sql": "4efd73a9e15e6b31e38ec0feaa1c1564be92b42c35032641f91a94fb3db40a57",
+      "skills/sample-monthly-sales-report/skill_def.md": "64ede62a079d0c05d41d8d2512783e3f7e3578ed5033ccb8f8a12efe15df517c",
+      "skills/sample-reset-order-to-pending/mutation.py": "6b7fafe8e1bf64a5bdca20a3f26ba905f079650b4711faf4f13835ae81123286",
+      "skills/sample-reset-order-to-pending/skill_def.md": "99c424123d0cc1a827f811955e2343bdf913874369aee3024dbfb1f1f616b217",
+      "skills/sample-update-order-status/mutation.py": "bbe0fb912ab9672ddc833ef2847f868ce02b387bde86bd5587e4bbbf7c85f04b",
+      "skills/sample-update-order-status/references/status-transitions.md": "2a4334f9791c4bcfe12c46bbd46cd72b9311cfbe2e62940d7aa47ea31ac3cda3",
+      "skills/sample-update-order-status/skill_def.md": "dcf4df01234ed586c877d45a469d8025e4926d15167cce6ae92434ade2555908",
+      "tests/__init__.py": "7dbc027a6a2e3311eb82742ca2d4cdc33cb16c91742a5af99016444520d40560",
+      "tests/conftest.py": "6dceb7312b01aa4312c0a6c3a361484a2a28ae8f8d20f2d27f87809284e0e413",
+      "tests/fixtures/v37_scoped_skills/reusable-scoped-report/query.sql": "23db027ecd12b0f997151e43cb907ca917a357cda0aef1e2bc4572453955cc35",
+      "tests/fixtures/v37_scoped_skills/reusable-scoped-report/skill_def.md": "712c3459f2f7b1eb9085e020248fa912393380053a52603d36d3d28bc17b3948",
+      "tests/support.py": "934f42ea9003d0a426e7675ce71117ff74c796227161f770f635929260071306",
+      "tests/support_adapters.py": "df884a26ece414cf554442bce025a020a1e28078ea12cdb32109778fd6558fb4",
+      "tests/support_catalog.py": "f4ad8830f74b98fdcd7c215e74910a8a14cb01071fecce1450a430d5f5207826",
+      "tests/support_sql.py": "b456761589a0d90ff92c20c41ef8caea6e5eb47d79bcdcab8637f02a47d48861",
+      "tests/test_agent_eval.py": "1ba141ab70faa684695e05b4e5fe7cc58ecec960116c85778f0ac31273568f4c",
+      "tests/test_agent_evidence.py": "2fe4d9af4d3349f38233a765f8a826cc5245ef4f5df746a9d706ceac3545f4a2",
+      "tests/test_annotations_consistency.py": "a75584553015adddf5c77fa9b8005cdae02ff5fbaff01d847ac779705c41567d",
+      "tests/test_apps_contracts.py": "9c5f41f0c5dee8cda5e0415f9aa2236347df2d65a01653a30c9901d50d8b0fe4",
+      "tests/test_apps_disabled_isolation.py": "b913b28c7362054249be0eaa5abbb85daa9c35de52a4a49acf3eb9d03dbaee34",
+      "tests/test_attached_json_readiness_v382.py": "e80a7b2fb618640cbf68ca21ddddd37f6a7793e59e0293612fa89ed663d3f627",
+      "tests/test_audit.py": "9b176eeb14513c0bbf90fdd583038dbdba9d9b73caca22ec514e69b1b9d96891",
+      "tests/test_codex_mcp_binding.py": "2a4e93ec9483e42db4308a4bf2f14c10a43403a99a9249223e7ca9adecbf19f2",
+      "tests/test_codex_mcp_maintenance.py": "c150ea7b883626748e618554fed73854cc7d100af594c4b6f556e08cdddf78eb",
+      "tests/test_codex_mcp_probe.py": "d1fa3deef7c692525ef97f5b92c452c7f60149f49f5ba0219962890842717e48",
+      "tests/test_codex_mcp_readiness.py": "6d803f611f0021cf8ff159b45248715b9e6f7673b0ffb11521171e81d6859728",
+      "tests/test_codex_mcp_recreate.py": "8aecdb12652f9ece3dd6d370756f8d8b00e23bb50f73dc7acfe62570723b6850",
+      "tests/test_codex_mcp_recreate_scope.py": "b758b3e87890542f1700a92b610b166db6c3cd1326cf0b4b36d4f0e5cc420926",
+      "tests/test_codex_mcp_restart.py": "b4c5b5ac337588b9aa70f2c0ecc29200c91b39c609af3a12df6e19d253bb49b9",
+      "tests/test_codex_mcp_restart_group.py": "71a81e6a4ec8b8a8212c6a01841d740a5c90507123af41de94f23677b16c609b",
+      "tests/test_codex_mcp_restart_identity.py": "f13b8e93ed25ce1c48ff69d9e433efe8eb700d035ca662cd76c77b81a09c8091",
+      "tests/test_codex_mcp_review_boundaries.py": "abbb04fd4880a26f76d0ce1b8528d57014d83603b9f911d418cea1c17a81b2c7",
+      "tests/test_codex_mcp_shared_host.py": "deddba6018a0be43949e50f5618b9282c0889958184bf6d011a293021804e3dc",
+      "tests/test_column_batches_v382.py": "97e7cbed37c909fa7262466aaeedc2931c6fdea78c24fa15cee5d2feb6099b30",
+      "tests/test_comment_modes_v382.py": "5a3b5451cb1d5b3b92a39145d0dc69df923c3fb4808320d77a6177985b4ba33e",
+      "tests/test_connection_diagnostics.py": "0d251cc591dadb14dbd09ae801d0dfaa9b6a695d7ac33824fb2afbbf41bf4634",
+      "tests/test_contract_sentinels.py": "8882fcf04acc242d0e9bad86869cf465141d4add72dde3d9fead18ce6d92ea80",
+      "tests/test_cte_dependency_resolution.py": "454e0632081bad3531673debe650e824ff05256a68b9b0324e6d3e6539b33f6d",
+      "tests/test_cte_header_function_policy.py": "e8cd3351f008aecdc5df027163af91d6c90aaac9a83e6125b8cb7e551b040ecf",
+      "tests/test_cte_statement_classification.py": "8a0df0265795ca19c41b76190c459a7fefa4843ca95d92c00a08cc53e4330c8b",
+      "tests/test_cte_structure.py": "9c743e164a70fb0dc29f604a08e3adf3a9bd8c6ea6c48b92f2185e82c76ef46f",
+      "tests/test_database_idle_config.py": "e9e3af3e5a2210fc1240b66efebd3c705269289cfab3c8697cb02f05cd28c93e",
+      "tests/test_database_idle_lifecycle.py": "3ba9928f95e1faefd57cd29deb8cae61ef75ee5b376418e0a4d7d8fa04585e33",
+      "tests/test_db_adapter.py": "8bbbe5eb9bbd2b50aebd1139a3870a23922ddd8f273840c62bbe157779f73a9d",
+      "tests/test_demo_transition_guidance.py": "44527fa93147e9932b9083400021984bc5e8c32cea8e6f6506b136304a4b8d44",
+      "tests/test_explain_followup_v382.py": "be99d0f68c3d32c1cc36e904f11337e91da9cb4013d595e629c2eeb21ff8c42a",
+      "tests/test_external_read_review_v382.py": "c206f55edd114a1d7be9ede11ebfd53d2d0bb9659fbe39ff25917ca7ad7850ec",
+      "tests/test_fts_catalog_statistics_v382.py": "a57650e33c7c30ac96a00a606df0dbe630e1bce60bc832c844d01cb6111c7405",
+      "tests/test_fts_followups_v382.py": "09c8a3f632123a6d5255424d1f888d9fa1d288b41fed1c9f816aaf5725c5ff5b",
+      "tests/test_fts_module_collisions_v383.py": "af4f4f80bc91549eea2061ff4717735939cdcd8af3f008bff849ddd64583d1ca",
+      "tests/test_fts_rank_reports_v383.py": "426f3a747c55776358037be10562ee9c78f8a683d936899c4561f4af819ebd4b",
+      "tests/test_fts_schema_identity_v383.py": "f33cf0565b9d48834ea597dbc294429a0d373de630e9e425aa6defac2b74906c",
+      "tests/test_gitignore.py": "09f9d6ba5654e30d346e82b0f088686b6ca82896050bd3f364e7dce56a24c28f",
+      "tests/test_index_metadata_boundaries.py": "67a59da170ba9911b9bb11063355895c228798d6021c3beb4da4dc9f2c9f564f",
+      "tests/test_lexical_relation_policy.py": "3c1bb400ba388d61cac7664f31330cada95c4f8aea38b9c37294d85ff2cb90d3",
+      "tests/test_managed_classification_reuse_v382.py": "12f275d685294d085c295cb8a04ea0cbbc0bd862e60ea45b9c962755fb410fa4",
+      "tests/test_managed_parser_v382.py": "f3b71338d4c91daf741d9140df18794d1ec6f68e3ff22b185210241b111a6a68",
+      "tests/test_manual_mutation_approval.py": "e8d1b6c21769c9897e9f411b6854585b8e3c0885f009ba23265e34bf6021124a",
+      "tests/test_mcp_apps.py": "224d7423dc39189ee4b10f7a7a692b8efa747330a074926c5f1aaddd7198e4fe",
+      "tests/test_metadata_cost_v382.py": "81e0721571bd24a6bd744f46801ab812cc9189b73155f09ce85e592b78696dbb",
+      "tests/test_metadata_pragma_names_v382.py": "b6dee7b90e1ca034c97b5d01d3c48c88a78529133b05035535aa2fd33b7a6136",
+      "tests/test_multi_connection_v35.py": "1b37d324600a0fa9dfc4a41f3898401418d4f53808361ec0681ee036336294d3",
+      "tests/test_mutation_catalog_reload.py": "7052fab40fe195aa2868119c121becf3e993054d14f5c3c0b52ac784904c5d60",
+      "tests/test_mutation_guarded_reads_v382.py": "276d55cfd389acd53dba16506e5e8b0fdad6e9ad772555ce632ee906044e8981",
+      "tests/test_mutation_multi_connection_v36_design.py": "b55c3e3ab144cc489b1ffa71d7751cff8c6cea8e0014cc464531e05e4d402f26",
+      "tests/test_mutation_preexecution_refusals.py": "424fcae1b0460d13915337ca3934dc8c64cc8a316cc277d030faf8667b8779eb",
+      "tests/test_mutation_receipts.py": "a88198876545bfe4be03965ce42940f39f5a39a296281de4a0dc2f6b364bc541",
+      "tests/test_mutation_reload_mrtr.py": "4851d6fc48ed9519cd783bd6348f12c4a00cd180d337136cd1939d79a7166f81",
+      "tests/test_mutation_result_guidance.py": "818d101783bcfe1910c904d0c44828e1082dad6a9e937d92e4ef5ff4ab0ac009",
+      "tests/test_mutation_skill_reload.py": "0c3056ac692fae6413fee49ae1d5a5797427a78a8edd1c7031e0ecc973a719a6",
+      "tests/test_mutation_skills.py": "c9dd847a2676672fcbe224631fed4c906ec2e3dbf4287994333c320cac073698",
+      "tests/test_mysql_report_contracts.py": "ed152ae1421ec8b0c7a5878f468b3e418701a2d96103a65f74dc16cac10ab2ba",
+      "tests/test_mysql_sessions_v382.py": "b0fb394d38d1c5db349b270a2f90f95308e00e75502babff98dc3ba96abd20ef",
+      "tests/test_policy_scope_guidance_v382.py": "84314d520c3a623fa5a190c9bf47bbc589d4fbead105c7f0116feaed4e815e8a",
+      "tests/test_preview_token_store.py": "946a5cfa657ca63e568caedef73f8683b3a70c9cf57f54d4c62f32a70a27697e",
+      "tests/test_primary_key_metadata_v382.py": "1aed9367bc38dd1bf5895a7f58d14bb454f9a62bd9b5e0a7b7dba316d7a9bfc6",
+      "tests/test_query_comment_readiness_v382.py": "9470bb73a99110a982e361c1afde2a9583647a8c3fd93fcf508b54669675a159",
+      "tests/test_query_process_identity.py": "9fb58097300c6f781be0bbfbb251dae7018c64760d31416d9fe1599951002d8f",
+      "tests/test_query_skill_lifecycle.py": "b92c8b6889af7a1914b8ffb6f1844311d10345cc49a7dca5a912e6346b6f2d7e",
+      "tests/test_query_skill_reload.py": "96d7a7a241a67531032c6487d606a8f7afd28e479738f7b2cd77e133f31bda0b",
+      "tests/test_query_skill_static_policy.py": "0108e0893b0b8efe6c2f856d03e5aab0bb23dd8f311efe91cb3dba99e52668b0",
+      "tests/test_query_skills.py": "c38e39f38c0e4f0c591e030c99761339daef4ebdb773337ae24122c40ba54927",
+      "tests/test_quoted_identifier_identity.py": "a4aa7bf55b09351e575fdd5a8aec8f453e7b3348381af6edcaddddbf6f066f9b",
+      "tests/test_read_analysis_binding_v382.py": "d08b18a75f926428953c88912d12cce5b34317be52b4a4fd1b6d16aa12d1bf23",
+      "tests/test_read_boundaries_v382.py": "943daabcb2257fc3be05014d236dcb5d57a05992923f1c76f30ab9b47b01d556",
+      "tests/test_read_function_policy.py": "c7741cd04bdc5dcefd5038709b260182dc2d3680ea8d8328c92a4450ec2500b8",
+      "tests/test_read_plan_followups_v382.py": "f6fc121d4190cc6238fb483dc3c3a572d7fec98aa646a0a342690e076384a33c",
+      "tests/test_read_policy_review.py": "b9b001f9268c616f162686d81bd770cb65bc77989b9ed9e50dde23af288306ba",
+      "tests/test_read_result_guidance.py": "b8e87de15bab3317aba155c6632f347c465f6d36742bb986b9a740fd380274af",
+      "tests/test_read_results_v382.py": "b1412eab13d94f1625d901f5a2e86842b6b7a1bc7c04c350e2519a80bee8921e",
+      "tests/test_relation_calls_columns_v382.py": "d739b42f355731ac9505a6a24e28520eab4f346819f2c257c3abcc8902047bb7",
+      "tests/test_relation_identity_review.py": "f3a1036f177b532fccd7c1aa951e6aa946da439cb276049d7abe644a7c95cbcf",
+      "tests/test_release_gate.py": "8a73155591b461f8957d823c478db1dbca77c1d1e55e17f07653ed735656b335",
+      "tests/test_row_estimate_batches_v382.py": "91d398407894c88fd78abf0d1009a15b201b16d9b0105d26e7e8a8b7708f672f",
+      "tests/test_schema_binding_review.py": "a7f822733d3f3bb493a5e29722eb3d6ec482cc119a17a57620287193ecba537a",
+      "tests/test_skill_loader.py": "17b013d1441b8d7bc5ad9ca1699de7618f891805c4ba26418a458130c6469ccd",
+      "tests/test_skill_reload_directory_state.py": "2cf592a069f052924e030ac57a9f123f77fb77cfc3b6d35ffe72f0fd5a90c0ef",
+      "tests/test_skills_disclosure.py": "437a584e2fee3dae9fc2b515efed85c66f3088f14d5f888e2a230dc0515d884c",
+      "tests/test_sql_policy.py": "39d58d2017729f774c165a75c78c70c7dfab5b2319505c6b49c15f377072a931",
+      "tests/test_sql_semantics_v382.py": "91f11ebd432b720662b566cac5e3d1256eb0aa5888d5fed5572f0314fe6c155a",
+      "tests/test_sqlite_authorizer_v382.py": "25ae2424e981bd40aa2100ef72996b1a00058161d5ecc0b36be9b56a2db52f6f",
+      "tests/test_sqlite_collate_v382.py": "fb284d0c6dd232d2387587b48ba66b4c39460ce081187fc8c61a987094c22048",
+      "tests/test_sqlite_cte_count_v382.py": "19af999c63b965d2cde4537537964d87533631ffdcdba8ad9615f438937aa771",
+      "tests/test_sqlite_declared_types_v382.py": "523d2c218420cd5e605aa7f9ed6be13fc74e73639a6fbba0aad2eccbe4e6dc9d",
+      "tests/test_sqlite_doctor.py": "7da30d6a5dcac62b5afe4c40f20a4ef17774ce10891c63a27f99b6bca9281b55",
+      "tests/test_sqlite_integration.py": "86d5d6f4fa9b25f97cea5e85b1f821cc33f356edc5a2d9cdd502b74228ba5322",
+      "tests/test_sqlite_literal_prefix.py": "652efc6ef257b54f85bc2bc60c6f3acc936f69889ff8728c04cd56f1e1784332",
+      "tests/test_sqlite_predicate_collate_v382.py": "68b5700788c8f8f0f0d077e7df868c0f96b3b0845c30d15171e4b5eac5f1f655",
+      "tests/test_sqlite_runtime_minimum.py": "e108b8d72d9cadc3da5c701fd154c06575e4019ba6c3fca39270590d2971db15",
+      "tests/test_sqlite_trigger_cte_v382.py": "b313f5417bf0fbe2bf5708b5e64337a346fad23032e352b02a147b1f183aded8",
+      "tests/test_sqlite_virtual_reads_v382.py": "b649ea0b3d26cf48e0f60fc6b88d03e5b9f156287930a61a2c39de390a709fe1",
+      "tests/test_sqlite_write_transactions_v382.py": "66d326af59ac56ad3f23fc8be3ce792176671c58baa3f6c32c0f7a602cb84456",
+      "tests/test_structured_grants_v382.py": "83a10e5f63229682659dfd83d6ec3b8631c9bd70942b400cd7704b0de9424515",
+      "tests/test_table_indexes.py": "dc06fc935c40219efb1a7f0b4f1497978ea8fe88b4e921d372f4f63bed2384b8",
+      "tests/test_telemetry_lifecycle.py": "bca3b4593b6a3e5b213295408119cba3c78d2c8d2a63d4a7f6c517e7f8ba11a0",
+      "tests/test_tool_telemetry.py": "28709b572dde0c9625dde2f04ccba06807e028cb8fb7ab332b1c3aee4cc00e57",
+      "tests/test_trigger_when_v382.py": "df6f6ed03e63a852639bd49cd365c93bfe39a4d7d6e40c6f4054151e67ee2619",
+      "tests/test_unicode_policy_names.py": "fa63513a038a5b6ceac1828c9319a39188c95b8c94539322b061544863c968c5",
+      "tests/test_v342_meta_and_schema.py": "b7c77128089b51bdd5647c155fe7f87a40fcc9a0a953d81967aa9bb065b1324c",
+      "tests/test_v372_write_outcomes.py": "84035336ff5d9d0a7f34746bcd11a787a70746e5ab6fe2545b007b8d00f5aa23",
+      "tests/test_v381_followup.py": "b0eae4517b13552360d0a56a2eb54809e756b095a18326b45b5cd64fc14a16f3",
+      "tests/test_v38_config.py": "0b9b4de29702ecf4fb0d9ca571d933336a783890d97f7a371cb000c9b7b2101f",
+      "tests/test_v38_mrtr.py": "efa122974adddfaf09279ae77e4dcd90cdde9d07035c786ca97d9648d036b7f4",
+      "tests/test_v38_mrtr_restart.py": "5533c536fe7fe83a777421c5715948f48460c97fcf65a331ff1a0e9d324dd4cd",
+      "tests/test_v38_review_regressions.py": "0c0a2a16b5e0fee30b18c95ffa1f7a9c5f62b9216df631b923a747f83f6534b5",
+      "tests/test_v38_stdio.py": "8790bc9e6764db65d191680a34fe3e92379e4a9edbc9fcfa0e41850a01790d5d"
+    }
+  },
+  "reload": {
+    "SQLite": "3.53.1",
+    "business_calls": 144,
+    "matches_previous_wheel": "77320652df2718dec83ef766851378cfe8913470bd522cd93a1bf1455f5f3663",
+    "protocol_check_second_pass": {
+      "calls": 144,
+      "protocols": {
+        "auto": "2026-07-28",
+        "legacy": "2025-11-25"
+      }
+    },
+    "records": [
+      {
+        "calls": 16,
+        "counts": {
+          "expected_reload_failures": 3,
+          "success": 13
+        },
+        "entry": "source",
+        "mode": "auto",
+        "truth": [
+          2,
+          10600
+        ],
+        "workflow": "query"
+      },
+      {
+        "calls": 16,
+        "counts": {
+          "expected_reload_failures": 3,
+          "success": 13
+        },
+        "entry": "source",
+        "mode": "legacy",
+        "truth": [
+          2,
+          10600
+        ],
+        "workflow": "query"
+      },
+      {
+        "calls": 20,
+        "counts": {
+          "committed": 3,
+          "expected_reload_failures": 3,
+          "expected_token_refusals": 3,
+          "other_success": 6,
+          "preview": 5
+        },
+        "entry": "source",
+        "mode": "auto",
+        "truth": {
+          "audit": [
+            [
+              7,
+              18
+            ],
+            [
+              18,
+              19
+            ],
+            [
+              19,
+              11
+            ]
+          ],
+          "n": 11,
+          "other_n": 8
+        },
+        "workflow": "mutation"
+      },
+      {
+        "calls": 20,
+        "counts": {
+          "committed": 3,
+          "expected_reload_failures": 3,
+          "expected_token_refusals": 3,
+          "other_success": 6,
+          "preview": 5
+        },
+        "entry": "source",
+        "mode": "legacy",
+        "truth": {
+          "audit": [
+            [
+              7,
+              18
+            ],
+            [
+              18,
+              19
+            ],
+            [
+              19,
+              11
+            ]
+          ],
+          "n": 11,
+          "other_n": 8
+        },
+        "workflow": "mutation"
+      },
+      {
+        "calls": 16,
+        "counts": {
+          "expected_reload_failures": 3,
+          "success": 13
+        },
+        "entry": "installed",
+        "mode": "auto",
+        "truth": [
+          2,
+          10600
+        ],
+        "workflow": "query"
+      },
+      {
+        "calls": 16,
+        "counts": {
+          "expected_reload_failures": 3,
+          "success": 13
+        },
+        "entry": "installed",
+        "mode": "legacy",
+        "truth": [
+          2,
+          10600
+        ],
+        "workflow": "query"
+      },
+      {
+        "calls": 20,
+        "counts": {
+          "committed": 3,
+          "expected_reload_failures": 3,
+          "expected_token_refusals": 3,
+          "other_success": 6,
+          "preview": 5
+        },
+        "entry": "installed",
+        "mode": "auto",
+        "truth": {
+          "audit": [
+            [
+              7,
+              18
+            ],
+            [
+              18,
+              19
+            ],
+            [
+              19,
+              11
+            ]
+          ],
+          "n": 11,
+          "other_n": 8
+        },
+        "workflow": "mutation"
+      },
+      {
+        "calls": 20,
+        "counts": {
+          "committed": 3,
+          "expected_reload_failures": 3,
+          "expected_token_refusals": 3,
+          "other_success": 6,
+          "preview": 5
+        },
+        "entry": "installed",
+        "mode": "legacy",
+        "truth": {
+          "audit": [
+            [
+              7,
+              18
+            ],
+            [
+              18,
+              19
+            ],
+            [
+              19,
+              11
+            ]
+          ],
+          "n": 11,
+          "other_n": 8
+        },
+        "workflow": "mutation"
+      }
+    ],
+    "same_business_results": true,
+    "service_audit_entries_per_pass": 32,
+    "temp_database_left": false,
+    "wheel_sha256": "4ed39dbb79a564f9de843bc6ae7da55402c6c55014f489bceeae4aa67a1e3619"
+  },
+  "scope": "Linux x86_64, isolated fixtures, installed wheel D unless stated",
+  "skill_simulation": {
+    "baseline": "5ec4b12",
+    "checks": {
+      "availability_matches": true,
+      "direct_matches": true,
+      "installed_publish_result_matches_observation": true,
+      "installed_skills_match_5ec4b12": true,
+      "workspace_publish_result_matches_observation": true
+    },
+    "fixture": "in memory, synthetic adapters, no database I/O",
+    "observations": {
+      "availability": {
+        "cases": 19200,
+        "executable": 1222,
+        "sha256": "ae675433b6dd116e567eca20364b834ac5aa95a36dfe4fa7faf1aeadc22c3637"
+      },
+      "direct": {
+        "cases": 192,
+        "sha256": "7c6a91d76c35392c15cb0b2f1729ba4725c8090eb659ceb9bf6f60de8483661b"
+      },
+      "publish_during_resolution": [
+        {
+          "id": 17,
+          "matches_declared_signature": true,
+          "version": "v1"
+        },
+        {
+          "id": 117,
+          "matches_declared_signature": true,
+          "version": "v2"
+        }
+      ],
+      "python": "3.12.14",
+      "skills_sha256": {
+        "access.py": "aa52155581d1dde97de3ab5cff15a067cffaadcb4a506e192c8d79f656f0db2b",
+        "catalog.py": "f6f87e51c1fd4c7eb1185d5094656352f5746169820268b26c0d6983663f9888",
+        "tools.py": "aeffd4f854a07b49c328b2cd0263cc44f93dbec52dfc5ceb7dd8a87d54599139"
+      },
+      "sqlite": "3.53.1"
+    }
+  },
+  "sqlite": {
+    "3.53.1": {
+      "errors": 0,
+      "failures": 0,
+      "junit_sha256": "343f49acc05701e3990f8680a36956327d037c64ec80163d6474e6fe3b989d38",
+      "members": 94,
+      "monitored_modules": [
+        "dbstat",
+        "fts3",
+        "fts3tokenize",
+        "fts4",
+        "fts4aux",
+        "fts5",
+        "fts5vocab",
+        "geopoly",
+        "rtree",
+        "rtree_i32"
+      ],
+      "skipped": 0,
+      "source": "2026-05-05 10:34:17 c88b22011a54b4f6fbd149e9f8e4de77658ce58143a1af0e3785e4e6475127e9",
+      "sqlite": "3.53.1",
+      "tests": 763
+    },
+    "3.54.1": {
+      "errors": 0,
+      "failures": 0,
+      "junit_sha256": "cf57b93f881d2828beeee89ab09276b8ce993ca8aa9e7a6811e392f724008e6c",
+      "members": 94,
+      "monitored_modules": [
+        "dbstat",
+        "fts3",
+        "fts3tokenize",
+        "fts4",
+        "fts4aux",
+        "fts5",
+        "fts5vocab",
+        "geopoly",
+        "rtree",
+        "rtree_i32"
+      ],
+      "skipped": 0,
+      "source": "2026-10-16 14:45:20 555e07ef33f69a0957d24d8e555b702464a131d6f1607f4c3c1e4551e8e6ca76",
+      "sqlite": "3.54.1",
+      "tests": 763
+    },
+    "3.54.1-lean": {
+      "errors": 0,
+      "failures": 0,
+      "junit_sha256": "f9396f9deaced83862a7bd307170903b6d9c4f6690bb5cd7c56974be975bb772",
+      "members": 94,
+      "monitored_modules": [
+        "fts5",
+        "fts5vocab",
+        "rtree",
+        "rtree_i32"
+      ],
+      "skipped": 57,
+      "source": "2026-10-16 14:45:20 555e07ef33f69a0957d24d8e555b702464a131d6f1607f4c3c1e4551e8e6ca76",
+      "sqlite": "3.54.1",
+      "tests": 763
+    },
+    "3.55.0": {
+      "errors": 0,
+      "failures": 0,
+      "junit_sha256": "658a045b980b4adbe36bef1c3ff1b5414e31d1dd59600f8e7b6ff1560dafa58b",
+      "members": 94,
+      "monitored_modules": [
+        "dbstat",
+        "fts3",
+        "fts3tokenize",
+        "fts4",
+        "fts4aux",
+        "fts5",
+        "fts5vocab",
+        "geopoly",
+        "rtree",
+        "rtree_i32"
+      ],
+      "skipped": 0,
+      "source": "2026-12-07 14:18:39 c63252be05c68d554991a6c822b67595ea358916c16f2c27d1c611000e56a985",
+      "sqlite": "3.55.0",
+      "tests": 767
+    }
+  },
+  "wheel_probe": {
+    "apps_on_and_off": true,
+    "expiry_output_field_guidance": true,
+    "gui_host_compatibility": "unverified",
+    "independent_mutation_descriptions": true,
+    "node_available_at_runtime": false,
+    "outside_repository": true,
+    "packaged_prompts": true,
+    "packaged_ui_bytes": 452540,
+    "packaged_ui_sha256": "a7ea8085e66e00af634b23147dceede419094e6a468e9fc500e52d3483373c0c",
+    "protocols": [
+      "2026-07-28",
+      "2025-11-25"
+    ],
+    "resource_mime_and_csp": true,
+    "safe_integer_contract": true,
+    "wheel": "3.8.4"
+  },
+  "wheel_sha256": "4ed39dbb79a564f9de843bc6ae7da55402c6c55014f489bceeae4aa67a1e3619"
+}

@@ -2,7 +2,7 @@
 
 English | [中文](REFACTORING_LOG_ZH.md)
 
-Created December 2, 2025. Updated December 19, 2026.
+Created December 2, 2025. Updated December 27, 2026.
 
 ## Overview
 
@@ -11,6 +11,45 @@ This log records refactoring, design decisions, trade-offs and validation from t
 Commit `d26c439` records the v3.8.2 sqlparse retirement and release-input fingerprints. Commit `631e0a5` records the v3.8.3 Apps work. Subsequent commits through `d259cf0` record the SQLite aggregate fixes and runtime floor. Version 3.8.4 groups the FTS5 work tested in successive v3.8.3 development builds. Each validation result belongs to the build and runtime named in its report.
 
 The project is not formally released. Prefer a simpler supported design over hypothetical historical callers, and propose material compatibility changes for the maintainer's decision. The present Legacy protocol path is a measured workaround for the actual Host, not an old-package/SDK compatibility promise. Both language editions should track current decisions without overwriting sealed evidence.
+
+## v3.8.4 Runtime checks, Skill execution and report delivery after `5ec4b12` (December 27, 2026)
+
+**Deployment.** Keep the SQLite 3.53.1 floor. Run
+`python -m sql_safety_executor doctor sqlite` with the deployment interpreter
+before starting a Host. Check optional modules for the actual workload. A
+[separate interpreter and environment (中文)](docs/guides/CONFIGURATION_ZH.md#sqlite-runtime-minimum)
+cost disk space but can be upgraded or rolled back independently. Connection
+acquisition still checks the loaded runtime. A same-version installation can
+leave the previous build in place. Verify the wheel in a fresh environment.
+[Offline trials and rollback (中文)](docs/validation/v3.8/V3_8_4_AGENT_EVAL_2026_12_20_ZH.md#same-version)
+
+**Checkout.** Rename screenshots with invalid Windows names and historical
+logs that differ only by case. CI checks tracked paths. Git attributes keep
+text line endings stable. Include these attributes, both READMEs and
+the license in release fingerprints. Compare [Windows checkout bytes with
+Linux originals (中文)](docs/validation/v3.8/V3_8_4_AGENT_EVAL_2026_12_20_ZH.md#portable-checkout).
+
+**Queries.** Catalog discovery separates file consistency checks from Query
+and Mutation loading. Reuse static analysis for matching templates and dialect
+contexts. Recheck target, grants and readiness on each request. Direct service
+calls now resolve metadata and SQL from the same publication. The existing MCP
+snapshot middleware remains in place.
+
+**Writes.** Separate validation, preview, admitted execution and receipts.
+An admitted write finishes on its selected definition. Publication can still
+invalidate outstanding previews. A failure while preparing a preview receipt
+revokes that new token. An audit failure preserves the known or uncertain
+transaction outcome. Callers still need to reconcile lost responses.
+
+**Delivery.** Explain how to discover a registered report, handle refusals
+and verify an independent alternative. Measure tool evidence, call sequence,
+answer and cost separately. CI uses scripted controls. Live model trials
+are optional. In the API comparison, correct stops rose from 16/40 to 37/40.
+Delivery on answerable tasks with free tool choice went from 266/300 to
+264/300. Test MySQL views, monthly reports and reclaimed sessions on
+real instances while retaining the adapter. See [report and model results
+(中文)](docs/validation/v3.8/V3_8_4_AGENT_EVAL_2026_12_20_ZH.md) and
+[MySQL acceptance (中文)](docs/validation/v3.8/V3_8_4_MYSQL_TASKS_ZH.md).
 
 ## v3.8.4 SQLite report reads and storage checks after `cf5990b` (December 19, 2026)
 

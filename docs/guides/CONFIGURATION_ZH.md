@@ -1,8 +1,11 @@
 # v3.8 TOML 配置及迁移契约
 
-配置入口是 `load_config(path) -> AppConfig`。CLI 必须提供 `--config`；没有隐式搜索、dotenv 加载、旧环境覆盖或缺省连接身份继承。FastMCP 的 `.env` 搜索在正式入口导入框架前通过 `FASTMCP_ENV_FILE=os.devnull` 关闭。应用显式设置 `strict_input_validation=True`、`mask_error_details=True`。嵌入方若已先行导入 FastMCP，须负责自己的导入配置；安装第三方 `python-dotenv` 并不代表本项目恢复了旧通道。
+配置入口是 `load_config(path) -> AppConfig`。`serve`、`config check` 和 `config explain` 必须提供 `--config`。`doctor sqlite` 只检查本地运行库，无需配置。没有隐式搜索、dotenv 加载、旧环境覆盖或缺省连接身份继承。FastMCP 的 `.env` 搜索在正式入口导入框架前通过 `FASTMCP_ENV_FILE=os.devnull` 关闭。应用显式设置 `strict_input_validation=True`、`mask_error_details=True`。嵌入方若已先行导入 FastMCP，须负责自己的导入配置；安装第三方 `python-dotenv` 并不代表本项目恢复了旧通道。
+
+下列命令假定已激活安装服务的虚拟环境。也可以将 `sql-safety-executor` 换成该环境的 Python 绝对路径并追加 `-m sql_safety_executor`，例如 `/absolute/project/.venv-mcp/bin/python -m sql_safety_executor doctor sqlite`。
 
 ```text
+sql-safety-executor doctor sqlite
 sql-safety-executor serve --config /path/server.toml
 sql-safety-executor config check --config /path/server.toml
 sql-safety-executor config explain --config /path/server.toml
@@ -84,9 +87,105 @@ idle_timeout_seconds = 1200
 
 ## SQLite 后端首发兼容约定
 
-从 v3.8.3 起，SQLite 后端要求 Host 实际启动 MCP 的 Python 加载 **SQLite 3.53.1 或以上**。用启动命令中的解释器执行 `-c "import sys, sqlite3; print(sys.executable, sqlite3.sqlite_version)"`。Python 版本约束仍为 3.12 或以上，系统 `sqlite3` 命令显示的版本可能不同。
+从 v3.8.3 起，SQLite 后端要求 Host 实际启动 MCP 的 Python 加载 **SQLite 3.53.1 或以上**。Python 最低版本为 3.12。系统 `sqlite3` 命令和服务进程可能使用不同的库。安装服务包前可用候选解释器运行 `python -c "import sys, sqlite3; print(sys.executable, sqlite3.sqlite_version)"`。[Python 运行库版本说明](https://docs.python.org/3/library/sqlite3.html#sqlite3.sqlite_version)
 
-检查发生在 SQLite 别名取得连接时，早于访问数据库文件。低于下限时，受影响的工具结果返回 `sqlite_runtime_unsupported` 并给出实际版本和最低要求，连接诊断按别名报告失败。离线 `config check` 校验配置，混合部署仍可启动、列举连接并查询 MySQL 别名。[CI 验收约定](../../scripts/validation/README.md#sqlite-authorizer-compatibility)
+检查发生在 SQLite 别名取得连接时，早于访问数据库文件。低于下限时，受影响的工具结果返回 `sqlite_runtime_unsupported` 并给出实际版本和最低要求，连接诊断按别名报告失败。离线 `config check` 校验配置，混合部署仍可启动、列举连接并查询 MySQL 别名。仅使用 MySQL 时无需满足 SQLite 版本下限，服务启动仍需 Python 能导入标准库模块 `sqlite3`。[CI 验收约定](../../scripts/validation/README.md#sqlite-authorizer-compatibility)
+
+### 选用独立解释器
+
+已安装本版时，在 Host 所在环境中用启动命令里的 Python 检查。把下方 `python` 换成该解释器的绝对路径。
+
+```bash
+python -m sql_safety_executor doctor sqlite
+python -m sql_safety_executor doctor sqlite --require-module fts5 --json
+```
+
+基础检查只需第一条。第二条用于依赖 FTS5 的部署，可重复指定 `--require-module`。命令不读取 TOML、密钥或业务文件，版本达标后才会打开内存库查询模块。通过时退出码为 0，运行库检查失败时为 1。请留意 JSON 中的 `executable` 含本地路径。
+
+| 观察 | 建议 |
+| --- | --- |
+| `sqlite_runtime_unsupported` 或 `sqlite_import_failed` | 选用带合适 SQLite 的 Python。仅升级系统 `sqlite3` 命令或在同一个旧解释器上重建虚拟环境，可能仍会加载旧库。 |
+| `sqlite_module_missing` | 选择注册了 `missing_modules` 所列模块的构建。不同平台的相同 Python 版本也要分别检查。 |
+| `sqlite_probe_failed` | 检查该解释器能否创建 SQLite 内存连接及执行 `PRAGMA module_list`。 |
+| `doctor` 不是可用命令 | 先运行 `python -m sql_safety_executor --help`。早期的 v3.8.4 开发包也可能没有这个命令。用上面的标准库命令单独检查 SQLite，再核对实际安装的包。 |
+| 启动时找不到 `pydantic`、`fastmcp` 等依赖 | 自检命令也需要完整安装。先用同一环境的 `python -m pip check` 或 `uv pip check --python <解释器路径>` 检查依赖。先装齐冻结清单中的依赖，再用 `--no-deps` 单独安装服务 wheel。对 `runtime.txt` 使用该选项时只处理清单列出的包，不会补齐漏项。 |
+| `No module named sql_safety_executor` | 确认已经安装服务包，并在 Host 中原样使用 `doctor` 显示的虚拟环境路径。将 `.venv-mcp/bin/python` 的符号链接解析为基础 Python 路径会失去虚拟环境里的包。 |
+| 终端检查通过，Host 仍提示版本过低 | 对照 Host 保存的 `command`、环境变量和实际运行位置（如 Windows、WSL 或容器）。重新连接后在**示例库** `demo` 调用 `query` 执行 `SELECT sqlite_version() AS runtime, COUNT(*) AS n FROM orders`，核对版本和 5 行订单。 |
+
+有网络时可按[快速开始](../../README_ZH.md#sqlite-quickstart)将项目安装到新目录 `.venv-mcp`，保留旧 `.venv` 和系统 Python。示例使用 [uv 受管 Python](https://docs.astral.sh/uv/concepts/python-versions/#requiring-or-disabling-managed-python-versions) 和 [独立项目环境](https://docs.astral.sh/uv/concepts/projects/config/#project-environment-path)。`uv sync` 默认移除目标环境里的多余包，请为服务使用单独的环境。同步后直接用该环境的 Python 启动。另开终端运行 `uv run` 时，若未指定 `UV_PROJECT_ENVIRONMENT`，它可能又选用 `.venv`。
+
+若下载大包时显示读取超时，可在这一次同步时增大 [`UV_HTTP_TIMEOUT`](https://docs.astral.sh/uv/reference/environment/#uv_http_timeout)（默认 30 秒），并用 [`UV_CONCURRENT_DOWNLOADS`](https://docs.astral.sh/uv/reference/environment/#uv_concurrent_downloads) 降低同时下载的数量。一次慢速网络实测使用 600 秒和 2 路下载后完成。先确认下载源与代理可用，离线机器可直接采用下一节的做法。
+
+### 同版本换包时保留回退路径
+
+多个开发包可能都标为 v3.8.4。在已有环境里执行 `pip install` 时，安装器可能跳过同版本的新 wheel。[切换演练](../validation/v3.8/V3_8_4_AGENT_EVAL_2026_12_20_ZH.md#same-version)中，旧包和新包都能查到示例库的 5 行订单。仅凭这个数字、版本号或 `doctor` 的运行库结果无法确认部署的是哪份包。
+
+1. 保留旧解释器、依赖、启动命令、配置、外置 Skill 和它们的相对目录关系。若要精确部署某份 wheel，核对其 SHA-256 与可信发布记录，在新环境直接安装该文件。已有 `.venv-mcp` 时可将下文的目标改为 `.venv-mcp-next`。从源码执行 `uv sync` 时应固定提交和锁文件，设置 `UV_PROJECT_ENVIRONMENT` 指向新目录。源码安装有自己的构建记录。
+2. 用新解释器依次检查启动命令、运行库、配置和实际报表。保留目标解释器路径、包散列和验证结果。在切换窗口更新 Host 的启动路径，重新连接后核对工具说明和关键业务结果。
+3. 需要回退时恢复旧启动配置和配套文件，重启该 Host 并复验。仍有在途写入时先核对实际结果。切换服务进程不会撤销已提交的写入，也不能恢复迁移前的数据库文件。
+
+### 已有 Python 或离线机器
+
+- **已有满足要求的 Python 和 pip**。用该解释器执行 `python -m venv .venv-mcp`。有可信的项目 wheel 时，执行 `.venv-mcp/bin/python -m pip install /path/to/package.whl`，将路径替换为实际文件名。也可以在项目根目录执行 `.venv-mcp/bin/python -m pip install .`。Windows 改用 `.\.venv-mcp\Scripts\python.exe`。两种方式都需要 pip 能获取依赖。若需复现 `uv.lock`，请使用快速开始或下方离线流程。
+- **同机缓存齐全**。确认 uv 已有受管解释器、项目构建依赖及所有对应平台的运行依赖，给快速开始里的 `uv sync` 增加 `--offline`。先在新目录演练，缺包时保留旧环境。
+- **新机器无法联网**。请在与目标环境匹配的联网机器上备齐解释器和 wheel。除操作系统、CPU 架构及 Python 版本外，还要核对 Python ABI 和系统运行库。比如本次 Linux x86_64 实测下载的 `caio` 和 `cryptography` 包都带有 `manylinux_2_34_x86_64` 标签，旧于 2.34 的 glibc 或使用 musl 的系统需要另选兼容的包。
+
+在联网构建机的项目根目录执行以下命令。这里的 `python` 指向匹配目标环境且带 pip 的解释器。使用新的 `dist/offline/` 目录，避免混入旧包。项目的 Git 忽略该目录。
+
+```bash
+uv build --wheel --python python --out-dir dist/offline/wheelhouse
+uv export --frozen --no-dev --no-emit-project --format requirements-txt --output-file dist/offline/runtime.txt
+python -m pip download --only-binary=:all: --no-deps --require-hashes -r dist/offline/runtime.txt --dest dist/offline/wheelhouse
+```
+
+有可信的项目 wheel 时，可将它放入 `dist/offline/wheelhouse/`，跳过第一条构建命令。先在构建机建一个空虚拟环境，进入 `dist/offline/`，用该环境的 Python 执行下方命令。请按实际版本替换文件名。`--require-hashes` 校验清单中的依赖，另行安装的项目 wheel 需对照可信来源的散列。
+
+```bash
+python -m pip install --no-index --find-links=wheelhouse --require-hashes -r runtime.txt
+python -m pip install --no-index --no-deps wheelhouse/llm_sql_safety_executor_mcp-3.8.4-py3-none-any.whl
+python -m pip check
+python -m sql_safety_executor doctor sqlite
+```
+
+通过后将整个 `offline/` 目录复制到目标机。配置、数据库及所需 Skill 另行迁移。虚拟环境里可能保存绝对路径，请用目标机上匹配的解释器重建环境，进入复制的 `offline/` 目录，核对服务包散列并执行上面四条命令。仅用 MySQL 时可跳过最后一条。然后用同一解释器检查配置并复验目标报表。[pip 本地安装](https://pip.pypa.io/en/stable/cli/pip_install/#examples) · [Python 虚拟环境](https://docs.python.org/3/library/venv.html#how-venvs-work)
+
+<a id="windows-offline"></a>
+
+#### Windows PowerShell 离线安装
+
+如果机器上已备好 uv 和匹配的受管解释器，虚拟环境内无需另装 pip。请在长期使用的安装目录打开终端，将整套材料复制到其 `offline` 子目录。先对照独立可信清单核对项目 wheel 的 SHA-256，确认 `.venv-mcp` 尚不存在，再按本机版本调整文件名和解释器。Windows PowerShell 5.1 在外部程序失败后仍可能继续执行，故每步都检查退出码。
+
+```powershell
+$bundle = (Resolve-Path -LiteralPath '.\offline' -ErrorAction Stop).Path
+$house = Join-Path $bundle 'wheelhouse'
+$runtime = Join-Path $bundle 'runtime.txt'
+$wheel = Join-Path $house 'llm_sql_safety_executor_mcp-3.8.4-py3-none-any.whl'
+uv venv --offline --managed-python --python 3.12.14 .venv-mcp
+if ($LASTEXITCODE -ne 0) { throw '创建环境失败' }
+$python = (Resolve-Path -LiteralPath '.\.venv-mcp\Scripts\python.exe' -ErrorAction Stop).Path
+uv pip install --offline --python $python --no-index --find-links $house --require-hashes --no-deps -r $runtime
+if ($LASTEXITCODE -ne 0) { throw '安装依赖失败' }
+uv pip install --offline --python $python --no-index --no-deps $wheel
+if ($LASTEXITCODE -ne 0) { throw '安装项目失败' }
+uv pip check --offline --python $python
+if ($LASTEXITCODE -ne 0) { throw '依赖检查失败' }
+& $python -m sql_safety_executor doctor sqlite --require-module fts5 --json
+if ($LASTEXITCODE -ne 0) { throw 'SQLite 检查失败' }
+```
+
+`--no-deps` 依赖完整的冻结清单。只提供顶层依赖时须先在构建机补齐。保留受管基础 Python 和 `.venv-mcp`，Host 指向 `$python` 表示的完整路径。若仅使用 MySQL，可跳过最后两行。只用普通 SQLite 表时可移除 `--require-module fts5`。[本次 Windows 和 Linux 的部署对照](../validation/v3.8/V3_8_4_AGENT_EVAL_2026_12_20_ZH.md#windows-offline)
+
+### 部署空间与复用范围
+
+下表是 v3.8.4 在 Linux x86_64、CPython 3.12.14、SQLite 3.53.1 上的实测样本。三种安装均包含相同版本的 71 个运行依赖，均从新 stdio 进程查到示例库的 5 行订单。环境大小按完成查询后的磁盘占用计算，另计受管 Python 约 109 MiB，同机可共用。已有兼容解释器时可省去这份下载与安装。
+
+| 部署方式 | 本次占用 | 可复用的部分 |
+| --- | --- | --- |
+| uv 从源码安装 | 环境约 107 MiB，其中约 84 MiB 与同一文件系统上的 uv 缓存共享硬链接 | 同机再次安装可复用已缓存的包。跨文件系统、其他平台或复制安装时，共享情况可能不同。 |
+| pip 安装项目 wheel | 环境约 154 MiB，含 pip 和约 57 MiB 字节码 | 项目 wheel 约 395 KiB，仍需取得运行依赖。可从受信任的内部包索引或本地目录获取。 |
+| pip 按离线清单安装 | 环境约 154 MiB，另有约 22.2 MiB 的 wheel 集合 | 可集中保存、重复分发。72 个 wheel 中有 9 个依赖包带平台标签，换平台或 Python 版本后重新准备并复验。 |
+
+uv 在本次查询后生成约 19 MiB 字节码，后续加载更多模块时占用还会变化。保留旧环境以便回退时，请预留两套环境的空间。项目 wheel 的版本号相同也可能对应不同构建，更新时核对文件散列并优先在新环境安装。
 
 <a id="sqlite-fts5-support"></a>
 
@@ -94,7 +193,7 @@ idle_timeout_seconds = 1200
 
 | 需要决定的事 | 核对方法 |
 | --- | --- |
-| 能否连接 | 下限仍为 3.53.1。用目标 Python 确认实际版本。在运维连接检查 `PRAGMA module_list`，确认数据库所用模块已注册。 |
+| 运行库是否满足前提 | 用目标 Python 执行 `-m sql_safety_executor doctor sqlite --require-module fts5`，确认版本和模块。连接目标文件及实际报表另验。 |
 | 能否交付报表 | 本批专项覆盖 3.53.1、3.54.1 和 3.55.0 的指定构建。用实际别名、原有授权和注册 Skill 核对命中 ID、行数、排名及标签值，包括 NULL。精简构建缺少的模块没有得到验证。 |
 | 是否适合迁移 | 对 `content='', contentless_unindexed=1` 且保留未索引列的表，改名前优先选用已验证的 3.55.0 构建或确认包含对应修复的构建。若还启用了 `locale=1`，须另验写入。用拟执行迁移的进程核对运行库，读取报表的 MCP 可能使用另一份库。 |
 
@@ -250,17 +349,21 @@ preview/execute 的人工交互由可信 Host 负责，可用专用 Host 代码�
 
 切换：先生成并 `config check` 新文件，停止旧进程，再用锁定依赖和显式 TOML 启动。未使用令牌随停机失效。回退需要同步恢复代码、依赖和旧配置；出现过不确定写入时，先核对业务状态再决定下一步。
 
+<a id="host-stdio"></a>
+
 ### 更新实际 Host 的启动配置
 
-仓库中的 `mcp_config.json` 和私有 `mcp_config.local.json` 是模板，修改它们不会自动更新 Host 已保存的入口。Codex 使用 `~/.codex/config.toml`（或受信任项目的 `.codex/config.toml`）中的 `[mcp_servers.<name>]`，不能直接复制 `mcpServers` JSON 外层：
+仓库中的 [mcp_config.json](../../mcp_config.json) 适用于要求顶层 `mcpServers` 的客户端，示例指向仓库的 SQLite 配置。[VS Code 的 `.vscode/mcp.json`](../../README_ZH.md#vscode-stdio) 使用顶层 `servers`。修改模板或私有副本 `mcp_config.local.json` 不会自动更新 Host 已保存的入口。
+
+Codex 使用 `~/.codex/config.toml`，也可以在受信任项目中使用 `.codex/config.toml`。以下示例采用项目 `config/` 下的私有部署配置。请将两处路径换成 Host 实际启动位置的绝对路径，保留虚拟环境的 Python 入口。
 
 ```toml
 [mcp_servers.sql-safety-executor-mcp]
-command = "/absolute/project/.venv/bin/sql-safety-executor"
-args = ["serve", "--config", "/absolute/project/config/server.toml"]
+command = "/absolute/path/to/project/.venv-mcp/bin/python"
+args = ["-m", "sql_safety_executor", "serve", "--config", "/absolute/path/to/project/config/server.toml"]
 ```
 
-备份后同时更新可执行文件和参数；采用实际已安装 v3.8 的环境，迁移期间可能是 `.venv-v38`。仍引用已删除 `start_server.py` 的条目会在握手前退出。保存后重新连接服务，必要时重启扩展；以当前 Host 会话能发现工具并调用 `list_connections` 为准。仅看“服务已配置”、离线 `check` 通过或独立 Client 成功，不能证明原会话已刷新。[Codex 官方 MCP 配置说明](https://developers.openai.com/codex/mcp)明确区分 Host 配置与扩展重启步骤。
+备份后同时更新可执行文件和参数。仍引用已删除 `start_server.py` 的条目会在握手前退出。保存后重新连接服务，必要时重启扩展。从当前 Host 会话调用 `list_connections` 确认目标别名，再通过该别名复验获准报表。运行仓库示例时，主配置换成 `config/examples/sqlite/server.toml` 的绝对路径，按上方[运行库检查](#sqlite-runtime-minimum)核对版本和订单数。离线检查或独立客户端通过，都不能证明原会话已刷新。[Codex 官方 MCP 配置说明](https://developers.openai.com/codex/mcp)
 
 ## v3.8.1 查询错误与发布前接口决定（2026-10-13）
 

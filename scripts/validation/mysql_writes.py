@@ -135,7 +135,7 @@ class Fault:
 
 
 class Fixture:
-    def __init__(self, config):
+    def __init__(self, config, *, empty_schema=False):
         import pymysql
         from pymysql.constants import CLIENT
         from sql_safety_executor.database.models import ConnectionPolicy
@@ -150,6 +150,7 @@ class Fixture:
             password=config.mysql_password.get_secret_value() if config.mysql_password else None,
             charset="utf8mb4",connect_timeout=5,read_timeout=15,write_timeout=15,client_flag=CLIENT.FOUND_ROWS)
         self.created = False
+        self.empty_schema = empty_schema
         self.owned = set()
 
     def connect(self, *, schema=True, autocommit=False):
@@ -163,6 +164,9 @@ class Fixture:
         with self.connect(schema=False,autocommit=True) as con:
             with con.cursor() as cur: cur.execute(f"CREATE DATABASE `{self.schema}` CHARACTER SET utf8mb4")
         self.created = True
+        if self.empty_schema:
+            # Read-only report contracts supply their own orders view.
+            return self
         try:
             with self.connect(autocommit=True) as con:
                 with con.cursor() as cur:
@@ -442,6 +446,16 @@ def read_binding(fixture):
     return records
 
 
+def client_mysql_settings(fixture):
+    """Shared non-secret TOML fields for read and mutation fixture aliases."""
+    mysql = fixture.config
+    settings = {"host": mysql.mysql_host, "user": mysql.mysql_user, "database": fixture.schema}
+    # An empty list clears the modes. Omission inherits the server default.
+    if mysql.mysql_sql_mode is not None:
+        settings["sql_mode"] = list(mysql.mysql_sql_mode)
+    return [f"mysql.{key}={json.dumps(value)}" for key, value in settings.items()]
+
+
 async def clients(fixture, args, checkpoint):
     from sql_safety_executor import create_server,load_config
     from sql_safety_executor.mcp.bootstrap import prepare_framework
@@ -474,8 +488,7 @@ async def clients(fixture, args, checkpoint):
                 (root/"server.toml").write_text('schema_version=1\n[files]\nconnections="connections.toml"\nskills="skills.toml"\n[server]\ndefault_connection="fixture"\n')
                 mysql = fixture.config
                 connection = ('schema_version=1\n[connections.fixture]\ntype="mysql"\nread.mode="all"\nmutation.enabled=true\nmutation.skills='+json.dumps([c[0] for c in cases])+'\n'+
-                    '\n'.join('mysql.'+k+'='+json.dumps(v) for k,v in {
-                        "host":mysql.mysql_host,"user":mysql.mysql_user,"database":fixture.schema}.items())+'\n'+
+                    '\n'.join(client_mysql_settings(fixture))+'\n'+
                     'mysql.password={value='+json.dumps(mysql.mysql_password.get_secret_value() if mysql.mysql_password else "")+'}\n')
                 (root/"connections.toml").write_text(connection)
                 (root/"connections.toml").chmod(0o600)

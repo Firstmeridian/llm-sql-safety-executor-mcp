@@ -2,7 +2,9 @@
 
 English | [中文](README_ZH.md)
 
-These public v3.8 templates use the same strict TOML loader as the server. They contain no deployment secrets. Run the commands below from the repository root after `uv sync --frozen --group dev`; an installed executable can also run outside the repository with an absolute `--config` path.
+These public v3.8 templates use the server's strict TOML loader and contain no deployment secrets. Run the examples from the repository root with the Python from [Quick Start](../../README.md#sqlite-quickstart). The service environment needs only runtime dependencies.
+
+The Bash examples use `.venv-mcp/bin/python`. Substitute your own environment's Python if needed. For a single command in PowerShell, use `.\.venv-mcp\Scripts\python.exe`. The wheel contains the service and Viewer. To run outside the checkout, provide your own files and pass the absolute path to `server.toml` with `--config`.
 
 SQLite templates require the server interpreter to load SQLite 3.53.1 or later when using a SQLite alias. The MySQL template can run independently of the host's SQLite version. [Runtime check and migration](../../docs/guides/CONFIGURATION_ZH.md#sqlite-runtime-minimum)
 
@@ -22,13 +24,13 @@ The SQLite demo allows reads from `orders`, `users`, and `products`. The configu
 
 Keep the original names when copying the three files together. The main file already references its siblings. [server.toml](reference/server.toml) · [connections.toml](reference/connections.toml) · [skills.toml](reference/skills.toml)
 
-Active settings select the bundled SQLite database and allow reads of its three demo tables. The main file references the Skills template, whose defaults keep Skills disabled. Apps, writes, telemetry and idle pool reclamation also start disabled. The MySQL block is commented out, so checking or running the demo requires no credentials.
+The bundled SQLite database contains two of the three allowed names. `list_tables` returns `orders` and `products`. Granting access to `users` does not create that table. The main file references the Skills template, whose defaults keep Skills disabled. Apps, writes, telemetry and idle pool reclamation also start disabled. The MySQL block is commented out, so checking or running the demo requires no credentials.
 
 Comments cover optional fields, literal defaults, inherited values and alternatives. Uncomment the keys you need and their table headers where necessary. Merge keys into any table already present in your file. Where a comment says to omit a key for inheritance or an unset value, leave it commented to get that behavior.
 
 ```bash
-uv run sql-safety-executor config check --config config/examples/reference/server.toml
-uv run sql-safety-executor config explain --config config/examples/reference/server.toml
+.venv-mcp/bin/python -m sql_safety_executor config check --config config/examples/reference/server.toml
+.venv-mcp/bin/python -m sql_safety_executor config explain --config config/examples/reference/server.toml
 ```
 
 Copy the files into your deployment directory and adjust relative paths using the table below. If you already have a configuration, merge the fields you need. Run `config check` and `config explain` on the new main file to verify the default connection, effective settings and read scope before pointing your Host at it.
@@ -52,9 +54,9 @@ The server requires `--config`; it does not discover `.env` or accept implicit `
 The SQLite template uses the bundled `sample_data/demo.db` and requires no credentials:
 
 ```bash
-uv run sql-safety-executor config check --config config/examples/sqlite/server.toml
-uv run sql-safety-executor config explain --config config/examples/sqlite/server.toml
-uv run sql-safety-executor serve --config config/examples/sqlite/server.toml
+.venv-mcp/bin/python -m sql_safety_executor config check --config config/examples/sqlite/server.toml
+.venv-mcp/bin/python -m sql_safety_executor config explain --config config/examples/sqlite/server.toml
+.venv-mcp/bin/python -m sql_safety_executor serve --config config/examples/sqlite/server.toml
 ```
 
 `check` and `explain` parse the same configuration and resolve secrets, but do not connect to databases or import business Skills. `explain` redacts secrets and describes effective settings and disabled features. Neither command proves database connectivity or Skill readiness. `serve` starts the stdio MCP process; normally a Host launches it using those arguments.
@@ -66,8 +68,8 @@ Set the MySQL host, user, database and allowed tables for your deployment. Both 
 ```bash
 read -r -s -p "Reporting database password: " REPORTING_DB_PASSWORD
 export REPORTING_DB_PASSWORD
-uv run sql-safety-executor config check --config config/examples/mysql/server.toml
-uv run sql-safety-executor config check --config config/examples/multi/server.toml
+.venv-mcp/bin/python -m sql_safety_executor config check --config config/examples/mysql/server.toml
+.venv-mcp/bin/python -m sql_safety_executor config check --config config/examples/multi/server.toml
 ```
 
 An IDE Host must receive the variable in its own launch environment. A value stored only in `.env` is not read. All configured credentials are resolved during loading, so the multi-target template needs this variable even when SQLite is the default.
@@ -88,8 +90,8 @@ For multiple connections, omitted `connection_id` selects the explicit default. 
 This template intentionally points to a separate disposable database. Prepare it once:
 
 ```bash
-uv run python scripts/setup_sqlite_demo.py --output local_data/mutation-demo.db
-uv run sql-safety-executor config check --config config/examples/mutation/server.toml
+.venv-mcp/bin/python scripts/setup_sqlite_demo.py --output local_data/mutation-demo.db
+.venv-mcp/bin/python -m sql_safety_executor config check --config config/examples/mutation/server.toml
 ```
 
 The setup script refuses to overwrite an existing file. Its initial order has `id=1` and `status="pending"`. Save the following request parameters to a private JSON file, then supply its path:
@@ -99,7 +101,7 @@ The setup script refuses to overwrite an existing file. Its initial order has `i
 ```
 
 ```bash
-uv run python -m examples.manual_mutation_approval \
+.venv-mcp/bin/python -m examples.manual_mutation_approval \
   --config config/examples/mutation/server.toml --flow preview \
   --skill sample-update-order-status --connection-id demo_write \
   --params-file /absolute/path/to/params.json

@@ -2,8 +2,14 @@
   "mcpServers": {
     "sql-safety-executor-mcp": {
       "type": "stdio",
-      "command": "/absolute/path/.venv/bin/sql-safety-executor",
-      "args": ["serve", "--config", "/absolute/path/config/server.toml"]
+      "command": "/absolute/path/to/project/.venv-mcp/bin/python",
+      "args": [
+        "-m",
+        "sql_safety_executor",
+        "serve",
+        "--config",
+        "/absolute/path/to/project/config/examples/sqlite/server.toml"
+      ]
     }
   }
 }

@@ -515,7 +515,7 @@ Copy the following content into `mcp.json` (if `mcp.json` already exists, append
 2. Open VS Code Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`).
 3. Type and select `MCP: Add Server`. 
 
-    ![MCP: Add Server](../../readme_pic/MCP:AddServer_en.png)
+    ![MCP: Add Server](../../readme_pic/MCP-AddServer_en.png)
 4. Add the above content step by step following the guide (please modify according to actual path).
 
 Basically, both methods achieve the same goal; they generate the `mcp.json` file in the same location. In any case, you just need to ensure `.vscode/mcp.json` has the above configuration.

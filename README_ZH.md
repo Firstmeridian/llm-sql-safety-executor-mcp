@@ -20,7 +20,7 @@
 
 > **v3.8 部署更新**：采用 FastMCP 4、显式三文件 TOML、可安装包与实例级状态；新增默认关闭的托管 MRTR 审批。原 `.env` 和根目录启动脚本不再作为运行入口。详见 [配置迁移](docs/guides/CONFIGURATION_ZH.md)、[实施决策](docs/architecture/V3_8_IMPLEMENTATION_ZH.md) 和 [验收范围](docs/validation/v3.8/V3_8_VALIDATION_ZH.md)。
 
-> **v3.8.4 SQLite 报表** 在同一读事务中核验获准 FTS5 报表的存储并执行查询。SQLite 连接要求运行库 3.53.1 或以上。迁移前请用副本演练，关闭重开后核对搜索命中、计数和实际标签。[支持范围与迁移](docs/guides/CONFIGURATION_ZH.md#sqlite-fts5-support) · [开发回顾](docs/architecture/V3_8_4_SQLITE_REVIEW_ZH.md) · [版本说明](docs/releases/RELEASE_NOTES_v3_8.md)
+> **v3.8.4 SQLite 报表** 在同一读事务中核验获准 FTS5 报表的存储并执行查询。启动服务的 Python 需加载 SQLite 3.53.1 或以上才能连接 SQLite。[检查现有解释器或安装独立环境](#sqlite-quickstart)。迁移前请用副本演练，关闭重开后核对搜索命中、计数和实际标签。[支持范围与迁移](docs/guides/CONFIGURATION_ZH.md#sqlite-fts5-support) · [开发回顾](docs/architecture/V3_8_4_SQLITE_REVIEW_ZH.md) · [版本说明](docs/releases/RELEASE_NOTES_v3_8.md)
 
 > **v3.8.3 MCP Apps** 提供可选数据库结果表格，支持 Host 主题、精确数值展示、列设置与图表。筛选、排序和导出准备在本地完成。Query Skill 重查经 Host 调用现有 `execute_query_skill` 并刷新当前卡片。设置 `[apps] enabled=true` 开启。公共读取用类型标签表示超出 JavaScript 安全范围的整数。SQLite 月报卡片和卡片内重查已在 VS Code 1.147.0 与 Copilot Chat 0.75.0 验证。 [Apps 指南](docs/guides/MCP_APPS_ZH.md) · [宿主验收](docs/validation/v3.8/V3_8_3_MCP_APPS_2026_11_07_ZH.md#host-acceptance-20261123)
 
@@ -488,7 +488,7 @@ Agent **既是决策者又是执行者**，安全保障依赖于：
 
 ### 使用本项目的最佳实践
 
-**只有拒绝回执时，告诉用户尚未取得报表结果。** 成功读取的报表可能返回零行，也可能统计到订单但金额全为 NULL。在原连接和授权范围内，若另有独立获准的查询或注册 Query Skill，且已验证数据范围与统计口径一致，可以使用该入口。取得完整结果后注明来源，原查询中已确认的误拒继续跟踪。[报表兜底与验收准则](docs/guides/MCP_AGENT_BEHAVIOR_VALIDATION_ZH.md#report-recovery-evidence)
+**只有拒绝回执时，告诉用户尚未取得报表结果。** 成功读取的报表可能返回零行，也可能统计到订单但金额全为 NULL。用户要求指定报表时，调用方应使用该报表。用户允许替代时，先核对连接、数据范围、期间、批次和计算口径，再使用另一个独立获准的查询或注册 Query Skill。取得完整结果后注明来源，已确认的误拒继续跟踪。服务逐次核验授权，调用方负责遵守用户指定的业务路径。[报表兜底与验收准则](docs/guides/MCP_AGENT_BEHAVIOR_VALIDATION_ZH.md#report-recovery-evidence) · [复跑合成任务与核对 Agent 的最终答复](docs/guides/MCP_AGENT_BEHAVIOR_VALIDATION_ZH.md#agent-eval)
 
 - **推荐首先接入VS Code的GitHub Copilot进行试用。** VS Code中的GitHub Copilot是一个成熟的AI Agent工具，你可以按当前账户可用模型和额度，在测试数据库中进行使用，并控制额外请求费用。
 - **在GitHub Copilot中使用的另一个好处是：可以赋予Copilot这种辅助编码AI进入数据库的能力，** 使其了解目标数据库的结构和数据分布。这在编写程序时可以提供更好的开发辅助和建议。
@@ -504,30 +504,64 @@ Agent **既是决策者又是执行者**，安全保障依赖于：
 
 ## 快速开始
 
+<a id="sqlite-quickstart"></a>
+
+### 运行 SQLite 示例
+
+已安装本版时，用准备交给 Host 的 Python 运行 `python -m sql_safety_executor doctor sqlite`。它显示解释器路径和 SQLite 版本，不加载配置，也不打开数据库文件。全文报表可加 `--require-module fts5`。**仅使用 MySQL 时可跳过这项检查。**
+
+以下示例需要同一版本的仓库文件。wheel 包含服务和 Viewer，TOML、数据库及所需 Skill 要另行准备。只安装了 wheel 时，请在 [Host 配置](#配置-mcp-客户端)中填写自己的 `server.toml` 绝对路径。
+
+首次安装或系统 SQLite 过旧时，请先安装 [uv](https://docs.astral.sh/uv/getting-started/installation/)，从项目根目录执行下方命令。用新的 `.venv-mcp` 目录保留现有 `.venv`。首次联网下载受管 Python 和运行依赖，无需开发工具。
+
+**Linux / macOS**
+
+```bash
+uv python install --no-bin 3.12.14
+UV_PROJECT_ENVIRONMENT=.venv-mcp uv sync --frozen --managed-python --python 3.12.14 --no-dev --no-editable
+.venv-mcp/bin/python -m sql_safety_executor doctor sqlite
+.venv-mcp/bin/python -m sql_safety_executor config check --config config/examples/sqlite/server.toml
+```
+
+**Windows**（新开 PowerShell 会话）
+
+```powershell
+uv python install --no-bin --no-registry 3.12.14
+$env:UV_PROJECT_ENVIRONMENT = ".venv-mcp"
+uv sync --frozen --managed-python --python 3.12.14 --no-dev --no-editable
+.\.venv-mcp\Scripts\python.exe -m sql_safety_executor doctor sqlite
+.\.venv-mcp\Scripts\python.exe -m sql_safety_executor config check --config config/examples/sqlite/server.toml
+```
+
+逐条确认命令成功。本次实测的 Linux x86_64 和 Windows x64 受管 CPython 3.12.14 均加载 SQLite 3.53.1，其他构建可能不同。`config check` 离线检查 TOML 和密钥引用。配置 [VS Code](#vscode-stdio) 或[其他 Host](#配置-mcp-客户端) 时，请保留 `doctor` 显示的虚拟环境解释器路径。
+
+若版本号未变但源码已更新，给上面的同步命令追加 `--reinstall-package llm-sql-safety-executor-mcp`，再重启服务。[uv 缓存机制](https://docs.astral.sh/uv/concepts/cache/) · [pip 和离线部署](docs/guides/CONFIGURATION_ZH.md#sqlite-runtime-minimum)
+
+<a id="vscode-stdio"></a>
+
 ### 使用 VS Code 快速调用 MCP 服务
 
 VS Code 中的 GitHub Copilot Chat 可以调用本项目的 SQL 工具。首次配置 Copilot harness 时，使用下方图形向导并选择 Copilot 配置位置。手写 JSON 示例适用于编辑器管理的 Local 会话。交互 Viewer 的验证步骤见 [MCP Apps 真实宿主验收](docs/guides/MCP_APPS_HOST_ACCEPTANCE_ZH.md)。
 
 #### 1. 准备工作
-*   使用支持 MCP 的 VS Code，并安装 Python ≥3.12 和 uv。
-*   若使用 SQLite 示例，请选用实际加载 SQLite ≥3.53.1 的 Python。配置 Host 前，在项目环境中运行 `uv run python -c "import sqlite3; print(sqlite3.sqlite_version)"` 核对。
+*   先按[SQLite 示例](#sqlite-quickstart)完成安装，或使用已安装服务包的 Python 3.12+ 环境和自己的[配置](#配置)。
 *   VS Code 1.116 及以后使用内置 **GitHub Copilot Chat**；较早且仍受支持的版本可能需要安装相匹配的独立扩展，见[官方变更说明](https://code.visualstudio.com/updates/v1_116#_github-copilot-is-now-builtin)。
-*   确保本项目已安装依赖 (在本项目路径下运行 `uv sync --frozen --group dev`)。
-*   先运行 `uv run sql-safety-executor config check --config config/examples/sqlite/server.toml` 验证 SQLite 示例；实际数据库按下方[配置](#配置)创建三份 TOML。
 
 #### 2. 编辑器管理的 Local 配置文件
-在项目根目录下新建文件夹 `.vscode`（可能已存在，不存在则新建），并在其中新建文件 `mcp.json`。
+在项目根目录打开或新建 `.vscode/mcp.json`。
 
 #### 3. 填写配置 (关键步骤)
-将以下内容复制到 `mcp.json` 中（如果`mcp.json`已存在则在其中追加配置即可， VS Code 是通过配置 `mcp.json` 进行 MCP Server 的识别）。**请务必修改为您的实际绝对路径**：
+新文件可采用以下示例。已有文件只需将 `sql-safety-executor-mcp` 条目合并到 `servers` 中。请将**两处绝对路径**换成 Host 启动服务进程所在系统的实际路径。
 
 ```json
 {
   "servers": {
     "sql-safety-executor-mcp": {
       "type": "stdio",
-      "command": "/absolute/path/to/project/.venv/bin/sql-safety-executor",
+      "command": "/absolute/path/to/project/.venv-mcp/bin/python",
       "args": [
+        "-m",
+        "sql_safety_executor",
         "serve",
         "--config",
         "/absolute/path/to/project/config/examples/sqlite/server.toml"
@@ -538,9 +572,9 @@ VS Code 中的 GitHub Copilot Chat 可以调用本项目的 SQL 工具。首次�
 ```
 
 **配置详解：**
-*   `command`：指向已安装本项目的虚拟环境中的 `sql-safety-executor`，使用绝对路径。
-*   `args`：`serve --config` 后跟主 TOML 的绝对路径。示例使用仓库提供的 SQLite 配置；实际部署改为自己的 `server.toml`。
-*   不再依靠 `cwd` 搜索 `.env`；TOML 内部路径相对于声明文件解析。
+*   `command` 填写已检查的 Python 绝对路径。Windows 可使用 `C:/project/.venv-mcp/Scripts/python.exe`。
+*   `args` 将 `-m sql_safety_executor serve --config` 拆成四个参数，最后加主 TOML 绝对路径。实际部署改用自己的 `server.toml`。
+*   TOML 内部路径相对于声明文件解析。服务不会加载 `.env`。
 *   VS Code `.vscode/mcp.json` 使用顶层 `servers`。Copilot 原生配置使用顶层 `mcpServers`。见 [VS Code MCP 配置参考](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)。
 
 **也可以用以下方式在 VS Code 的图形界面中配置：（推荐）**
@@ -549,7 +583,7 @@ VS Code 中的 GitHub Copilot Chat 可以调用本项目的 SQL 工具。首次�
 2. 打开 VS Code 命令面板 (`Ctrl+Shift+P` / `Cmd+Shift+P`)。
 3. 输入并选择 `MCP: Add Server`。
 
-    ![MCP: Add Server](readme_pic/MCP:AddServer.png)
+    ![MCP: Add Server](readme_pic/MCP-AddServer.png)
 4. 根据引导一步一步添加上面的内容（请根据实际路径修改）。
 
 按当前会话选择配置位置。新建个人 Copilot 配置时，可在向导提供的选项中选择 **Global → Copilot Global**。请核对实际保存位置和 command/args。原截图展示编辑器管理的配置流程。[VS Code 图形向导](https://code.visualstudio.com/docs/agent-customization/mcp-servers)
@@ -558,15 +592,17 @@ VS Code 中的 GitHub Copilot Chat 可以调用本项目的 SQL 工具。首次�
 1.  重启 VS Code，或使用 VS Code 命令面板重新加载窗口。
 2.  打开 GitHub Copilot Chat ，确保处于Plan或Agent模式。
 3.  点击输入框下方，模型选择框旁边的 **工具图标**。
-4.  您应该能看到 `sql-safety-executor` 及其提供的工具 (如 `query`, `list_tables`)。确保它们已经被全部勾选。
+4.  找到刚配置的服务，勾选本次示例所需的 `list_tables` 和 `query`。
 
     ![Add tools](readme_pic/Addtools.png)
-5.  直接在对话中发送提问即可：“列出所有表”或“查询 users 表的前5行”。
+5.  在对话中请 Agent 列出 `demo` 的所有表。
 
     ![ask](readme_pic/ask.png)
 6. 之后可以看到 MCP 工具被调用。
 
     ![answer](readme_pic/answer.png)
+
+要用仓库中的 SQLite 示例核对实际服务进程，请 Host 在 `demo` 上调用 `query` 执行 `SELECT sqlite_version() AS runtime, COUNT(*) AS n FROM orders`。对照 `doctor` 的版本，并确认订单数为 5。
 
 注意：先使用可丢弃测试库，并按当前账户可用模型和额度选择。用户提供的 Copilot 试验在表单出现前被 MCP 2026-07-28 协议门槛拒绝，交互 MRTR 仍未验收；工具可见不等于支持 MRTR，见[验收记录](docs/validation/v3.8/V3_8_VALIDATION_ZH.md)。
 
@@ -575,26 +611,18 @@ VS Code 中的 GitHub Copilot Chat 可以调用本项目的 SQL 工具。首次�
 *   **路径错误**：Windows 用户请注意 JSON 中的反斜杠转义 (例如 `C:\\Users\\...`)。
 
 ### MCP 服务用法
+
+以下命令可独立执行。Windows 将 `.venv-mcp/bin/python` 替换为 `.\.venv-mcp\Scripts\python.exe`。开发者运行[测试](#测试)前，另在开发环境中安装 `dev` 依赖组。
+
 ```bash
-# 安装包括 MCP 支持在内的依赖
-uv sync --frozen --group dev
+# 通过应用查询内置示例库
+.venv-mcp/bin/python scripts/query.py --config config/examples/sqlite/server.toml 'SELECT COUNT(*) AS n FROM orders'
 
-# 离线检查 SQLite 示例配置
-uv run sql-safety-executor config check --config config/examples/sqlite/server.toml
-# 实际部署请按下方配置说明编辑自己的 TOML
+# 启动新的 stdio 进程检查协议和工具，不探测数据库连接
+.venv-mcp/bin/python scripts/inspect_mcp.py --config config/examples/sqlite/server.toml
 
-# 启动 MCP 服务器
-uv run sql-safety-executor serve --config config/examples/sqlite/server.toml
-
-# 运行默认 hermetic pytest 套件
-# 该命令只收集 tests/、忽略 .env，并使用安全的 SQLite 默认值。
-uv run pytest -q
-
-# 可选 live/manual smoke 检查：内部函数会连接当前配置的 DB
-uv run python scripts/query.py --config config/examples/sqlite/server.toml 'SELECT 1 AS value'
-
-# 可选：通过客户端查看协议、工具和已配置连接，不主动探测数据库
-uv run python scripts/inspect_mcp.py --config config/examples/sqlite/server.toml
+# 仅需手动启动时使用，stdio 服务会等待客户端发起请求
+.venv-mcp/bin/python -m sql_safety_executor serve --config config/examples/sqlite/server.toml
 ```
 
 ### AutoGen 多 Agent 示例
@@ -605,7 +633,7 @@ AutoGen 示例保留多 Agent 团队（PlanningAgent、SQLExecutorAgent、Analys
 python3 -m venv .venv-autogen
 .venv-autogen/bin/pip install -r examples/autogen/requirements.txt
 .venv-autogen/bin/python -m examples.autogen.autogen_sql_agent_new \
-  --server-python /absolute/path/to/project/.venv/bin/python \
+  --server-python /absolute/path/to/project/.venv-mcp/bin/python \
   --config /absolute/path/to/project/config/examples/sqlite/server.toml \
   "List all tables and describe their structure"
 ```
@@ -613,15 +641,18 @@ python3 -m venv .venv-autogen
 [示例说明](examples/autogen/README.md)记录环境隔离与验证范围；当前未宣称 AutoGen/模型实测兼容。
 
 ### 配置 MCP 客户端
-将服务器添加到您的 MCP 兼容客户端配置中（例如 VS Code、Claude Desktop 或其它 MCP 客户端）：
+
+以下示例适用于要求顶层 `mcpServers` 的客户端。[VS Code 的 `.vscode/mcp.json`](#vscode-stdio) 使用 `servers`。Codex 请参见 [TOML 示例](docs/guides/CONFIGURATION_ZH.md#host-stdio)。
 
 ```json
 {
   "mcpServers": {
     "sql-safety-executor-mcp": {
       "type": "stdio",
-      "command": "/absolute/path/to/project/.venv/bin/sql-safety-executor",
+      "command": "/absolute/path/to/project/.venv-mcp/bin/python",
       "args": [
+        "-m",
+        "sql_safety_executor",
         "serve",
         "--config",
         "/absolute/path/to/project/config/examples/sqlite/server.toml"
@@ -631,9 +662,9 @@ python3 -m venv .venv-autogen
 }
 ```
 
-- 将 `/path/to/` 替换为您的实际项目路径。
-- 服务器只读取显式 TOML 与密钥引用；旧 `.env` 不会被加载。
-- 对于虚拟环境，使用 Python 解释器的完整路径。
+- 将 `command` 换成[运行库检查](#sqlite-quickstart)显示的虚拟环境解释器绝对路径。Windows 示例为 `C:/project/.venv-mcp/Scripts/python.exe`。
+- 最后一个参数填示例或部署用 `server.toml` 的绝对路径。Host 进程要能读取配置引用的文件及所需环境变量。
+- 保存后重新连接，在 Host 中调用 `list_connections`。采用示例库时，可[核对 5 行订单](#vscode-stdio)来验证实际进程。
 
 ## 配置
 
@@ -650,7 +681,7 @@ v3.8 将原 `.env` 配置拆为三份 TOML。旧文件保留作迁移参考，�
 在仓库根目录可用以下命令校验示例。复制后改传新位置的 `server.toml`。
 
 ```bash
-uv run sql-safety-executor config check --config config/examples/reference/server.toml
+.venv-mcp/bin/python -m sql_safety_executor config check --config config/examples/reference/server.toml
 ```
 
 以下配置片段假设三份文件放在仓库 `config/` 下。同一文件的片段应合并，每个表头只定义一次。复制其它目录中的模板时，务必同步调整相对路径。
@@ -855,8 +886,8 @@ MRTR 保存最多 64 KiB 的同一审阅快照，用框架密封状态续接；�
 
 - Skill audit params 只做长度截断，不按 key/value 脱敏。请把 Skill 参数视为业务审计数据，不要把 secret、token、凭据或敏感个人数据作为 Skill 参数传入。
 - 开启 mutation skills 后，mutation audit 会自动尝试记录，但审计写入失败不会阻断操作；query skill audit 仍保持 opt-in（`skills.audit.queries=false` 默认关闭），避免意外记录读查询参数。v3.5 审计条目可包含安全别名 `connection_id` 和实际 `db_type`，仍不包含 DSN、host、密码、SQLite 文件路径、SQL 文本或返回行。
-- Token 前的参数/validation 拒绝和审计写入失败可能返回 `audit_logged=false` 的正常工具结果。命令式 execute 消费有效 token 后，后续动态 validation 拒绝会尝试 best-effort execute audit；受管确认不执行动态 Skill validation。JSONL audit 仍是可见性辅助，不是 fail-closed 事务控制。
-- 如果数据库写入已经提交，但随后 context 通知或响应构造失败，系统会保留已有 success audit，不再追加矛盾的 failure。能返回 fallback 时结果为 `success=false, execution_outcome=committed`；响应完全丢失时客户端仍只能判为未知。两者都必须终止当前流程，token 仍保持已消费。
+- 静态参数无效时可能直接返回工具错误，尚无审计回执。动态校验拒绝会尝试记录审计。分别核对回执元数据中的 `audit_logged` 和业务结果。受管确认不执行动态 Skill 校验。
+- 执行后的通知或响应准备失败时，备用回执可返回 `success=false`，同时保留原有事务证据。已确认提交的受管写入保留 `execution_outcome=committed`，命令式执行保留 `unknown`。已有成功审计仍然有效。响应完全丢失时，客户端只能判为未知。已消费令牌不会恢复，后续操作前请先核实业务状态。
 - 进程本地 preview-token store 支持本项目的 stdio 部署；自定义 transport 嵌入仍限于受信任单进程边界；多用户认证 HTTP、跨 worker/跨副本 mutation 不属于当前设计，且绝不回退到 stateless token acceptance。
 - `skills.audit.path`、`observability.telemetry.path` 和 `observability.logging.path` 都是本地文件。生产环境应放在可信存储上，限制文件权限，并使用外部轮转/保留机制，例如 `logrotate`、平台日志、cron cleanup 或托管日志 sink。常见起点是按天或按大小轮转、压缩，并根据合规需求保留 14-90 天。
 
@@ -875,26 +906,26 @@ MRTR 保存最多 64 KiB 的同一审阅快照，用框架密封状态续接；�
 | 审计 Query Skills | `skills.audit.queries=true`，可能记录业务参数，不记录结果行 |
 | 托管 MRTR | 写入授权完整后再设 `skills.mutation.mrtr.enabled=true`，核验实际 Host 能力 |
 
-例如允许 `analytics_demo_sqlite` 执行两个示例 Mutation：先在 skills.toml 中设 `skills.enabled=true`、`skills.mutation.enabled=true`、`skills.mutation.allowed_connections=["analytics_demo_sqlite"]`，再向 connections.toml 增加：
-```toml
-[connections.analytics_demo_sqlite.mutation]
-enabled = true
-skills = ["sample-update-order-status", "sample-reset-order-to-pending"]
-```
+请保持 `analytics_demo_sqlite` 只读，它指向仓库自带的 `sample_data/demo.db`。[写入示例](config/examples/mutation/connections.toml)另用 `demo_write` 连接到 `local_data/mutation-demo.db`，只允许 `sample-update-order-status`。如需试用重置 Skill，请在私有配置副本中，显式将 `sample-reset-order-to-pending` 加入该测试连接的写入名单。
 
 **Demo Skills schema**：
 
-内置销售报告、订单状态变更和重置 Skill 均为 demo profile，依赖兼容的 orders 表。使用独立可丢弃数据库：
+仓库中的销售报告、订单状态变更和重置 Skill 均为 demo profile，依赖兼容的 orders 表。运行 [SQLite 写入示例](config/examples/README_ZH.md#受控写入示例)时，请准备可丢弃的测试库，并填写私有参数文件的实际路径。批准后会真实修改该库。
+
 ```bash
-uv run python scripts/setup_sqlite_demo.py --output local_data/mutation-demo.db
-# MySQL: only use a dedicated demo target
-uv run python scripts/setup_demo_db.py --config /path/server.toml --connection-id mysql_demo
-uv run python -m examples.manual_mutation_approval \
+.venv-mcp/bin/python scripts/setup_sqlite_demo.py --output local_data/mutation-demo.db
+.venv-mcp/bin/python -m examples.manual_mutation_approval \
   --config config/examples/mutation/server.toml --flow preview \
-  --skill sample-update-order-status --params-file /path/params.json
+  --skill sample-update-order-status --connection-id demo_write --params-file /path/params.json
 ```
 
-SQLite 初始化拒绝覆盖已有文件；MySQL 初始化遇到现存 orders 表时，仍需显式选择 `--drop-existing` 或 `--seed-existing` 才会修改。公开 [写入模板](config/examples/mutation/server.toml) 默认关闭 MRTR。
+SQLite 初始化拒绝覆盖已有文件。公开[写入模板](config/examples/mutation/server.toml)默认关闭 MRTR。
+
+另需准备 MySQL 测试库时，先将下面的配置路径和别名换成独立的可丢弃目标。初始化脚本遇到现存 orders 表时，需显式选择 `--drop-existing` 或 `--seed-existing` 才会修改。
+
+```bash
+.venv-mcp/bin/python scripts/setup_demo_db.py --config /path/server.toml --connection-id mysql_demo
+```
 
 额外保护包括 `strict_input_validation=True`、`mask_error_details=True`、工具超时和自由 SQL 长度限额；显式安全校验错误仍向调用者提供可操作的原因。
 
@@ -1383,7 +1414,7 @@ query、Query Skill 和 sample 成功结果中，`row_count` 是返回行数，`
   "db_type": "sqlite",
   "query": "SELECT COUNT(*) as total FROM orders",
   "data": [
-    {"total": 150}
+    {"total": 5}
   ],
   "row_count": 1
 }
@@ -1695,7 +1726,9 @@ MySQL 还可能遇到 metadata-lock contention）。该成本警告也写入机�
 
 Query Skill 可用性还会针对已解析连接，用执行侧完整静态策略预检缓存 SQL，
 包括 UNION 和解析后的表范围。某连接禁止的模板仍可在另一明确授权连接上发现。
-静态预检不访问数据库；已开启的 schema readiness 仍可能访问元数据，执行期继续复核。
+预检不执行报表 SQL。部分 MySQL 目标需要建立连接确认会话解释规则，开启 schema readiness 后还可能读取元数据。执行时仍会复核。
+
+搜索按子串匹配。若翻译后的关键词或分类没有匹配任何目录项，可在同一连接去掉这两个筛选条件再列举一次，保留原有的可用性设置。目录返回零项不能说明报表有多少行。
 
 summary/full 输出中的 `configured_connection_ids` 只表示该 Skill 声明的
 `connection_ids` 中当前部署已配置的子集，并不是服务端全部连接列表；
@@ -1814,11 +1847,13 @@ summary/full 输出中的 `configured_connection_ids` 只表示该 Skill 声明�
 
 **注意：** 需要 `skills.enabled=true` 和 `skills.mutation.enabled=true`。遵循 validate → preview → execute 模式。
 
-输入：
+先准备[独立演示库](config/examples/README_ZH.md#受控写入示例)。在新建的 `demo_write` 上，订单 1 的初始状态为 `pending`。
+
 ```json
 {
   "skill_name": "sample-update-order-status",
-  "params": {"order_id": 42, "new_status": "shipped"},
+  "connection_id": "demo_write",
+  "params": {"order_id": 1, "new_status": "confirmed"},
   "confirm": false
 }
 ```
@@ -1868,12 +1903,13 @@ DRR-2026-061，不另建推测性计划文档。
 
 **条件**：`skills.mutation.mrtr.enabled=true`、Skills 与写入均启用、完整目标授权、MCP `2026-07-28` 与客户端 form elicitation。默认不注册；旧协议或命令式 Skill 会明确拒绝，既有 preview/execute 工具保留。
 
-输入：
+请在[写入示例](config/examples/README_ZH.md#受控写入示例)的私有配置副本中启用 MRTR。下面的独立试验要求订单 1 仍为 `pending`。若已批准过同一变更，请另备新的测试库。
+
 ```json
 {
   "skill_name": "sample-update-order-status",
-  "params": {"order_id": 42, "new_status": "shipped"},
-  "connection_id": "analytics_demo_sqlite"
+  "params": {"order_id": 1, "new_status": "confirmed"},
+  "connection_id": "demo_write"
 }
 ```
 
@@ -2020,7 +2056,8 @@ returned   → (终态，不可转换)
 1. **预览**（`confirm=false`，默认）—— 只看不做：
 ```json
 {"skill_name": "sample-update-order-status",
- "params": {"order_id": 42, "new_status": "shipped"},
+ "connection_id": "demo_write",
+ "params": {"order_id": 1, "new_status": "confirmed"},
  "confirm": false}
 ```
 返回将要执行的 SQL、预期影响，以及随机 256-bit、对 API 调用方不透明的
@@ -2029,7 +2066,8 @@ bearer `preview_token` handle，不实际修改数据。
 2. **执行**（`confirm=true`）—— 确认并验证 token 后写入：
 ```json
 {"skill_name": "sample-update-order-status",
- "params": {"order_id": 42, "new_status": "shipped"},
+ "connection_id": "demo_write",
+ "params": {"order_id": 1, "new_status": "confirmed"},
  "confirm": true,
  "preview_token": "<preview 返回的 token>"}
 ```
@@ -2325,9 +2363,11 @@ execute_query_skill("sample-monthly-sales-report", {"year": 2026, "month": 1})
 
 **10 月 22 日本机验证：** 正常安装 wheel **3541 项通过／初始四项可选跳过**，随后 **860 次应用调用**和**四项实际 MySQL 测试零跳过通过**。GitHub Hosted 发布工作流尚未运行。这些检查不新增模型 token 或性能收益结论，见[证据与限制](docs/validation/v3.8/V3_8_2_PORTABLE_RELEASE_GATES_2026_10_22_ZH.md)。以下早期记录保留各自时点与范围。
 
+开发测试使用独立环境。下方命令在项目根目录的 POSIX shell 中运行。
+
 ```bash
-uv run pytest -q -rs
-uv run pyright
+UV_PROJECT_ENVIRONMENT=.venv-dev uv run --frozen --managed-python --python 3.12.14 pytest -q -rs
+UV_PROJECT_ENVIRONMENT=.venv-dev uv run --frozen --managed-python --python 3.12.14 pyright
 uv build
 ```
 
@@ -2341,12 +2381,14 @@ uv build
 
 ### 测试脚本
 
+以下示例沿用[服务运行环境](#sqlite-quickstart)，请按实际安装位置替换 Python 路径。
+
 #### 1. `scripts/query.py` — 核心查询检查
 
 通过与 MCP 相同的完整读取策略执行查询，并实际连接所选数据库；仅在适当的测试目标运行：
 
 ```bash
-uv run python scripts/query.py --config config/examples/sqlite/server.toml \
+.venv-mcp/bin/python scripts/query.py --config config/examples/sqlite/server.toml \
   --connection-id demo 'SELECT 1 AS value'
 ```
 
@@ -2355,8 +2397,8 @@ uv run python scripts/query.py --config config/examples/sqlite/server.toml \
 启动新 stdio 子进程，展示协商协议、工具定义、instructions 和配置连接，不主动执行数据库探测或业务查询：
 
 ```bash
-uv run python scripts/inspect_mcp.py --config config/examples/sqlite/server.toml --mode auto
-uv run python scripts/inspect_mcp.py --config config/examples/sqlite/server.toml --mode legacy
+.venv-mcp/bin/python scripts/inspect_mcp.py --config config/examples/sqlite/server.toml --mode auto
+.venv-mcp/bin/python scripts/inspect_mcp.py --config config/examples/sqlite/server.toml --mode legacy
 ```
 
 启动仍会加载已启用的可信 Skill。仅需离线检查时使用 `config check/explain`；`scripts/check_prompt_contract.py` 可检查已安装提示词。详情见[客户端指南](docs/guides/TEST_MCP_CLIENT_GUIDE.md)。

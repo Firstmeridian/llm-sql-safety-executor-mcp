@@ -297,6 +297,33 @@ def test_list_full_includes_params_and_tables(skills_server):
     assert "orders" in report["tables"]
 
 
+@pytest.mark.parametrize("level", ["compact", "summary", "full"])
+@pytest.mark.parametrize("field", ["search", "category"])
+def test_empty_filtered_catalog_guides_discovery_without_changing_scope(skills_server, level, field):
+    # A localized term need not occur in the deployed catalog.
+    result = run_tool(skills_server.list_skills(
+        ctx=DummyContext(), detail_level=level, **{field: "不存在的月报"},
+    ))
+    assert result["skills"] == [] and result["matched_catalog_skills"] == 0
+    assert result["available_only"] and result["total_skills"] == 4
+    assert "without search or category" in result["hint"]
+    assert "same connection" in result["hint"]
+    assert "get_skill_detail" not in result["hint"]
+    assert "sample-" not in result["hint"]
+    assert "available_only=false" not in result["hint"]
+    unfiltered = run_tool(skills_server.list_skills(ctx=DummyContext(), detail_level=level))
+    assert unfiltered["connection_id"] == result["connection_id"]
+    assert [skill["name"] for skill in unfiltered["skills"]] == ["sample-monthly-sales-report-sqlite"]
+
+
+def test_unavailable_matches_do_not_suggest_calling_a_hidden_skill(skills_server):
+    result = run_tool(skills_server.list_skills(ctx=DummyContext(), search="sample-update-order-status"))
+    assert result["matched_catalog_skills"] > 0 and not result["skills"]
+    assert result["filtered_unavailable_skills"] == result["matched_catalog_skills"]
+    assert "get_skill_detail" not in result.get("hint", "")
+    assert "without search or category" not in result.get("hint", "")
+
+
 def test_list_search_matches_description_and_is_case_insensitive(skills_server):
     """search matches description/triggers without requiring regex."""
     result = run_tool(

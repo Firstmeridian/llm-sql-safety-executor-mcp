@@ -73,10 +73,15 @@ comply with these caller obligations. Handle failures and lost responses below.
 
 ### Atomic publication and request snapshots
 
-Publish once after validation. Each MCP request retains one snapshot across awaits;
-new requests use the new one. In-flight references keep old snapshots, and removal
-does not immediately revoke admitted work. Ordinary calls perform no new file or
-database probe.
+Publish once after validation. Each MCP request retains one catalog snapshot
+across awaits. Direct Query Skill execution also gets its metadata and SQL
+from the same catalog. Removal does not revoke admitted work. Later requests
+on that instance see the new definition.
+
+The snapshot covers the Skill definition. Ordinary calls do not reread the
+definition files. Availability and execution still check the target and its
+policy. MySQL may need to open a connection to determine session semantics.
+Enabled schema readiness checks can also read current database metadata.
 
 Return process-local `revision`, `added/changed/removed`, preserved mutations and
 ignored new mutations. Identical definitions retain revision and caches.

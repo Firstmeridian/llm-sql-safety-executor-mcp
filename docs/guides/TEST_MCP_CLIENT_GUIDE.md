@@ -2,12 +2,29 @@
 
 > October 22, 2026: use the [portable contract entry points](../../scripts/validation/README.md) for deterministic and explicit live release checks. Reload the resident server after runtime/configuration changes before attributing native results to new source. The [October 14 CTE checks](../validation/v3.8/V3_8_1_FOLLOWUP_2026_10_13_ZH.md#cte-依赖与实际名称规则修复2026-10-14) and earlier model trials remain dated snapshots.
 
-This guide uses the installed `sql_safety_executor` package and explicit TOML
-configuration. Run repository scripts from the repository root after
-`uv sync --frozen --group dev`. The previous script-based instructions remain in
-the [v3.7 historical guide](TEST_MCP_CLIENT_GUIDE_v3_7.md).
+For a new installation, start with the [SQLite quick start](../../README.md#sqlite-quickstart).
+Use the installed service and the matching repository's scripts, TOML files
+and sample data. From the repository root, set `PY` in **each new shell** to the
+absolute path of the Python executable that launches the service.
 
-Current v3.8.2 reads and managed write plans use only the existing SQLGlot
+```bash
+PY="$PWD/.venv-mcp/bin/python"
+```
+
+On Windows PowerShell use `$PY = "$PWD\.venv-mcp\Scripts\python.exe"`
+and start each command with `& $PY` in place of `"$PY"`. Join continued
+Bash lines into one command. Keep the virtual environment path even when
+it is a symbolic link. A bare `uv run` in a different shell can select
+`.venv` and load another SQLite library.
+
+The [offline checks](#base-offline-commands), [stdio inspection](#inspect-a-fresh-reference-server)
+and [approval example](#reference-human-approval-host) use runtime dependencies.
+Keep [development checks](#automated-and-native-host-evidence) in a separate
+environment. Dated trials below retain their original environment names and
+results. The previous script-based instructions remain in the
+[v3.7 historical guide](TEST_MCP_CLIENT_GUIDE_v3_7.md).
+
+Since v3.8.2, reads and managed write plans use only the existing SQLGlot
 implementation. The `skills.mutation.managed_plan_parser` field,
 Python parser-selection arguments and sqlparse dependency have been removed;
 there is no automatic fallback. Delete any explicit old field, regardless of
@@ -80,11 +97,12 @@ grades or constitute native tool outcomes. Keep temporal and unit-source checks
 separate from SQL replay: current data can hide equality-boundary mistakes, and a
 numeric amount alone does not establish currency. For the declared rental task,
 use the explicit interval [start, return); other tasks must declare their own
-convention. Run the portable checks without a private database:
+convention. To rerun the portable checks without a private database, use
+the service Python for the fixture and a development environment for pytest.
 
 ```bash
-uv run --frozen python scripts/validation/agent_task_boundaries.py
-uv run --frozen pytest -q tests/test_agent_evidence.py
+"$PY" scripts/validation/agent_task_boundaries.py
+UV_PROJECT_ENVIRONMENT=.venv-dev uv run --frozen --managed-python --python 3.12.14 pytest -q tests/test_agent_evidence.py
 ```
 
 `agent_evidence.application_observations()` links yielded exec/wait returns and
@@ -285,14 +303,21 @@ replacements, and never infer an isolated guidance effect from task compliance.
 
 ### Base offline commands
 
+For the SQLite demo, first check the Python chosen above. SQLite connections
+require version 3.53.1 or later. Add `--require-module fts5` for reports
+that need FTS5. MySQL-only deployments can skip the SQLite runtime check.
+
 ```bash
-uv run sql-safety-executor config check --config config/examples/sqlite/server.toml
-uv run sql-safety-executor config explain --config config/examples/sqlite/server.toml
-uv run python scripts/check_prompt_contract.py --config config/examples/sqlite/server.toml
+"$PY" -m sql_safety_executor doctor sqlite
+"$PY" -m sql_safety_executor config check --config config/examples/sqlite/server.toml
+"$PY" -m sql_safety_executor config explain --config config/examples/sqlite/server.toml
+"$PY" scripts/check_prompt_contract.py --config config/examples/sqlite/server.toml
 ```
 
-These commands resolve explicit secret references but do not connect to a
-database or import business Skills. They do not prove that a database is
+`doctor sqlite` reports this interpreter's path and library version. It
+checks registered modules in memory without reading deployment settings.
+The other commands resolve explicit secret references without connecting
+to a database or importing business Skills. They do not prove that a database is
 reachable or that a Skill can execute. See the [configuration contract](CONFIGURATION_ZH.md)
 for path resolution, defaults, authorization and migration from `.env`.
 
@@ -300,55 +325,63 @@ for path resolution, defaults, authorization and migration from `.env`.
 
 ### Update the actual Host launch entry
 
-The repository's `mcp_config.json` (or private `mcp_config.local.json`) is a
-template; editing it does not update a Host's saved configuration. In particular,
-Codex uses `[mcp_servers.<name>]` in `~/.codex/config.toml` or trusted project
-`.codex/config.toml`, not the template's `mcpServers` JSON wrapper:
+The repository's [mcp_config.json](../../mcp_config.json) is a template for
+clients that expect `mcpServers`. Editing the template or a private
+`mcp_config.local.json` leaves the Host's saved configuration unchanged.
+[VS Code](../../README.md#vscode-stdio) uses `servers` for editor-managed Local
+sessions. Codex uses `[mcp_servers.<name>]` in `~/.codex/config.toml` or trusted
+project `.codex/config.toml`. For the demo, replace both absolute paths below
+with paths on the system where the Host launches the process.
 
 ```toml
 [mcp_servers.sql-safety-executor-mcp]
-command = "/absolute/project/.venv/bin/sql-safety-executor"
-args = ["serve", "--config", "/absolute/project/config/server.toml"]
+command = "/absolute/project/.venv-mcp/bin/python"
+args = ["-m", "sql_safety_executor", "serve", "--config", "/absolute/project/config/examples/sqlite/server.toml"]
 ```
 
-Use the environment where v3.8 is actually installed (which may be `.venv-v38`
-during migration). Back up the existing Host entry and replace both its
-executable and arguments; a saved `start_server.py` entry cannot start v3.8.
-Reconnect the server/restart the extension after saving. A process already
-running, a successful offline config check, or a configured-server list is not
-proof that the active conversation can discover and call its tools. Verify
-`list_connections` through that Host. See the [official Codex MCP guide](https://developers.openai.com/codex/mcp).
+Back up the existing Host entry. Set `command` to the checked interpreter
+and replace the arguments together. For a real deployment, use your own
+`server.toml`. A saved `start_server.py` entry cannot start v3.8.
+Reconnect the server or restart the extension after saving. Verify
+`list_connections` **through that Host**. For the repository demo, ask the
+Host to call `query` on `demo` with
+`SELECT sqlite_version() AS runtime, COUNT(*) AS n FROM orders`.
+Check for the version shown by `doctor` and `n = 5`. A separate process
+cannot establish which runtime serves the active conversation.
+[Official Codex MCP guide](https://developers.openai.com/codex/mcp)
 
 ### Inspect a fresh reference server
 
 ```bash
-uv run python scripts/inspect_mcp.py --config config/examples/sqlite/server.toml --mode auto
-uv run python scripts/inspect_mcp.py --config config/examples/sqlite/server.toml --mode legacy
+"$PY" scripts/inspect_mcp.py --config config/examples/sqlite/server.toml --mode auto
+"$PY" scripts/inspect_mcp.py --config config/examples/sqlite/server.toml --mode legacy
 ```
 
 The script starts a fresh stdio server, prints the negotiated protocol,
 `tools/list` schemas, configured connections and server instructions, then
 closes the process. With the locked reference Client, these modes negotiate
 `2026-07-28` and `2025-11-25`, respectively. It does not call a database query or
-connection probe. Unlike offline checks, startup does discover enabled Skills;
-enabled mutation modules are trusted Python and may have import side effects.
+connection probe. The demo reports seven tools and the default alias `demo`.
+Startup discovers enabled Skills. Enabled mutation modules are trusted Python
+and may have import side effects.
 
 Only configured tools should appear. In particular, Skills-disabled deployments
 must omit all Skills tools, and `request_mutation_approval` appears only when
 MRTR, Skills and global writes are enabled. Registration does not grant access
 to every configured target or Skill.
 
-For an actual read through the complete core policy:
+To check the same read directly through the core service, run the following.
 
 ```bash
-uv run python scripts/query.py --config config/examples/sqlite/server.toml \
-  --connection-id demo 'SELECT 1 AS value'
+"$PY" scripts/query.py --config config/examples/sqlite/server.toml \
+  --connection-id demo 'SELECT sqlite_version() AS runtime, COUNT(*) AS n FROM orders'
 ```
 
-This last command accesses the selected database. It is a core-service check,
-not a protocol or natural-language Agent test. Use a disposable fixture for
-queries that inspect business data; schema and count operations can also incur
-database work.
+Check `success=true` and one row in `data` with the runtime version and `n=5`.
+The script can exit normally after printing a structured refusal. It accesses
+the selected database directly. Protocol negotiation and agent behavior
+require their own checks. Use disposable fixtures for business queries,
+including schema and count operations.
 
 ## Reference human-approval Host
 
@@ -363,18 +396,20 @@ refusal, cancellation, timeout or uncertain result. Choosing preview/execute
 for a deployment is separate from retrying a particular mutation. Reconcile
 uncertain writes before considering a newly reviewed and authorized proposal.
 
-Create the separate demo database once; the setup script refuses to overwrite
-an existing file:
+Keep the bundled `demo` database read-only. Create the separate disposable
+`demo_write` database once. The setup script refuses to overwrite an existing file.
 
 ```bash
-uv run python scripts/setup_sqlite_demo.py --output local_data/mutation-demo.db
+"$PY" scripts/setup_sqlite_demo.py --output local_data/mutation-demo.db
+"$PY" -m sql_safety_executor config check --config config/examples/mutation/server.toml
 ```
 
 Prepare a UTF-8 JSON file containing
-`{"order_id": 1, "new_status": "confirmed"}`, then run:
+`{"order_id": 1, "new_status": "confirmed"}` and substitute its path below.
+Approving this request changes the disposable order from `pending` to `confirmed`.
 
 ```bash
-uv run python -m examples.manual_mutation_approval \
+"$PY" -m examples.manual_mutation_approval \
   --config config/examples/mutation/server.toml --flow preview \
   --connection-id demo_write --skill sample-update-order-status \
   --params-file /absolute/path/params.json
@@ -413,9 +448,12 @@ writes. Final state equality is not evidence of no intervening mutation or a
 transaction rollback. Recorded approval choices do not establish visible review.
 See the [dated trial and evidence boundaries](../validation/v3.8/V3_8_MRTR_NATIVE_2026_10_01_ZH.md).
 
-The default flow is `preview`. For MRTR, first set
-`skills.mutation.mrtr.enabled = true` in the selected Skills TOML, then use
-`--flow mrtr`. Use a fresh fixture or deliberately restore the business state
+The default flow is `preview`. For MRTR, first make a
+[private configuration copy](../../config/examples/README.md) with paths
+adjusted for its destination. Set `enabled = true` under
+`[skills.mutation.mrtr]` in that copy's Skills TOML. Use the private
+`server.toml` with `--config` and choose `--flow mrtr`.
+Use a fresh fixture or deliberately restore the business state
 before another trial; a successful first run changes the order status. The
 reference Host accepts only literal `APPROVE`; its default approval deadline is
 60 seconds and its default tool timeout is 120 seconds. The server's original
@@ -438,9 +476,13 @@ See [security boundaries](../security/V3_8_SECURITY.md).
 
 ## Automated and native Host evidence
 
+Use [development dependencies](../../README.md#testing) in a dedicated
+environment for pytest and Pyright. These POSIX shell examples keep the
+service environment unchanged.
+
 ```bash
-uv run pytest -q -rs
-uv run pyright
+UV_PROJECT_ENVIRONMENT=.venv-dev uv run --frozen --managed-python --python 3.12.14 pytest -q -rs
+UV_PROJECT_ENVIRONMENT=.venv-dev uv run --frozen --managed-python --python 3.12.14 pyright
 uv build
 ```
 
@@ -449,8 +491,10 @@ isolated fixtures and does not load the private `.env`. The optional MySQL test
 fixture still accepts explicitly exported `DB_USER`, `DB_PASSWORD`, `DB_HOST`
 and `DB_NAME` only after `RUN_MYSQL_INTEGRATION_TESTS=1`; this is a test harness
 input, not a restored server configuration channel. Use a dedicated test DB.
-CI separately installs the wheel and runs `scripts/verify_installed.py` from
-outside the repository with both protocol generations and packaged prompts.
+CI separately installs the wheel. `scripts/verify_installed.py` checks both
+protocol generations and packaged prompts from a temporary directory. The
+[synthetic report controls](../../scripts/validation/README.md#agent-evaluation)
+also exercise the installed wheel without calling a model.
 
 Reference Client success does not establish Codex or Copilot compatibility.
 For each native Host, record the actual version, negotiated protocol, visible

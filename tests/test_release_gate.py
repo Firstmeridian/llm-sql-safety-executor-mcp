@@ -52,6 +52,10 @@ def test_matching_identity_still_does_not_authorize_automatic_reuse():
     'tests/fixtures/apps/read-results.json', 'tests/fixtures/apps/export.csv',
     'frontend/src/main.ts', 'frontend/package.json', 'frontend/package-lock.json',
     'frontend/vite.config.ts', 'frontend/tests/viewer.spec.ts',
+    'scripts/validation/agent_eval/scoring.py', 'scripts/validation/mysql_reports.py',
+    'config/examples/sqlite/connections.toml', 'config/examples/mutation/skills.toml',
+    'examples/manual_mutation_approval.py', 'scripts/dev/restart_codex_mcp.py',
+    'sample_data/demo.db', 'scripts/setup_sqlite_demo.py',
     'scripts/verify_installed.py',
 ])
 @pytest.mark.parametrize('operation', ['modify', 'add', 'remove'])
@@ -138,8 +142,10 @@ def test_nested_broken_link_without_suffix_still_binds_routing(tmp_path):
     assert set(before) == set(after) == {'skills/sample/active'}
 
 
-@pytest.mark.parametrize('relative', ['.gitignore', 'frontend/.gitignore'])
-def test_packaging_ignore_rules_are_release_inputs(tmp_path, relative):
+@pytest.mark.parametrize('relative', [
+    '.gitignore', 'frontend/.gitignore', '.gitattributes', 'README.md', 'README_ZH.md', 'LICENSE', 'mcp_config.json',
+])
+def test_checkout_rules_and_package_metadata_are_release_inputs(tmp_path, relative):
     target = tmp_path / relative
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text('node_modules/\n')
@@ -421,13 +427,13 @@ def test_output_reuse_is_refused(tmp_path):
 
 
 def test_stale_artifact_cannot_pass_on_exit_code_and_counts_alone(tmp_path, monkeypatch):
-    artifact = {'passed': True, 'calls': [None]*128, 'resources': {'stale.py': 'old'},
-                'disposable_schema_removed': True, 'transactional_business_truth_unchanged': True}
-    (tmp_path/'mysql_reads.json.gz').write_bytes(gzip.compress(json.dumps(artifact).encode()))
+    artifact = {'expected': 'after', 'records': [None]*74, 'resources': {'stale.py': 'old'},
+                'data_unchanged': True}
+    (tmp_path/'sqlite_reads.json.gz').write_bytes(gzip.compress(json.dumps(artifact).encode()))
     monkeypatch.setattr(gate.subprocess, 'run', lambda *a, **k: SimpleNamespace(returncode=0))
     report = {'profile': 'release', 'checks': {}, 'fingerprint': identity()}
     with pytest.raises(AssertionError, match='Artifact product identity'):
-        gate.execute('mysql_reads', ['not-executed'], tmp_path, report, {})
+        gate.execute('sqlite_reads', ['not-executed'], tmp_path, report, {})
 
 
 def test_optimized_python_cannot_disable_contract_assertions(tmp_path):
@@ -462,9 +468,11 @@ def test_dependency_and_source_changes_trigger_explicit_live_workflow(event):
     workflow = yaml.load((gate.ROOT/'.github/workflows/release-contracts.yml').read_text(), Loader=yaml.BaseLoader)
     assert 'workflow_dispatch' in workflow['on']
     assert {'pyproject.toml', 'uv.lock', '.python-version', '.github/workflows/ci.yml',
-            'src/**', 'skills/**', 'tests/fixtures/**', 'tests/test_fts_*.py', 'frontend/**',
-            'tests/test_sqlite_*.py', 'tests/test_external_read_review_v382.py',
-            'scripts/verify_installed.py', '.gitignore'} <= set(workflow['on'][event]['paths'])
+            'src/**', 'skills/**', 'tests/**', 'frontend/**', 'scripts/validation/**',
+            'scripts/verify_installed.py', '.gitignore', '.gitattributes', 'README.md', 'README_ZH.md',
+            'config/examples/**', 'examples/**', 'scripts/dev/**', 'sample_data/demo.db',
+            'scripts/setup_sqlite_demo.py', 'mcp_config.json',
+            'LICENSE'} <= set(workflow['on'][event]['paths'])
     steps = workflow['jobs']['release-contracts']['steps']
     assert any('--profile release --mysql-env' in step.get('run', '') for step in steps)
 

@@ -1,17 +1,24 @@
+"""One-time Mutation Skill admission, execution and receipts."""
+
 from __future__ import annotations
+
 import json
 import logging
 import time
+from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
+
 from pydantic import Field
+
 from sql_safety_executor.core.types import (
+    ConnectionContext,
     OperationError as ToolError,
     OperationContext as Context,
     OperationResult as ToolResult,
 )
 from sql_safety_executor.database.errors import DatabaseQueryError
-from sql_safety_executor.skills.catalog import validate_name, validate_params
+from sql_safety_executor.skills.catalog import SkillMetadata, validate_name, validate_params
 from sql_safety_executor.skills.mutation import (
     MutationBase,
     MutationExecutionError,
@@ -21,8 +28,6 @@ from sql_safety_executor.skills.mutation import (
     validate_managed_preview,
     normalize_mutation_validation,
 )
-
-logger = logging.getLogger(__name__)
 
 from sql_safety_executor.core.constants import (
     _CONNECTION_ID_FIELD,
@@ -34,6 +39,7 @@ from sql_safety_executor.core.proposals import (
     _consume_mutation_preview_token,
     _create_mutation_preview_token,
     _execution_binding_json,
+    _preview_token_digest,
     _preview_token_id,
     _register_mutation_preview_token,
 )
@@ -52,6 +58,10 @@ from sql_safety_executor.skills.access import (
 )
 
 
+logger = logging.getLogger(__name__)
+_MutationMode = Literal["preview", "execute"]
+
+
 def _add_related_available_skills(runtime, meta, connection, payload) -> None:
     try:
         names = _related_available_skill_names(runtime, meta, connection)
@@ -64,6 +74,71 @@ def _add_related_available_skills(runtime, meta, connection, payload) -> None:
         return
     if names:
         payload["related_available_skills"] = names
+
+
+@dataclass(frozen=True, repr=False)
+class _MutationRequest:
+    """Per-call data shared by preview, execution and their receipts.
+
+    Constructed after setup. It holds no token and confers no admission.
+    """
+
+    meta: SkillMetadata
+    connection: ConnectionContext
+    params: dict[str, Any]
+    client_id: str | None
+    start_time: float
+
+    def audit(self, runtime, mode: _MutationMode, result: dict) -> bool:
+        """A failed best-effort audit must not hide a proposal or outcome."""
+        try:
+            return runtime.audit.log(
+                skill_name=self.meta.name,
+                params=self.params,
+                mode=mode,
+                result=dict(result),
+                client_id=self.client_id,
+                connection_id=self.connection.connection_id,
+                db_type=self.connection.db_type,
+            )
+        except Exception as audit_error:
+            logger.warning("Mutation %s audit failed: %s", mode, type(audit_error).__name__)
+            return False
+
+    def receipt(
+        self,
+        mode: _MutationMode,
+        payload: dict[str, Any],
+        *,
+        audit_logged: bool,
+        token_id: str | None = None,
+        row_count: int | None = None,
+    ) -> ToolResult:
+        """All execute receipts here follow successful one-time admission.
+
+        Early setup refusals are returned separately, before admission.
+        A successful preview carries only the new token's digest in metadata.
+        """
+        admitted = mode == "execute"
+        return _skill_tool_result(
+            {
+                "skill_name": self.meta.name,
+                "mode": mode,
+                "connection_id": self.connection.connection_id,
+                "db_type": self.connection.db_type,
+                **payload,
+            },
+            self.meta,
+            mode=mode,
+            start_time=self.start_time,
+            connection=self.connection,
+            row_count=row_count,
+            audit_logged=audit_logged,
+            preview_token_required=admitted or token_id is not None,
+            preview_token_validated=admitted,
+            preview_token_consumed=admitted,
+            preview_token_id=token_id,
+        )
 
 
 async def execute_mutation_skill(
@@ -96,8 +171,11 @@ async def execute_mutation_skill(
     try:
         validate_name(skill_name)
 
-        # Load + validate params against frontmatter schema
-        skills = runtime.catalog.get_skills_cache()
+        # Direct application calls do not have the MCP snapshot middleware.
+        # Bind lookup and construction to the same published definition. The
+        # generation guard still checks the live catalog at issue/consumption.
+        catalog = runtime.catalog
+        skills = catalog.get_skills_cache()
         if skill_name not in skills:
             raise FileNotFoundError(f"Skill '{skill_name}' not found")
         meta = skills[skill_name]
@@ -163,11 +241,10 @@ async def execute_mutation_skill(
             raise
         raise ToolError(str(e)) from e
 
+    request = _MutationRequest(meta, connection, validated_params, client_id, start_time)
     if resolved_confirm:
-        # Admission must precede all request-time Skill Python, including a
-        # constructor that returns normally after producing side effects.
-        # Consumption also orders admission against catalog publication;
-        # an admitted request retains its pinned catalog and one-time token.
+        # Consume before any request-time Skill Python, including constructors.
+        # An admitted request keeps its pinned catalog even through reload.
         execution_binding = _consume_mutation_preview_token(
             runtime,
             preview_token,
@@ -183,7 +260,7 @@ async def execute_mutation_skill(
         # Managed confirmation uses only the cached immutable plan. Preview
         # and admitted imperative confirmation need an application instance.
         mutation = (
-            runtime.catalog.load_mutation(skill_name, adapter, runtime.audit)
+            catalog.load_mutation(skill_name, adapter, runtime.audit)
             if not resolved_confirm or meta._managed_mutation_plan is None
             else None
         )
@@ -196,184 +273,151 @@ async def execute_mutation_skill(
             raise
         raise ToolError(str(e)) from e
 
-    if not resolved_confirm:
-        # Phase 1: validate + preview (no writes)
+    if resolved_confirm:
+        return await _execute_admitted(
+            runtime, request, ctx, mutation, execution_binding, token_id,
+        )
+    try:
+        if mutation is None:
+            raise RuntimeError("Mutation framework did not instantiate the preview Skill.")
+        return await _preview(runtime, request, ctx, mutation)
+    except ToolError:
+        raise
+    except Exception as error:
+        raise ToolError(str(adapter._handle_error(error))) from error
+
+
+def _validation_failure(
+    runtime,
+    request: _MutationRequest,
+    validation: dict,
+    *,
+    token_id: str | None = None,
+) -> ToolResult:
+    # Only imperative Skills revalidate after admission. Their trusted setup
+    # and validation callbacks may already have written to the database.
+    admitted = token_id is not None
+    mode = "execute" if admitted else "preview"
+    failure = {
+        "success": False,
+        "error_code": "validation_failed",
+        "execution_outcome": "unknown" if admitted else "not_executed",
+        "error": (
+            "Validation failed for mutation after trusted Skill setup or "
+            "validation ran; the write outcome is unknown."
+            if admitted else "Validation failed for mutation."
+        ),
+    }
+    audit_logged = request.audit(runtime, mode, failure)
+    payload = {**failure, "validation": validation}
+    _add_related_available_skills(runtime, request.meta, request.connection, payload)
+    return request.receipt(mode, payload, audit_logged=audit_logged, token_id=token_id)
+
+
+async def _preview(
+    runtime,
+    request: _MutationRequest,
+    ctx: Context,
+    mutation: MutationBase,
+) -> ToolResult:
+    meta = request.meta
+    connection = request.connection
+    validated_params = request.params
+    skill_name = meta.name
+    plan_decision = _managed_plan_policy_decision(runtime, meta, connection)
+    validation = (
+        normalize_mutation_validation(mutation.validate(validated_params))
+        if plan_decision.allowed else {"valid": False, "errors": [plan_decision.message]}
+    )
+    if not validation.get("valid", False):
+        errors = validation.get("errors", ["Validation failed"])
+        await ctx.warning(f"Validation failed: {errors}")
+        return _validation_failure(runtime, request, validation)
+
+    preview_result = mutation.preview(validated_params)
+    if not isinstance(preview_result, dict):
+        raise ToolError(
+            "Mutation preview returned an invalid result; no "
+            "preview token was issued."
+        )
+    if meta._managed_mutation_plan is not None:
+        validate_managed_preview(preview_result)
+    if "error" in preview_result or (
+        "success" in preview_result and preview_result["success"] is not True
+    ):
+        raw_preview_error = preview_result.get("error")
+        preview_error = (
+            str(raw_preview_error).strip()
+            if raw_preview_error is not None
+            else ""
+        )
+        if not preview_error:
+            preview_error = "Mutation preview reported failure."
+        await ctx.warning(f"Preview failed: {preview_error}")
+        failure = {
+            "success": False,
+            "error": preview_error,
+            "execution_outcome": "not_executed",
+            "error_code": "preview_failed",
+        }
+        audit_logged = request.audit(runtime, "preview", {**failure, "preview": False})
+        return request.receipt(
+            "preview", {**failure, "preview": preview_result}, audit_logged=audit_logged,
+        )
+
+    execution_binding = mutation.build_execution_binding(
+        validated_params,
+        validation,
+        preview_result,
+    )
+    binding_json = _execution_binding_json(execution_binding)
+    if meta._managed_mutation_plan is not None:
+        # A binding callback may mutate the preview. Check again,
+        # then resolve the exact JSON state stored with the token.
+        validate_managed_preview(preview_result)
         try:
-            if mutation is None:
-                raise RuntimeError(
-                    "Mutation framework did not instantiate the preview Skill."
-                )
-            plan_decision = _managed_plan_policy_decision(runtime, meta, connection)
-            validation = (
-                normalize_mutation_validation(mutation.validate(validated_params))
-                if plan_decision.allowed else {"valid": False, "errors": [plan_decision.message]}
-            )
-            if not validation.get("valid", False):
-                errors = validation.get("errors", ["Validation failed"])
-                await ctx.warning(f"Validation failed: {errors}")
-                audit_logged = runtime.audit.log(
-                    skill_name=skill_name,
-                    params=validated_params,
-                    mode="preview",
-                    result={
-                        "success": False,
-                        "error": "Validation failed for mutation.",
-                        "execution_outcome": "not_executed",
-                        "error_code": "validation_failed",
-                    },
-                    client_id=client_id,
-                    connection_id=connection.connection_id,
-                    db_type=connection.db_type,
-                )
-                payload = {
-                    "success": False,
-                    "skill_name": skill_name,
-                    "mode": "preview",
-                    "connection_id": connection.connection_id,
-                    "db_type": connection.db_type,
-                    "execution_outcome": "not_executed",
-                    "error_code": "validation_failed",
-                    "error": "Validation failed for mutation.",
-                    "validation": validation,
-                }
-                _add_related_available_skills(runtime, meta, connection, payload)
-                return _skill_tool_result(
-                    payload,
-                    meta,
-                    mode="preview",
-                    start_time=start_time,
-                    connection=connection,
-                    audit_logged=audit_logged,
-                    preview_token_required=False,
-                    preview_token_validated=False,
-                    preview_token_consumed=False,
-                )
-
-            preview_result = mutation.preview(validated_params)
-            if not isinstance(preview_result, dict):
-                raise ToolError(
-                    "Mutation preview returned an invalid result; no "
-                    "preview token was issued."
-                )
-            if meta._managed_mutation_plan is not None:
-                validate_managed_preview(preview_result)
-            if "error" in preview_result or (
-                "success" in preview_result and preview_result["success"] is not True
-            ):
-                raw_preview_error = preview_result.get("error")
-                preview_error = (
-                    str(raw_preview_error).strip()
-                    if raw_preview_error is not None
-                    else ""
-                )
-                if not preview_error:
-                    preview_error = "Mutation preview reported failure."
-                await ctx.warning(f"Preview failed: {preview_error}")
-                audit_logged = runtime.audit.log(
-                    skill_name=skill_name,
-                    params=validated_params,
-                    mode="preview",
-                    result={
-                        "success": False,
-                        "preview": False,
-                        "error": preview_error,
-                        "execution_outcome": "not_executed",
-                        "error_code": "preview_failed",
-                    },
-                    client_id=client_id,
-                    connection_id=connection.connection_id,
-                    db_type=connection.db_type,
-                )
-                payload = {
-                    "success": False,
-                    "skill_name": skill_name,
-                    "mode": "preview",
-                    "connection_id": connection.connection_id,
-                    "db_type": connection.db_type,
-                    "execution_outcome": "not_executed",
-                    "error_code": "preview_failed",
-                    "preview": preview_result,
-                    "error": preview_error,
-                }
-                return _skill_tool_result(
-                    payload,
-                    meta,
-                    mode="preview",
-                    start_time=start_time,
-                    connection=connection,
-                    audit_logged=audit_logged,
-                    preview_token_required=False,
-                    preview_token_validated=False,
-                    preview_token_consumed=False,
-                )
-            execution_binding = mutation.build_execution_binding(
-                validated_params,
-                validation,
-                preview_result,
-            )
-            binding_json = _execution_binding_json(execution_binding)
-            if meta._managed_mutation_plan is not None:
-                # A binding callback may mutate the preview. Check again,
-                # then resolve the exact JSON state stored with the token.
-                validate_managed_preview(preview_result)
-                try:
-                    statement_params, _ = resolve_managed_plan_values(
-                        meta._managed_mutation_plan,
-                        params=validated_params,
-                        execution_binding=json.loads(binding_json),
-                    )
-                except (KeyError, TypeError, ValueError) as error:
-                    raise ToolError(
-                        "Managed mutation plan values could not be resolved; "
-                        "no preview token was issued and no write was attempted."
-                    ) from error
-                preview_result = {
-                    **preview_result,
-                    "preview_sql": meta._managed_mutation_plan.sql,
-                    "bound_params": statement_params,
-                }
-
-            generated_token, expires_at, request_binding_json = (
-                _create_mutation_preview_token(
-                    runtime,
-                    skill_name=skill_name,
-                    skill_version=meta.version,
-                    skill_generation=meta._mutation_generation,
-                    params=validated_params,
-                    connection=connection,
-                )
-            )
-            _register_mutation_preview_token(
-                runtime,
-                generated_token,
-                expires_at,
-                request_binding_json,
-                binding_json,
-            )
-            token_id = _preview_token_id(generated_token)
-
-            # Audit the preview without recording the full token.
-            audit_logged = runtime.audit.log(
-                skill_name=skill_name,
+            statement_params, _ = resolve_managed_plan_values(
+                meta._managed_mutation_plan,
                 params=validated_params,
-                mode="preview",
-                result={
-                    "success": True,
-                    "preview": True,
-                    "execution_outcome": "not_executed",
-                },
-                client_id=client_id,
-                connection_id=connection.connection_id,
-                db_type=connection.db_type,
+                execution_binding=json.loads(binding_json),
             )
+        except (KeyError, TypeError, ValueError) as error:
+            raise ToolError(
+                "Managed mutation plan values could not be resolved; "
+                "no preview token was issued and no write was attempted."
+            ) from error
+        preview_result = {
+            **preview_result,
+            "preview_sql": meta._managed_mutation_plan.sql,
+            "bound_params": statement_params,
+        }
 
-            await ctx.info(f"Preview completed for '{skill_name}'")
-            payload = {
+    generated_token, expires_at, request_binding_json = (
+        _create_mutation_preview_token(
+            runtime,
+            skill_name=skill_name,
+            skill_version=meta.version,
+            skill_generation=meta._mutation_generation,
+            params=validated_params,
+            connection=connection,
+        )
+    )
+    _register_mutation_preview_token(
+        runtime,
+        generated_token,
+        expires_at,
+        request_binding_json,
+        binding_json,
+    )
+    try:
+        audit_logged = request.audit(runtime, "preview", {
+            "success": True, "preview": True, "execution_outcome": "not_executed",
+        })
+        await ctx.info(f"Preview completed for '{skill_name}'")
+        return request.receipt(
+            "preview",
+            {
                 "success": True,
-                "skill_name": skill_name,
-                "mode": "preview",
-                "connection_id": connection.connection_id,
-                "db_type": connection.db_type,
                 "execution_outcome": "not_executed",
                 "preview": {
                     key: value
@@ -382,64 +426,57 @@ async def execute_mutation_skill(
                 },
                 "preview_token": generated_token,
                 "preview_token_expires_at": datetime.fromtimestamp(
-                    expires_at,
-                    timezone.utc,
+                    expires_at, timezone.utc,
                 ).isoformat(),
                 "idempotent": meta.idempotent,
-            }
-            return _skill_tool_result(
-                payload,
-                meta,
-                mode="preview",
-                start_time=start_time,
-                connection=connection,
-                row_count=preview_result.get("affected_rows_estimate"),
-                audit_logged=audit_logged,
-                preview_token_required=True,
-                preview_token_validated=False,
-                preview_token_consumed=False,
-                preview_token_id=token_id,
+            },
+            row_count=preview_result.get("affected_rows_estimate"),
+            audit_logged=audit_logged,
+            token_id=_preview_token_id(generated_token),
+        )
+    except BaseException:
+        # No receipt left this function. Reclaim only this proposal, including
+        # on cancellation. Later transport loss is outside this boundary.
+        runtime.tokens.consume_if_matches(
+            _preview_token_digest(generated_token), request_binding_json, now=int(time.time()),
+        )
+        raise
+
+
+async def _execute_admitted(
+    runtime,
+    request: _MutationRequest,
+    ctx: Context,
+    mutation: MutationBase | None,
+    execution_binding: dict,
+    token_id: str,
+) -> ToolResult:
+    meta = request.meta
+    connection = request.connection
+    adapter = connection.adapter
+    validated_params = request.params
+    # Managed confirmation executes only the cached plan. Its SQL predicate
+    # and expected row count enforce the previewed state atomically.
+    if meta._managed_mutation_plan is None:
+        if mutation is None:
+            raise RuntimeError(
+                "Mutation framework did not instantiate the imperative Skill."
             )
-        except ToolError:
-            raise
-        except Exception as e:
-            sanitized = str(adapter._handle_error(e))
-            raise ToolError(sanitized) from e
-    else:
-        # Phase 2: admission preceded construction; use the managed plan or
-        # re-validate the admitted imperative instance before its callback.
-        # Imperative callbacks retain their legacy execute-time
-        # re-validation. A managed Skill does not run any Skill Python
-        # after token consumption; its SQL predicate and expected row
-        # count enforce the previewed state atomically.
-        validation: dict[str, Any] = {"valid": True}
-        if meta._managed_mutation_plan is None:
-            if mutation is None:
-                raise RuntimeError(
-                    "Mutation framework did not instantiate the imperative Skill."
-                )
-            try:
-                validation = normalize_mutation_validation(mutation.validate(validated_params))
-            except ToolError as validation_error:
-                validation = {
-                    "valid": False,
-                    "errors": [str(validation_error)],
-                }
-            except Exception as validation_error:
-                validation = {
-                    "valid": False,
-                    "errors": [str(adapter._handle_error(validation_error))],
-                }
+        try:
+            validation = normalize_mutation_validation(mutation.validate(validated_params))
+        except ToolError as validation_error:
+            validation = {
+                "valid": False,
+                "errors": [str(validation_error)],
+            }
+        except Exception as validation_error:
+            validation = {
+                "valid": False,
+                "errors": [str(adapter._handle_error(validation_error))],
+            }
 
         if not validation.get("valid", False):
             errors = validation.get("errors", ["Validation failed"])
-            # Only imperative confirmation runs this validation. Its trusted
-            # constructor/validate callback may already have written, even
-            # though the execution callback will not be invoked.
-            validation_error_message = (
-                "Validation failed for mutation after trusted Skill setup or "
-                "validation ran; the write outcome is unknown."
-            )
             try:
                 await ctx.warning(f"Validation failed: {errors}")
             except Exception as notification_error:
@@ -447,239 +484,137 @@ async def execute_mutation_skill(
                     "Mutation validation notification failed: %s",
                     notification_error.__class__.__name__,
                 )
-            audit_logged = runtime.audit.log(
-                skill_name=skill_name,
+            return _validation_failure(runtime, request, validation, token_id=token_id)
+
+    try:
+        if meta._managed_mutation_plan is not None:
+            result = run_managed_mutation(
+                plan=meta._managed_mutation_plan,
+                adapter=adapter,
+                audit_logger=runtime.audit,
                 params=validated_params,
+                execution_binding=execution_binding,
+                skill_name=meta.name,
                 mode="execute",
-                result={
-                    "success": False,
-                    "error": validation_error_message,
-                    "execution_outcome": "unknown",
-                    "error_code": "validation_failed",
-                },
-                client_id=client_id,
+                client_id=request.client_id,
                 connection_id=connection.connection_id,
                 db_type=connection.db_type,
+                classifier=runtime.classify_managed_plan,
             )
-            payload = {
-                "success": False,
-                "skill_name": skill_name,
-                "mode": "execute",
-                "connection_id": connection.connection_id,
-                "db_type": connection.db_type,
-                "execution_outcome": "unknown",
-                "error_code": "validation_failed",
-                "error": validation_error_message,
-                "validation": validation,
-            }
-            _add_related_available_skills(runtime, meta, connection, payload)
-            return _skill_tool_result(
-                payload,
-                meta,
-                mode="execute",
-                start_time=start_time,
-                connection=connection,
-                audit_logged=audit_logged,
-                preview_token_required=True,
-                preview_token_validated=True,
-                preview_token_consumed=True,
-                preview_token_id=token_id,
-            )
-
-        try:
-            if meta._managed_mutation_plan is not None:
-                result = run_managed_mutation(
-                    plan=meta._managed_mutation_plan,
-                    adapter=adapter,
-                    audit_logger=runtime.audit,
-                    params=validated_params,
-                    execution_binding=execution_binding,
-                    skill_name=skill_name,
-                    mode="execute",
-                    client_id=client_id,
-                    connection_id=connection.connection_id,
-                    db_type=connection.db_type,
-                    classifier=runtime.classify_managed_plan,
-                )
-            else:
-                # Invoke the framework method directly instead of using
-                # virtual dispatch through the custom Skill instance.
-                if mutation is None:
-                    raise RuntimeError(
-                        "Mutation framework did not instantiate the imperative Skill."
-                    )
-                result = MutationBase.run_execute(
-                    mutation,
-                    validated_params,
-                    skill_name=skill_name,
-                    mode="execute",
-                    client_id=client_id,
-                    connection_id=connection.connection_id,
-                    db_type=connection.db_type,
-                    execution_binding=execution_binding,
-                )
-            # The framework runners own result validation and outcome
-            # classification. Keep only a narrow protocol-boundary guard
-            # for framework tampering or regressions.
-            expected_success_outcome = (
-                "committed" if meta._managed_mutation_plan is not None else "unknown"
-            )
-            if (
-                not isinstance(result, MutationExecutionResult)
-                or result.get("success") is not True
-                or result.execution_outcome != expected_success_outcome
-            ):
-                raise RuntimeError(
-                    "Mutation framework returned an invalid execution result."
-                )
-            result_outcome = result.execution_outcome
-        except Exception as execution_error:
-            if isinstance(execution_error, MutationExecutionError):
-                execution_failure = execution_error
-            else:
-                # The loader rejects wrapper overrides and the call above
-                # bypasses subclass dispatch. This final guard covers a
-                # framework fault or base-level runtime tampering; after
-                # a write, neither can justify a rollback claim.
-                sanitized = str(adapter._handle_error(execution_error))
-                try:
-                    failure_audit_logged = runtime.audit.log(
-                        skill_name=skill_name,
-                        params=validated_params,
-                        mode="execute",
-                        result={
-                            "success": False,
-                            "error": sanitized,
-                            "execution_outcome": "unknown",
-                            "error_code": "execution_outcome_unknown",
-                        },
-                        client_id=client_id,
-                        connection_id=connection.connection_id,
-                        db_type=connection.db_type,
-                    )
-                except Exception as audit_error:
-                    logger.warning(
-                        "Mutation fallback failure audit failed: %s",
-                        audit_error.__class__.__name__,
-                    )
-                    failure_audit_logged = False
-                execution_failure = MutationExecutionError(
-                    sanitized,
-                    execution_outcome="unknown",
-                    error_code="execution_outcome_unknown",
-                    audit_logged=failure_audit_logged,
-                )
-            payload = {
-                "success": False,
-                "skill_name": skill_name,
-                "mode": "execute",
-                "connection_id": connection.connection_id,
-                "db_type": connection.db_type,
-                "execution_outcome": execution_failure.execution_outcome,
-                "error_code": execution_failure.error_code,
-                "error": str(execution_failure),
-                "idempotent": meta.idempotent,
-            }
-            return _skill_tool_result(
-                payload,
-                meta,
-                mode="execute",
-                start_time=start_time,
-                connection=connection,
-                audit_logged=execution_failure.audit_logged,
-                preview_token_required=True,
-                preview_token_validated=True,
-                preview_token_consumed=True,
-                preview_token_id=token_id,
-            )
-
-        # The selected framework runner has already validated the result
-        # and classified managed-statement or imperative evidence.
-        audit_marker = result.pop("_audit_logged", None)
-        if isinstance(audit_marker, bool):
-            audit_logged = audit_marker
         else:
-            # Missing framework bookkeeping is unexpected, but audit is
-            # still best-effort and cannot change a known DB outcome.
-            try:
-                audit_logged = runtime.audit.log(
-                    skill_name=skill_name,
-                    params=validated_params,
-                    mode="execute",
-                    result={**result, "execution_outcome": result_outcome},
-                    client_id=client_id,
-                    connection_id=connection.connection_id,
-                    db_type=connection.db_type,
+            # Invoke the framework method directly instead of using
+            # virtual dispatch through the custom Skill instance.
+            if mutation is None:
+                raise RuntimeError(
+                    "Mutation framework did not instantiate the imperative Skill."
                 )
-            except Exception as audit_error:
-                logger.warning(
-                    "Mutation fallback success audit failed: %s",
-                    audit_error.__class__.__name__,
-                )
-                audit_logged = False
-        payload = {
-            "success": True,
-            "skill_name": skill_name,
-            "mode": "execute",
-            "connection_id": connection.connection_id,
-            "db_type": connection.db_type,
-            "execution_outcome": result_outcome,
-            "result": result,
-            "idempotent": meta.idempotent,
-        }
-        try:
-            await ctx.info(
-                f"Mutation '{skill_name}' handler completed: "
-                f"outcome={result_outcome}, rowcount={result.get('rowcount')}"
-            )
-            return _skill_tool_result(
-                payload,
-                meta,
+            result = MutationBase.run_execute(
+                mutation,
+                validated_params,
+                skill_name=meta.name,
                 mode="execute",
-                start_time=start_time,
-                connection=connection,
-                row_count=result.get("rowcount"),
-                audit_logged=audit_logged,
-                preview_token_required=True,
-                preview_token_validated=True,
-                preview_token_consumed=True,
-                preview_token_id=token_id,
+                client_id=request.client_id,
+                connection_id=connection.connection_id,
+                db_type=connection.db_type,
+                execution_binding=execution_binding,
             )
-        except Exception as response_error:
-            logger.error(
-                "Mutation response handling failed after Skill outcome %s: %s",
-                result_outcome,
-                response_error.__class__.__name__,
+        # The framework runners own result validation and outcome
+        # classification. Keep only a narrow protocol-boundary guard
+        # for framework tampering or regressions.
+        expected_success_outcome = (
+            "committed" if meta._managed_mutation_plan is not None else "unknown"
+        )
+        if (
+            not isinstance(result, MutationExecutionResult)
+            or result.get("success") is not True
+            or result.execution_outcome != expected_success_outcome
+        ):
+            raise RuntimeError(
+                "Mutation framework returned an invalid execution result."
             )
-            fallback_payload = {
+    except MutationExecutionError as failure:
+        return request.receipt(
+            "execute",
+            {
+                "success": False,
+                "execution_outcome": failure.execution_outcome,
+                "error_code": failure.error_code,
+                "error": str(failure),
+                "idempotent": meta.idempotent,
+            },
+            audit_logged=failure.audit_logged,
+            token_id=token_id,
+        )
+    except Exception as execution_error:
+        # A framework fault after entering the runner gives no rollback proof.
+        failure_payload = {
+            "success": False,
+            "error": str(adapter._handle_error(execution_error)),
+            "execution_outcome": "unknown",
+            "error_code": "execution_outcome_unknown",
+        }
+        audit_logged = request.audit(runtime, "execute", failure_payload)
+        return request.receipt(
+            "execute", {**failure_payload, "idempotent": meta.idempotent},
+            audit_logged=audit_logged, token_id=token_id,
+        )
+
+    return await _completed_receipt(runtime, request, ctx, result, token_id)
+
+
+async def _completed_receipt(
+    runtime,
+    request: _MutationRequest,
+    ctx: Context,
+    result: MutationExecutionResult,
+    token_id: str,
+) -> ToolResult:
+    """Receipt or notification failures must preserve the runner's evidence."""
+    outcome = result.execution_outcome
+    audit_logged = result.pop("_audit_logged", None)
+    if not isinstance(audit_logged, bool):
+        # An explicit False already records a failed attempt. Do not retry it.
+        audit_logged = request.audit(
+            runtime, "execute", {**result, "execution_outcome": outcome},
+        )
+    payload = {
+        "success": True,
+        "execution_outcome": outcome,
+        "result": result,
+        "idempotent": request.meta.idempotent,
+    }
+    try:
+        await ctx.info(
+            f"Mutation '{request.meta.name}' handler completed: "
+            f"outcome={outcome}, rowcount={result.get('rowcount')}"
+        )
+        return request.receipt(
+            "execute", payload, audit_logged=audit_logged, token_id=token_id,
+            row_count=result.get("rowcount"),
+        )
+    except Exception as response_error:
+        logger.error(
+            "Mutation response handling failed after Skill outcome %s: %s",
+            outcome, response_error.__class__.__name__,
+        )
+        # The original result may itself be unserializable.
+        rowcount = result.get("rowcount")
+        if type(rowcount) is not int:
+            rowcount = None
+        return request.receipt(
+            "execute",
+            {
                 **payload,
                 "success": False,
-                "execution_outcome": result_outcome,
                 "error_code": "response_preparation_failed",
                 "error": (
                     "Mutation handling completed, but response preparation "
                     "did not complete normally; the database outcome shown "
                     "in execution_outcome has not been upgraded."
                 ),
-            }
-            # The original result may itself be unserializable. Keep
-            # only a bounded scalar summary in the fallback response.
-            fallback_rowcount = result.get("rowcount")
-            if type(fallback_rowcount) is not int:
-                fallback_rowcount = None
-            fallback_payload["result"] = (
-                {"rowcount": fallback_rowcount} if fallback_rowcount is not None else {}
-            )
-            return _skill_tool_result(
-                fallback_payload,
-                meta,
-                mode="execute",
-                start_time=start_time,
-                connection=connection,
-                row_count=fallback_rowcount,
-                audit_logged=audit_logged,
-                preview_token_required=True,
-                preview_token_validated=True,
-                preview_token_consumed=True,
-                preview_token_id=token_id,
-            )
+                "result": {"rowcount": rowcount} if rowcount is not None else {},
+            },
+            row_count=rowcount,
+            audit_logged=audit_logged,
+            token_id=token_id,
+        )

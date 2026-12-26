@@ -60,6 +60,8 @@ def instructions(config) -> str:
         routing=text("routing.md"),
         read_policy=read_policy(config),
     )
+    if config.skills.enabled:
+        value += "\n" + text("reports.md")
     if config.skills.mutation.mrtr.enabled:
         value += "\n" + text("mrtr.md")
     return value
@@ -68,9 +70,11 @@ def instructions(config) -> str:
 def assistant(config) -> str:
     skills_info = ""
     if config.skills.enabled:
+        # Keep report choice consistent between initialization and sql_assistant.
         skills_info = "\n- list_skills(search, category, detail_level, available_only, connection_id): Search pre-defined skills; full includes params\n- get_skill_detail(skill_name, connection_id, detail_level): Get params/schema for one known Skill\n- execute_query_skill(skill_name, params, connection_id): Execute a query skill with parameters\n"
         if config.skills.mutation.enabled:
             skills_info += "- execute_mutation_skill(skill_name, params, confirm, preview_token, connection_id): Preview a mutation on an authorized configured connection, then execute on the same connection with confirm=true plus the returned preview_token\n"
+        skills_info += "\n" + text("reports.md")
     value = Template(text("assistant.md")).substitute(
         routing=text("routing.md"),
         skills_info=skills_info,

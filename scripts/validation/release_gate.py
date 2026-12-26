@@ -156,9 +156,34 @@ def check_artifact(name, value):
             legacy = value['legacy_integration']
             assert legacy['passed'] == 4 and legacy['skipped'] == 0
     elif name == 'mysql_reads':
-        assert value['passed'] is True and len(value['calls']) == 128
+        if __package__:
+            from .mysql_reports import check_read_calls, check_report_runs
+            from .mysql_sessions import expected_modes
+        else:
+            from mysql_reports import check_read_calls, check_report_runs
+            from mysql_sessions import expected_modes
+        assert value['passed'] is True
+        check_read_calls(value['calls'], value['oracle'])
         assert value['disposable_schema_removed'] is True
         assert value['transactional_business_truth_unchanged'] is True
+        assert value['report_server']['version']
+        assert value['report_schema_removed'] is True
+        assert value['report_ledger_unchanged'] is True
+        check_report_runs(value['report_runs'])
+        inherited = value.get('native_inherited_mode')
+        assert isinstance(inherited, str)
+        profiles = value['sessions']
+        assert len(profiles) == 2 and all(type(p['explicit']) is bool for p in profiles)
+        assert {p['explicit'] for p in profiles} == {False, True}
+        for profile in profiles:
+            contract = profile['contract']
+            assert profile['passed'] is True
+            assert contract == sorted(expected_modes(profile['explicit'], inherited))
+            expected = 17 if 'ANSI_QUOTES' in contract else 'n'
+            for key in ('idle_quoted_value', 'rebuild_quoted_value'):
+                assert type(profile[key]) is type(expected) and profile[key] == expected
+            for key in ('initial_pair', 'after_retirement_pair', 'after_idle_pair', 'after_rebuild_pair'):
+                assert profile[key] == [contract, contract]
     else:
         raise ValueError('Unknown contract artifact')
 
@@ -215,7 +240,11 @@ def execute(name, command, output, report, env):
         resources = value.get('resources', value.get('source_sha256', value.get('installed_source_sha256')))
         assert resources == report['fingerprint']['runtime'], 'Artifact product identity differs from this run'
         entry.update(status='passed', artifact=artifact.name)
-        if name.startswith('mysql_') and name != 'mysql_reads':
+        if name == 'mysql_reads':
+            entry.update(server=value['report_server'], calls=len(value['calls']),
+                         report_calls=sum(len(run['calls']) for run in value['report_runs']),
+                         session_profiles=len(value['sessions']))
+        elif name.startswith('mysql_'):
             entry['server'] = value['server']
 
 

@@ -23,6 +23,13 @@ async def check(directory):
     import sql_safety_executor
 
     assert "site-packages" in sql_safety_executor.__file__, sql_safety_executor.__file__
+    doctor = subprocess.run(
+        [sys.executable, "-I", "-m", "sql_safety_executor", "doctor", "sqlite", "--json"],
+        check=True, cwd=directory, capture_output=True, text=True,
+    )
+    runtime = json.loads(doctor.stdout)
+    assert runtime["ok"] and runtime["sqlite"] == sqlite3.sqlite_version
+    assert runtime["executable"] == sys.executable and runtime["minimum"] == "3.53.1"
     # An installed server serves its prebuilt resource without a Node runtime.
     empty_bin = directory / "empty-bin"
     empty_bin.mkdir()
@@ -91,10 +98,16 @@ async def check(directory):
             )
             async with Client(transport, mode=mode) as client:
                 assert client.protocol_version == protocol
-                assert "connection_id" in str(await client.get_prompt("sql_assistant"))
+                assistant = str(await client.get_prompt("sql_assistant"))
+                assert "connection_id" in assistant
+                for guidance in (client.instructions, assistant):
+                    assert "Do not substitute raw SQL for a required report" in guidance
+                    assert "independently authorized equivalent" in guidance
                 result = await client.call_tool("query", {"sql": "SELECT 1 AS value"})
                 assert result.structured_content["data"] == [{"value": 1}]
                 tools = {tool.name: tool for tool in await client.list_tools()}
+                for name in ("query", "execute_query_skill"):
+                    assert "A refusal gives no result" in (tools[name].description or "")
                 resources = await client.list_resources()
                 assert (viewer_uri in {str(resource.uri) for resource in resources}) is enabled
                 if enabled:

@@ -5,12 +5,19 @@ on:
     paths:
       - src/**
       - skills/**
-      - tests/fixtures/**
-      - tests/test_fts_*.py
-      - tests/test_sqlite_*.py
-      - tests/test_external_read_review_v382.py
+      - config/examples/**
+      - examples/**
+      - scripts/dev/**
+      - scripts/setup_sqlite_demo.py
+      - sample_data/demo.db
+      - mcp_config.json
+      - tests/**
       - frontend/**
       - .gitignore
+      - .gitattributes
+      - README.md
+      - README_ZH.md
+      - LICENSE
       - scripts/verify_installed.py
       - pyproject.toml
       - uv.lock
@@ -18,18 +25,23 @@ on:
       - .github/workflows/ci.yml
       - .github/workflows/release-contracts.yml
       - scripts/validation/**
-      - tests/test_contract_sentinels.py
-      - tests/test_release_gate.py
   pull_request:
     paths:
       - src/**
       - skills/**
-      - tests/fixtures/**
-      - tests/test_fts_*.py
-      - tests/test_sqlite_*.py
-      - tests/test_external_read_review_v382.py
+      - config/examples/**
+      - examples/**
+      - scripts/dev/**
+      - scripts/setup_sqlite_demo.py
+      - sample_data/demo.db
+      - mcp_config.json
+      - tests/**
       - frontend/**
       - .gitignore
+      - .gitattributes
+      - README.md
+      - README_ZH.md
+      - LICENSE
       - scripts/verify_installed.py
       - pyproject.toml
       - uv.lock
@@ -37,8 +49,6 @@ on:
       - .github/workflows/ci.yml
       - .github/workflows/release-contracts.yml
       - scripts/validation/**
-      - tests/test_contract_sentinels.py
-      - tests/test_release_gate.py
 permissions:
   contents: read
 jobs:

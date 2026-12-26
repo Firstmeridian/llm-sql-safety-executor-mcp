@@ -41,6 +41,7 @@
 
 ### Skill 发布与完整工作流
 
+- v3.8.4 [部署、Skill 与模型实测](validation/v3.8/V3_8_4_AGENT_EVAL_2026_12_20_ZH.md) · [MySQL 报表与会话验收](validation/v3.8/V3_8_4_MYSQL_TASKS_ZH.md) · [怎样复跑合成报表并核对结果](guides/MCP_AGENT_BEHAVIOR_VALIDATION_ZH.md#agent-eval)
 - v3.8.3 MCP Apps 已验证精确读取、stdio、正常安装版浏览器和 Copilot Query Skill 卡片工作流。[实施与分层验收](validation/v3.8/V3_8_3_MCP_APPS_2026_11_07_ZH.md) · [Copilot 现场记录](validation/v3.8/V3_8_3_MCP_APPS_2026_11_07_ZH.md#host-acceptance-20261123)
 - [v3.8.3 MySQL 空闲回收与视图生命周期](validation/v3.8/V3_8_3_IDLE_RECLAMATION_2026_11_16_ZH.md)：独立连接配置、关闭边界、实库回收补验及后续 Engine 初始化回归。
 - v3.8.4 SQLite 全文报表的[读取契约](architecture/SQLITE_READ_CONTRACT_ZH.md)、[文件迁移](guides/CONFIGURATION_ZH.md#sqlite-fts5-support)和[三版本验收](validation/v3.8/V3_8_4_SQLITE_355_2026_12_19_ZH.md)。另见[开发回顾](architecture/V3_8_4_SQLITE_REVIEW_ZH.md)和[报表、声明与调用方验收](validation/v3.8/V3_8_4_SQLITE_FTS5_2026_12_13_ZH.md)。

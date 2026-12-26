@@ -2,7 +2,9 @@
 
 [English](README.md) | 中文
 
-本目录提供 v3.8 的公开 TOML 模板，与服务使用同一个严格配置加载器，不包含真实部署密钥。下方命令从仓库根目录运行，先执行 `uv sync --frozen --group dev`；安装后的命令也可在仓库外通过绝对 `--config` 路径使用。
+本目录提供 v3.8 的公开 TOML 模板，与服务使用同一个严格配置加载器，不包含真实部署密钥。请在仓库根目录使用[快速开始](../../README_ZH.md#sqlite-quickstart)中的 Python 运行示例。服务环境只需运行依赖。
+
+Bash 示例使用 `.venv-mcp/bin/python`，请按实际安装位置替换。在 PowerShell 运行单条命令时可以改用 `.\.venv-mcp\Scripts\python.exe`。wheel 包含服务和 Viewer。在仓库外运行时，请自行提供配置及其引用的文件，并通过 `--config` 传入 `server.toml` 的绝对路径。
 
 使用 SQLite 模板的 SQLite 别名时，启动服务的 Python 必须实际加载 SQLite 3.53.1 或以上。MySQL 模板独立于宿主的 SQLite 版本。[运行库检查与迁移](../../docs/guides/CONFIGURATION_ZH.md#sqlite-runtime-minimum)
 
@@ -22,13 +24,13 @@ SQLite demo 读取白名单为 `orders`、`users`、`products`，启用的 MySQL
 
 整组复制时保留文件名。主文件已按名称引用同目录的两个子文件。[server.toml](reference/server.toml) · [connections.toml](reference/connections.toml) · [skills.toml](reference/skills.toml)
 
-生效项选用内置 SQLite demo，并明确允许读取其中三张表。主文件引用了 Skills 模板，Skills 依旧按默认值关闭。Apps、写入、遥测和空闲回收也默认关闭。MySQL 配置段保持注释，校验和运行 demo 无需凭据。
+读取名单中的三个表名有两个存在于内置 SQLite 库中。`list_tables` 返回 `orders` 和 `products`。授予 `users` 读取权限不会创建这张表。主文件引用了 Skills 模板，Skills 依旧按默认值关闭。Apps、写入、遥测和空闲回收也默认关闭。MySQL 配置段保持注释，校验和运行 demo 无需凭据。
 
 注释覆盖可选字段、默认值、继承和互斥选项。按需取消字段及相应节标题的注释。文件内已有相同的节时，把需要的键合并进去。需要继承或保持未设置状态时，依照注释省略对应的键。
 
 ```bash
-uv run sql-safety-executor config check --config config/examples/reference/server.toml
-uv run sql-safety-executor config explain --config config/examples/reference/server.toml
+.venv-mcp/bin/python -m sql_safety_executor config check --config config/examples/reference/server.toml
+.venv-mcp/bin/python -m sql_safety_executor config explain --config config/examples/reference/server.toml
 ```
 
 用于部署时，把文件复制到目标目录，再按下方路径表调整相对路径。已有配置时，将所需字段合并到现有文件。对新主文件运行 `config check` 和 `config explain`，确认默认连接、生效值和读取范围，再把路径交给 Host。
@@ -52,9 +54,9 @@ uv run sql-safety-executor config explain --config config/examples/reference/ser
 SQLite 模板使用仓库自带的 `sample_data/demo.db`，无需凭据：
 
 ```bash
-uv run sql-safety-executor config check --config config/examples/sqlite/server.toml
-uv run sql-safety-executor config explain --config config/examples/sqlite/server.toml
-uv run sql-safety-executor serve --config config/examples/sqlite/server.toml
+.venv-mcp/bin/python -m sql_safety_executor config check --config config/examples/sqlite/server.toml
+.venv-mcp/bin/python -m sql_safety_executor config explain --config config/examples/sqlite/server.toml
+.venv-mcp/bin/python -m sql_safety_executor serve --config config/examples/sqlite/server.toml
 ```
 
 `check` 和 `explain` 使用同一加载器解析配置与密钥来源，不连接数据库、不导入业务 Skill。`explain` 会脱敏密钥，并解释生效设置与功能禁用原因。两者通过不代表数据库可连或 Skill 已就绪。`serve` 启动 stdio MCP 进程，正常使用时通常由 Host 携带这些参数启动。
@@ -66,8 +68,8 @@ uv run sql-safety-executor serve --config config/examples/sqlite/server.toml
 ```bash
 read -r -s -p "Reporting database password: " REPORTING_DB_PASSWORD
 export REPORTING_DB_PASSWORD
-uv run sql-safety-executor config check --config config/examples/mysql/server.toml
-uv run sql-safety-executor config check --config config/examples/multi/server.toml
+.venv-mcp/bin/python -m sql_safety_executor config check --config config/examples/mysql/server.toml
+.venv-mcp/bin/python -m sql_safety_executor config check --config config/examples/multi/server.toml
 ```
 
 IDE Host 也必须从自身启动环境获得该变量；仅在 `.env` 中写值不会生效。加载时会解析所有已配置连接的凭据，因此多连接模板即使默认 SQLite，也需要该变量。
@@ -88,8 +90,8 @@ mysql.password = { file = "secrets/reporting.password" }
 此模板特意使用独立的可丢弃数据库，先创建一次：
 
 ```bash
-uv run python scripts/setup_sqlite_demo.py --output local_data/mutation-demo.db
-uv run sql-safety-executor config check --config config/examples/mutation/server.toml
+.venv-mcp/bin/python scripts/setup_sqlite_demo.py --output local_data/mutation-demo.db
+.venv-mcp/bin/python -m sql_safety_executor config check --config config/examples/mutation/server.toml
 ```
 
 初始化脚本拒绝覆盖已有文件。初始订单为 `id=1`、`status="pending"`。将下方参数保存到私有 JSON 文件，再传入其路径：
@@ -99,7 +101,7 @@ uv run sql-safety-executor config check --config config/examples/mutation/server
 ```
 
 ```bash
-uv run python -m examples.manual_mutation_approval \
+.venv-mcp/bin/python -m examples.manual_mutation_approval \
   --config config/examples/mutation/server.toml --flow preview \
   --skill sample-update-order-status --connection-id demo_write \
   --params-file /absolute/path/to/params.json

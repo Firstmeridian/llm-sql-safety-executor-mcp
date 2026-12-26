@@ -23,7 +23,6 @@ from sql_safety_executor.core.constants import (
 )
 
 from sql_safety_executor.core.connections import _resolve_connection_context
-from sql_safety_executor.core.policy import _prepare_sql_read
 from sql_safety_executor.database.errors import DatabaseQueryError
 from sql_safety_executor.database.outcomes import MetadataQueryError
 from sql_safety_executor.core.results import (
@@ -36,7 +35,7 @@ from sql_safety_executor.core.results import (
 )
 from sql_safety_executor.skills.access import (
     _aggregate_skill_categories,
-    _query_skill_policy_decision,
+    _prepare_query_skill_read,
     _ensure_skill_profile_allowed,
     _ensure_skill_schema_ready,
     _get_skill_schema_snapshot,
@@ -236,7 +235,12 @@ async def list_skills(
         "category": normalized_category,
         "categories": _aggregate_skill_categories(matched),
     }
-    if resolved_detail_level != "full":
+    if skills and not matched_catalog and (normalized_search or normalized_category):
+        result["hint"] = (
+            "No catalog entry matched these filters. Try list_skills without search or category "
+            "on the same connection. Keep the same available_only setting."
+        )
+    elif skills_list and resolved_detail_level != "full":
         result["hint"] = (
             "If params are not already known, call get_skill_detail("
             "skill_name, connection_id, detail_level='execution') with the "
@@ -367,7 +371,10 @@ async def execute_query_skill(
 
     try:
         validate_name(skill_name)
-        meta = runtime.catalog.get_skills_cache().get(skill_name)
+        # Direct application callers may have no MCP request middleware.
+        # Hold the same published catalog across connection resolution.
+        catalog = runtime.catalog
+        meta = catalog.get_skills_cache().get(skill_name)
         if meta is None:
             raise FileNotFoundError(f"Skill '{skill_name}' not found")
         if meta.type != "query":
@@ -378,7 +385,7 @@ async def execute_query_skill(
         # then fail closed against the Skill metadata scope before adapter
         # construction or any database access.
         connection = _resolve_skill_connection(runtime, meta, connection_id)
-        sql_template, param_schema = runtime.catalog.load_query(skill_name)
+        sql_template, param_schema = catalog.load_query(skill_name)
         validated_params = validate_params(params, param_schema)
     except (ValueError, TypeError, FileNotFoundError, ToolError) as e:
         await ctx.warning(f"Query skill error: {e}")
@@ -411,20 +418,18 @@ async def execute_query_skill(
         await ctx.warning(str(e))
         raise
 
-    decision = _query_skill_policy_decision(meta, connection)
-    plan = None
-    if decision.allowed:
-        plan = _prepare_sql_read(runtime, sql_template, connection.policy, adapter=connection.adapter)
-        decision = plan.decision
+    plan = _prepare_query_skill_read(runtime, meta, connection, sql_template)
     failure = None
     prepared = None
     result: list = []
-    if not decision.allowed:
-        failure = decision.error_payload()
+    if not plan.decision.allowed:
+        failure = plan.decision.error_payload()
     else:
         try:
             _ensure_skill_schema_ready(runtime, meta, connection)
-            result = connection.adapter.execute_read(sql_template, params=validated_params, policy=connection.policy, analysis=plan.analysis if plan is not None else None)
+            result = connection.adapter.execute_read(
+                sql_template, params=validated_params, policy=connection.policy, analysis=plan.analysis,
+            )
             prepared = _prepare_read_result(runtime, result)
         except (DatabaseQueryError, ReadResultError) as error:
             failure = error.error_payload()

@@ -41,6 +41,7 @@ Dated records retain their original acceptance scope, failures and then-pending 
 
 ### Skill publication and full workflows
 
+- v3.8.4 [Installation, Skill changes and model results (中文)](validation/v3.8/V3_8_4_AGENT_EVAL_2026_12_20_ZH.md) · [MySQL report and session checks (中文)](validation/v3.8/V3_8_4_MYSQL_TASKS_ZH.md) · [Run the synthetic read tasks](../scripts/validation/README.md#agent-evaluation)
 - [v3.8.3 MCP Apps implementation and layered verification (Chinese)](validation/v3.8/V3_8_3_MCP_APPS_2026_11_07_ZH.md) covers installed browser, stdio and exact reads, plus the [Copilot Query Skill acceptance](validation/v3.8/V3_8_3_MCP_APPS_2026_11_07_ZH.md#host-acceptance-20261123).
 - [v3.8.3 MySQL idle reclamation and view lifecycle (Chinese)](validation/v3.8/V3_8_3_IDLE_RECLAMATION_2026_11_16_ZH.md): independent pool settings, teardown, live reclamation checks and the subsequent Engine initialization regression.
 - v3.8.4 SQLite FTS5 reports. [Storage checks and migrations](releases/RELEASE_NOTES_v3_8.md#sqlite-fts5-support) · [Read contract (中文)](architecture/SQLITE_READ_CONTRACT_ZH.md) · [Three-version validation (中文)](validation/v3.8/V3_8_4_SQLITE_355_2026_12_19_ZH.md) · [Developer review (中文)](architecture/V3_8_4_SQLITE_REVIEW_ZH.md) · [Report, declaration and caller checks (中文)](validation/v3.8/V3_8_4_SQLITE_FTS5_2026_12_13_ZH.md)

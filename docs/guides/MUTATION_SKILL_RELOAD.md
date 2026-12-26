@@ -47,6 +47,18 @@ rolled-back and unknown outcome semantics. A lost response does not establish
 non-execution and never authorizes an automatic retry. Each MCP request retains
 one catalog snapshot across awaits.
 
+Direct service calls also finish an admitted write on its original definition.
+If local notification or receipt preparation fails before the ordinary
+preview handler returns, it revokes only that newly issued token. A subsequent
+transport failure can still leave a valid proposal on the server. Audit failure
+alone leaves the proposal or transaction outcome intact. Read `execution_outcome`
+from the structured result. A write can commit even when `success=false`.
+The server puts the audit flag in `_meta.audit_logged` when available.
+A caller receiving only the structured result cannot infer audit success.
+An MRTR input-required round omits preview audit status.
+The confirmation receipt reports only its own audit attempt. Resolve any
+uncertainty before deciding whether to preview again.
+
 For a confirmation rejected by framework checks **before trusted Skill
 construction** (for example removal, disable, renamed parameters or narrowed
 connection scope), retain the specific reason and state that this request wrote
