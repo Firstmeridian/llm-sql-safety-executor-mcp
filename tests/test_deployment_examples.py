@@ -41,6 +41,22 @@ def json_examples(filename, phrase):
 
 
 @pytest.mark.parametrize("filename", ["README.md", "README_ZH.md"])
+def test_installed_demo_stops_before_exporting_a_stale_host_entry(filename):
+    # The init command refuses even an empty existing directory. A separate
+    # config host command can still load a valid deployment at that path.
+    text = (ROOT / filename).read_text(encoding="utf-8")
+    blocks = re.findall(r"^`{3}sh\n(.*?)\n`{3}$", text, re.MULTILINE | re.DOTALL)
+    block, = [chunk for chunk in blocks if "sql-safety-executor init demo --dir my-demo" in chunk]
+    commands = [step.strip() for step in block.split("&&")]
+    assert commands == [
+        "sql-safety-executor doctor sqlite",
+        "sql-safety-executor init demo --dir my-demo",
+        "sql-safety-executor doctor demo --dir my-demo",
+        "sql-safety-executor config host --config my-demo/server.toml --format codex",
+    ]
+
+
+@pytest.mark.parametrize("filename", ["README.md", "README_ZH.md"])
 def test_documented_query_reports_the_bundled_order_count(filename):
     sql = "SELECT COUNT(*) as total FROM orders"
     request, reply = json_examples(filename, sql)

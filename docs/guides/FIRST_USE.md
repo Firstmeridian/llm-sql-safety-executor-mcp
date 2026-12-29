@@ -112,10 +112,10 @@ sql-safety-executor config host --config my-demo/server.toml --format vscode
 Pick the line for your client. Each prints a snippet. Review the absolute executable, arguments and configuration path. Merge only the new entry, preserving other services. Choose `--name sql-demo` to avoid an existing name.
 
 - [Codex](https://developers.openai.com/codex/mcp/) uses TOML under `mcp_servers`. Add the generated section to `~/.codex/config.toml` or a trusted project's configuration.
-- [VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration) uses `servers` in `mcp.json`. Keep machine-specific paths local.
+- [VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration) uses `servers` in `mcp.json`. Keep machine-specific paths local. For the monthly report allow `list_skills` and `execute_query_skill`. Keep this demo’s `server.toml`. The three-table example in the checkout also uses the name `demo` and has no registered report.
 - Try `--format json` for a client using `mcpServers`. Supply required environment variables according to its documentation. Keep passwords out of snippets and chat.
 
-**If Codex cannot see tools on the first turn**, check server startup and the executable. For a dedicated trial, print this alternative and compare it with the original entry. Use only one entry.
+**If Codex cannot see tools on the first turn**, check server startup and the executable. For a dedicated trial, print this alternative and compare it with the original entry. The example uses the default name. **Keep your original `--config` path and server name**. If you used `--name sql-demo`, append it here as well. Review the difference and update only that entry.
 
 ```sh
 sql-safety-executor config host --config my-demo/server.toml --format codex --codex-required
@@ -125,7 +125,7 @@ This adds `required = true` and `startup_timeout_sec = 90` to that server. Codex
 
 Reconnect and try both questions in the same client. Check the connection, data source and daily amounts.
 
-> On demo, use the registered SQLite monthly report for January 2026. Give me daily order counts and revenue plus the monthly totals. Check February too and say whether the request succeeded.
+> On demo, use the registered SQLite monthly report for January 2026. Give me order counts and revenue for each day with orders, plus the monthly totals. Check February too and say whether the request succeeded.
 
 > How did daily sales look on demo in January 2026?
 

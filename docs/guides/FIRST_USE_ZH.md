@@ -112,10 +112,10 @@ sql-safety-executor config host --config my-demo/server.toml --format vscode
 **只选适合客户端的一条。** 命令只打印片段。检查绝对解释器路径、参数和配置路径，将新服务合入已有配置，保留其他条目。如有同名服务，用 `--name sql-demo` 换名。
 
 - [Codex](https://developers.openai.com/codex/mcp/) 使用 TOML 的 `mcp_servers`。将对应小节加入用户的 `~/.codex/config.toml` 或受信任的项目配置。
-- [VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration) 在对应的 `mcp.json` 中合入 `servers` 下的条目。包含个人路径的配置留在本地。
+- [VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration) 在对应的 `mcp.json` 中合入 `servers` 下的条目。包含个人路径的配置留在本地。验证月报时允许 `list_skills` 和 `execute_query_skill`。保留当前演示的 `server.toml`，同名的源码三表示例没有注册月报。
 - 支持 `mcpServers` 的其他客户端可试用 `--format json`。按客户端文档提供所需的环境变量。不要把密码写进片段或聊天。
 
-**Codex 首轮没有发现工具时**，先检查该服务的启动状态和实际解释器。只在专门验证此服务的会话里，可以用以下命令重新生成**同一个条目**，把它与原片段对照。不要同时注册两份。
+**Codex 首轮没有发现工具时**，先检查该服务的启动状态和实际解释器。只在专门验证此服务的会话里，可以用以下命令重新生成**同一个条目**，把它与原片段对照。下面示例使用默认名称。**保留上一步的 `--config` 路径和自定义服务名**，例如首次使用了 `--name sql-demo`，重试时也要加上它。核对差异后只更新原条目。
 
 ```sh
 sql-safety-executor config host --config my-demo/server.toml --format codex --codex-required
@@ -125,7 +125,7 @@ sql-safety-executor config host --config my-demo/server.toml --format codex --co
 
 重新连接后在同一会话中试两次，核对实际来源和每天的结果。
 
-> 请使用 demo 连接上的已注册 SQLite 月报，列出 2026 年 1 月每天的订单数、收入和整月合计。再查 2 月，说明是否成功取得结果。
+> 请使用 demo 连接上的已注册 SQLite 月报，列出 2026 年 1 月有订单的每一天的订单数和收入，并给出整月合计。再查 2 月，说明是否成功取得结果。
 
 > demo 中 2026 年 1 月每天的销售情况如何？
 

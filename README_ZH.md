@@ -496,7 +496,7 @@ Agent **既是决策者又是执行者**，安全保障依赖于：
 
 - **推荐首先接入VS Code的GitHub Copilot进行试用。** VS Code中的GitHub Copilot是一个成熟的AI Agent工具，你可以按当前账户可用模型和额度，在测试数据库中进行使用，并控制额外请求费用。
 - **在GitHub Copilot中使用的另一个好处是：可以赋予Copilot这种辅助编码AI进入数据库的能力，** 使其了解目标数据库的结构和数据分布。这在编写程序时可以提供更好的开发辅助和建议。
-- **（以GitHub Copilot为例）在使用时，可以在提示中加上类似“为了回答的数据和理由准确充分，你需要一步一步，多次进行查询。”** 的提醒。这会引导AI进行多次逐步求精的，类似ReAct模式的查询，以获得更好的效果。这在解决复杂问题时尤为有用。
+- **明确要回答的业务问题。** 给出连接、期间和统计口径。必须使用某份已注册报表时，请点名该报表并要求注明来源。已取得完整结果时直接整理答复。仍有缺项时，先确认是否能在现有权限下补齐。
 - **（以GitHub Copilot为例）在使用时显式的附加“#sql-safety-executor-mcp”工具，这样可以提醒AI优先使用该工具。** 
 
     ![tools](readme_pic/tools.png)
@@ -514,10 +514,12 @@ Agent **既是决策者又是执行者**，安全保障依赖于：
 
 已安装 3.9.0a1 时，在有写入权限的目录运行以下命令。请使用新的目录名。终端命令是 `sql-safety-executor`，也可以用包名 `llm-sql-safety-executor-mcp`。
 
+**任一步失败就停。** 如果 `my-demo` 已存在，换个新名字并同步修改下列路径，避免把原有数据库接入客户端。PowerShell 7 以前请去掉每行末尾的 `&&`，逐条运行，确认 `$LASTEXITCODE` 为 0 才继续。
+
 ```sh
-sql-safety-executor doctor sqlite
-sql-safety-executor init demo --dir my-demo
-sql-safety-executor doctor demo --dir my-demo
+sql-safety-executor doctor sqlite &&
+sql-safety-executor init demo --dir my-demo &&
+sql-safety-executor doctor demo --dir my-demo &&
 sql-safety-executor config host --config my-demo/server.toml --format codex
 ```
 
@@ -557,6 +559,8 @@ uv sync --frozen --managed-python --python 3.12.14 --no-dev --no-editable
 <a id="vscode-stdio"></a>
 
 ### 使用 VS Code 快速调用 MCP 服务
+
+**已生成月报的用户**请保留 `config host --format vscode` 打印的条目，按[客户端接入步骤](docs/guides/FIRST_USE_ZH.md#host)允许发现和调用报表（`list_skills`、`execute_query_skill`）。下方手写 JSON 指向另一份三表示例。两处连接名都叫 `demo`，三表示例没有注册月报。
 
 VS Code 中的 GitHub Copilot Chat 可以调用本项目的 SQL 工具。首次配置 Copilot harness 时，使用下方图形向导并选择 Copilot 配置位置。手写 JSON 示例适用于编辑器管理的 Local 会话。交互 Viewer 的验证步骤见 [MCP Apps 真实宿主验收](docs/guides/MCP_APPS_HOST_ACCEPTANCE_ZH.md)。
 

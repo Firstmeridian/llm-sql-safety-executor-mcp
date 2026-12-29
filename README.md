@@ -510,7 +510,7 @@ These are caller responsibilities. The server checks the grants for each call.
 
 - **We recommend starting with GitHub Copilot in VS Code.** GitHub Copilot in VS Code is a mature AI agent tool. Earlier trials used GPT-5 mini. Choose a model within your current account allowance and start with a test database to control risk and cost.
 - **Another benefit of using GitHub Copilot is that it empowers this coding-assistant AI with database access capabilities,** allowing it to understand the target database's structure and data distribution. This leads to better development assistance and suggestions when writing code.
-- **When using GitHub Copilot, you can add a prompt reminder such as "To make the data and reasoning accurate and sufficient, query step by step and refine the answer over multiple queries."** This nudges the AI toward a multi-step refinement process similar to a ReAct workflow, which is especially useful for complex tasks.
+- **Describe the decision you need to make.** Specify the connection, period and calculation. If a registered report is required, name it and ask for its source. Use an existing complete result to format the answer. If information is missing, check whether the existing grants cover it.
 - **When using GitHub Copilot, explicitly attach the "#sql-safety-executor-mcp" tool so the model is reminded to prioritize it.** 
 
     ![tools](readme_pic/tools.png)
@@ -530,10 +530,12 @@ These are caller responsibilities. The server checks the grants for each call.
 
 With 3.9.0a1 installed, run these commands in a writable location. Choose a fresh directory name. The executable is `sql-safety-executor`. The package name `llm-sql-safety-executor-mcp` also works.
 
+**Stop on any error.** If `my-demo` exists, pick a new name in all three paths to avoid connecting your client to an old database. Before PowerShell 7, omit the trailing `&&` and run one line at a time, checking that `$LASTEXITCODE` is zero before continuing.
+
 ```sh
-sql-safety-executor doctor sqlite
-sql-safety-executor init demo --dir my-demo
-sql-safety-executor doctor demo --dir my-demo
+sql-safety-executor doctor sqlite &&
+sql-safety-executor init demo --dir my-demo &&
+sql-safety-executor doctor demo --dir my-demo &&
 sql-safety-executor config host --config my-demo/server.toml --format codex
 ```
 
@@ -573,6 +575,8 @@ If you update source files at the same version, add `--reinstall-package llm-sql
 <a id="vscode-stdio"></a>
 
 ### Quickly Call MCP Service using VS Code
+
+**Trying the installed monthly report?** Keep the entry printed by `config host --format vscode`. Follow the [client instructions](docs/guides/FIRST_USE.md#host) and allow `list_skills` and `execute_query_skill`. The manual JSON below points to a separate three-table checkout example. Both use the alias `demo`, but only the installed demo registers the monthly report.
 
 GitHub Copilot Chat in VS Code can call this project's SQL tools. For a new Copilot harness setup, use the guided flow below and select a Copilot configuration destination. The manual JSON example covers an editor-managed Local setup. For the interactive Viewer, see the [real-host walkthrough (Chinese)](docs/guides/MCP_APPS_HOST_ACCEPTANCE_ZH.md).
 
