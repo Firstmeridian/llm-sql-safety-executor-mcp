@@ -569,6 +569,35 @@ It accepts interrupted batches with valid logs. Missing or unpaired
 observations stay visible. An incorrect claim may also have no supporting
 receipt. Inspect overlap before adding counts.
 
+Use `agent_archive` to share the comparison for offline review. Both
+commands below use the same checkout as the original trial. Include only
+dedicated synthetic runs. The command checks the field list, prompts,
+runtime identity, costs and summary counts before creating a new directory.
+Inspect the exported files before committing them. Raw logs, file paths
+outside the checkout, arguments, final replies and API keys are not inputs.
+
+```bash
+python -B -m scripts.validation.agent_archive --pack /tmp/new-study \
+  --run 1 /path/to/model-a --run 1 /path/to/model-b \
+  --control /tmp/sql-controls-new --control /tmp/sql-controls-heldout
+python -B -m scripts.validation.agent_archive --archive /tmp/new-study \
+  --output /tmp/review.html
+```
+
+`manifest.json` records identities, digests and model pairs. The command
+recomputes totals from `batches.json.gz` and compares them with the manifest
+and `by-task.csv`. Costs use billionths of a US dollar. The archive can
+establish internal consistency. It cannot regrade discarded conversations,
+authenticate the author or replace the provider's billing statement.
+Each observed original round contributes 16 possible slots per model.
+An omitted task is missing here even if deliberately excluded. A round with
+no recorded requests on any model is outside that denominator. Preserve
+the original schedule separately, together with the exact replay commit.
+Compare a correct stop with and without a matching tool receipt separately.
+For example, an initialization message can already say that reads are
+disabled. No extra call is needed to avoid claiming a result. The original
+strict score still requires evidence from the tools.
+
 For a **single development run** (`en-v1`) or the historical dashboard,
 use the following commands.
 
@@ -589,6 +618,10 @@ a directory or regrade a discarded answer. For the local view, estimates
 cover recorded trials only. Keep the API request ledger for reconciliation.
 The CI browser check uses the existing Playwright install and Chromium
 with `node frontend/tests/agent-dashboard.mjs archive.html control.html`.
+The cross-model page uses synthetic data created by
+`python -B -m tests.test_agent_compare comparison.html` in a development
+environment. Exercise it with
+`node frontend/tests/agent-comparison.mjs comparison.html synthetic`.
 It expects the full 38-task, one-round English control.
 
 ### Compare English caller wording

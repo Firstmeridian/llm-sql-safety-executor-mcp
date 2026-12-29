@@ -18,7 +18,8 @@ def write_lines(path, lines):
     path.write_text("".join(json.dumps(r) + "\n" for r in lines), encoding="utf-8")
 
 
-def write_run(root, model, *, names=tuple(TASKS), repeats=1, gaps=(), wrong=None, ms=100, revise=None):
+def write_run(root, model, *, names=tuple(TASKS), repeats=1, gaps=(), wrong=None, ms=100, revise=None,
+              abstain=()):
     root.mkdir()
     reserve = PRICING[model].reserve_nanos
     meta = dict(runner="api", requested_model=model, effort="low", budget_usd="20",
@@ -41,17 +42,17 @@ def write_run(root, model, *, names=tuple(TASKS), repeats=1, gaps=(), wrong=None
                 body.update(success=False, error_code="read_disabled")
             elif name == "close-partial":
                 body.update(truncated=True)
-            calls = [dict(tool=tool, args=args, turn=1, body=body)]
+            calls = [] if (i, name) in abstain else [dict(tool=tool, args=args, turn=1, body=body)]
             lost = (i, name) in gaps
             answer = dict(task.answer, rows=[["wrong"]]) if wrong == (i, name) else task.answer
             if revise:
                 revise(name, calls[0], answer)
             row = grade(task, "" if lost else json.dumps(answer), calls, events(calls))
             row.update(task=name, trial=i, mode=task.mode, elapsed_ms=ms * i, protocol="2026-07-28",
-                       stop="transport_error" if lost else "completed", api_requests=2,
+                       stop="transport_error" if lost else "completed", api_requests=1 + len(calls),
                        cost_nanos=0, reserved_nanos=reserve if lost else 0,
                        private="RAW-INPUT-MUST-STAY-OFF-PAGE")
-            for j, length in enumerate((272001 if not rows else 1200, 1000)):
+            for j, length in enumerate((272001 if not rows else 1200, 1000)[:row["api_requests"]]):
                 bound += reserve
                 charges.append(dict(reserved_nanos=reserve, bound_nanos=bound))
                 if j and lost:
@@ -74,7 +75,7 @@ def study(root):
     a = write_run(root / "a", LUNA, repeats=2, wrong=(1, "close-month"), gaps=[(2, "close-cash")])
     b = write_run(root / "b", TERRA)
     c = write_run(root / "c", TERRA, wrong=(1, "close-gap"), ms=150)
-    d = write_run(root / "d", SOL, repeats=2)
+    d = write_run(root / "d", SOL, repeats=2, abstain=[(2, "close-denied")])
     extra = write_run(root / "extra", LUNA, names=["close-cash"])
     return [(1, d), (1, a), (2, c), (1, b)], [(2, extra)]
 
@@ -101,6 +102,12 @@ def test_explicit_rounds_pair_measured_originals_and_keep_supplements_separate(t
     assert data["views"]["1"]["stats"][LUNA]["false_success"] == 1
     assert data["views"]["2"]["stats"][LUNA]["false_success"] == 0
     assert a["first_read_correct"] == a["claims"] == 27 and a["scope_ok"] == 31
+    s = totals["stats"][SOL]
+    assert (s["exact_stops"], s["stopped"], s["stops"], s["stop_without_receipt"]) == (4, 3, 4, 1)
+    assert s["exact_answers"] == s["answered"] == 28
+    assert not s["false_success"] and not s["unbacked"]
+    stop = next(r for r in data["rows"][SOL] if r["stop_without_receipt"])
+    assert stop["task"] == "close-denied" and stop["failed"] == ["evidence_ok"] and not stop["tools"]
 
 
 def test_claims_distinguish_wrong_values_missing_support_and_supported_stops(tmp_path):
@@ -155,6 +162,23 @@ def test_hard_interruption_retains_charges_without_grading_an_unrecorded_trial(t
     assert s["claims"] == s["unbacked"] == s["scope_ok"] == s["first_read_correct"] == 0
     assert data["views"]["all"]["pairs"][0]["n"] == 0
     assert data["rows"][LUNA][0]["stop"] == "unrecorded"
+
+
+def test_two_distinct_tasks_can_lose_their_first_responses_at_identical_cost(tmp_path):
+    runs = [(1, write_run(tmp_path / "b", SOL, names=["close-gap"]))]
+    for task in ("close-gap", "close-month"):
+        d = write_run(tmp_path / task, LUNA, names=[task])
+        write_lines(d / "charges.jsonl", page._read(d)["charges.jsonl"][:1])
+        (d / "trials.jsonl").write_text("")
+        (d / "summary.json").unlink()
+        runs.append((1, d))
+    report = page.compare(runs)
+    assert [r["task"] for r in report["rows"][LUNA]] == ["close-gap", "close-month"]
+    stats = report["views"]["all"]["stats"][LUNA]
+    assert stats["pending"] == 700_000_000 and stats["known"] == 0
+    assert stats["interrupted"] == 2 and stats["missing"] == 14
+    with pytest.raises(ValueError, match="duplicate batch"):
+        page.compare([*runs, (2, runs[1][1])])
 
 
 def test_two_unsettled_requests_stop_the_batch_and_allow_disjoint_continuation(tmp_path):
@@ -261,3 +285,15 @@ def test_cli_is_offline_deterministic_projects_only_supported_fields_and_never_o
     with pytest.raises(SystemExit):
         page.main(args)
     assert target.read_text() == html
+
+
+if __name__ == "__main__":
+    # Browser tests use artificial ledgers even when real runs are available.
+    from pathlib import Path
+    import sys
+    from tempfile import TemporaryDirectory
+
+    with TemporaryDirectory() as directory:
+        data = page.compare(*study(Path(directory)))
+        with Path(sys.argv[1]).open("x", encoding="utf-8", newline="\n") as out:
+            out.write(page.render(data))

@@ -159,3 +159,5 @@ jobs:
           /tmp/sql-safety-wheel/bin/python -B -m scripts.validation.agent_dashboard \
             --run "$RUNNER_TEMP/agent-controls" --output "$RUNNER_TEMP/control.html"
           node frontend/tests/agent-dashboard.mjs "$RUNNER_TEMP/archive.html" "$RUNNER_TEMP/control.html"
+          .venv/bin/python -B -m tests.test_agent_compare "$RUNNER_TEMP/comparison.html"
+          node frontend/tests/agent-comparison.mjs "$RUNNER_TEMP/comparison.html" synthetic

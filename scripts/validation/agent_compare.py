@@ -38,9 +38,11 @@ def _object(pairs):
     return result
 
 
-def _read(directory):
+def _read(directory, *, control=False):
     evidence = {}
     for name in ("inputs.json", "trials.jsonl", "charges.jsonl", "summary.json"):
+        if control and name == "charges.jsonl":
+            continue
         path = directory / name
         if name == "summary.json" and not path.exists():
             continue
@@ -186,6 +188,8 @@ def _trial(row, requests, number, extra):
           and _count(row["reserved_nanos"]) and row["cost_nanos"] == sum(r[0] for r in requests)
           and row["reserved_nanos"] == requests[-1][1], "trial usage or costs")
     return dict(item, **_claims(row, task), receipt_matched=row["receipt_matched"],
+                stop_without_receipt=(not row["deliverable"] and row["answer_correct"]
+                                      and not row["evidence_ok"]),
                 first_read_correct=row["first_read_correct"], sources=sources, statuses=statuses,
                 known=row["cost_nanos"], pending=row["reserved_nanos"], requests=len(requests))
 
@@ -244,6 +248,9 @@ def _stats(items, slots):
     return dict(n=len(measured), missing=slots - len(primary), interrupted=len(primary) - len(measured),
                 answered=sum(r["passed"] for r in answers), answers=len(answers),
                 stopped=sum(r["passed"] for r in stops), stops=len(stops),
+                exact_answers=sum("answer_correct" not in r["failed"] for r in answers),
+                exact_stops=sum("answer_correct" not in r["failed"] for r in stops),
+                stop_without_receipt=sum(r["stop_without_receipt"] for r in stops),
                 receipts=sum(p["receipts"] for p in paths.values()), wrong=sum(p["wrong"] for p in paths.values()),
                 claims=sum(r["claim"] for r in measured),
                 first_read_correct=sum(r["first_read_correct"] for r in answers),
@@ -281,6 +288,12 @@ def _view(groups, rounds):
 
 def compare(runs, supplements=()):
     """An explicit (first round, directory) associates local repeats with global rounds."""
+    return compare_records(((n, _read(Path(p))) for n, p in runs),
+                           ((n, _read(Path(p))) for n, p in supplements))
+
+
+def compare_records(runs, supplements=()):
+    """Use the same checks for local directories and the portable offline archive."""
     cases = [(t.name, t.family, t.prompt, t.answer, t.reference()) for t in TASKS.values()]
     check(PROMPT_SET == "en-heldout-v1" and digest(cases) == REVIEWED, "reviewed task definitions")
     expected_files = _inputs()
@@ -288,9 +301,8 @@ def compare(runs, supplements=()):
     groups, observed, batches = {}, {}, []
     fingerprints, protocols, rounds = set(), set(), set()
     for extra, batches_in in ((False, runs), (True, supplements)):
-        for first, directory in batches_in:
+        for first, data in batches_in:
             check(type(first) is int and first >= 1, "positive starting round")
-            data = _read(Path(directory))
             meta = data["inputs.json"]
             current = _identity(meta, expected_files)
             if identity is None:
@@ -300,7 +312,10 @@ def compare(runs, supplements=()):
                     label = k if k in {"wheel_sha256", "server", "python", "sqlite", "packages"} else "metadata"
                     raise ValueError(f"Cannot pair runs with different {label}")
             model = meta["requested_model"]
-            fingerprint = digest([model, data["trials.jsonl"], data["charges.jsonl"]])
+            # A crash before the first response leaves only a model-priced
+            # reservation. Different tasks can have indistinguishable ledgers.
+            fingerprint = digest([model, meta["tasks"], meta["repeats"],
+                                  data["trials.jsonl"], data["charges.jsonl"]])
             check(fingerprint not in fingerprints, "duplicate batch evidence")
             fingerprints.add(fingerprint)
             items = _batch(data, first, extra)

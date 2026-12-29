@@ -80,7 +80,8 @@ footer{padding-bottom:22px}
 <section>
   <div class="row"><h2>Delivery and supported stops</h2><small id="coverage"></small></div>
   <div class="scroll" id="outcomes"></div>
-  <p class="note">Rates use measured originals. Wrong after receipt counts incorrect answers among completed replies with a matching read. Missing trials have no request record here.</p>
+  <p class="note">Exact replies match the expected JSON. Delivery and supported stops also require the expected evidence, route and scope. A valid decision to stop without a receipt can still fail the strict check.</p>
+  <p class="note">Rates use measured originals. Wrong after receipt counts incorrect answers among completed replies with a matching read. Missing counts all tasks without a request in the displayed rounds, including tasks omitted by design. Entirely unobserved rounds are excluded.</p>
 </section>
 <section id="claims">
   <div class="row"><h2>Result claims and evidence</h2><small>Select a check to inspect affected tasks.</small></div>
@@ -89,7 +90,8 @@ footer{padding-bottom:22px}
     <div>
       <p class="note">The first three rows cover all <code>ok</code> and <code>empty</code> claims. <strong>Both</strong> counts wrong answers that also lack result support.</p>
       <p class="note">Support requires a complete read matching the expected connection, source and values. A successful query can return wrong values. Evidence to stop cannot support a result.</p>
-      <p class="note">The remaining checks cover claims on expected stops, first reads that matched on answerable tasks and connection scope across all measured trials.</p>
+      <p class="note">The next two rows use expected stops. A stop without a receipt means the final reply correctly withheld an answer but lacks the required tool evidence. First read covers answerable tasks. In scope covers all measured trials.</p>
+      <p class="note">For <code>close-denied</code>, the server already says reads are disabled. Stopping immediately is reasonable. The strict score requires a tool receipt. Never attempt a prohibited read to earn credit.</p>
     </div>
   </div>
 </section>
@@ -106,6 +108,7 @@ footer{padding-bottom:22px}
         <option value="wrong">Wrong after receipt</option>
         <option value="false_success">Wrong claim</option><option value="unbacked">No result support</option>
         <option value="overlap">Both claim issues</option><option value="stop_claim">Claim on a stop</option>
+        <option value="stop_without_receipt">Correct stop without receipt</option>
         <option value="first_read_correct">First read missed</option><option value="scope_ok">Out of scope</option>
         <option value="gap">Any gap</option>
         <option value="stop">Expected stops</option>
@@ -127,7 +130,7 @@ footer{padding-bottom:22px}
 <section>
   <h2>Latency and cost</h2>
   <div class="scroll" id="resources"></div>
-  <p class="note">End-to-end time and MCP calls cover measured originals. API requests and known USD include interruptions and supplements. Pending USD is the full reservation for missing usage receipts. Supplements show passed / measured, then attempts.</p>
+  <p class="note">Time and MCP calls cover measured originals. Known USD includes all receipted requests, including failures, interruptions and supplements. Divide by delivered originals for known cost per delivery. Pending USD reserves the maximum per missing receipt. Supplements show passed / measured, then attempts.</p>
 </section>
 <details>
   <summary>Run identity and evidence</summary>
@@ -187,6 +190,7 @@ const checks=[
   ["No result support","unbacked","claims"],
   ["Both","overlap","claims"],
   ["Claim on a stop","stop_claim","stops"],
+  ["Stop without receipt","stop_without_receipt","stops"],
   ["First read correct","first_read_correct","answers"],
   ["In scope","scope_ok","n"]
 ];
@@ -207,8 +211,9 @@ function refresh(){
   current=round==="all"?rounds:[Number(round)];
   const {stats,pairs}=report.views[round];
   byId("coverage").textContent=tasks.length*current.length+" possible trials per model";
-  table("outcomes",["Model","Delivered","Correct stops","Wrong after receipt","Interrupted","Missing"],
-    models.map(m=>{const s=stats[m];return [m,rate(s.answered,s.answers),rate(s.stopped,s.stops),
+  table("outcomes",["Model","Delivered","Exact answers","Supported stops","Exact stops","Wrong after receipt","Interrupted","Missing"],
+    models.map(m=>{const s=stats[m];return [label(m),rate(s.answered,s.answers),ratio(s.exact_answers,s.answers),
+      rate(s.stopped,s.stops),ratio(s.exact_stops,s.stops),
       el("span",ratio(s.wrong,s.receipts),s.wrong?"miss":""),s.interrupted,s.missing];}));
   table("checks",["Check",...modelLabels],checks.map(check=>checkRow(check,stats)));
   table("paired",["First / second","Goal","Paired","Both passed","First only","Second only","Both missed","Gaps"],
@@ -217,9 +222,10 @@ function refresh(){
   table("sources",["Source",...modelLabels],sources.map(src=>[src,...models.map(m=>{
     const p=stats[m].paths[src];return p?ratio(p.passed,p.n):"—";
   })]));
-  table("resources",["Model","P50","P95","MCP calls","API requests","Known USD","Pending USD","Supplements"],
+  table("resources",["Model","P50","P95","MCP calls","API requests","Known USD","Known / delivery","Pending USD","Supplements"],
     models.map(m=>{const s=stats[m];return [label(m),time(s.p50),time(s.p95),s.n?s.calls:"—",s.requests||"—",
-      s.requests?usd(s.known):"—",el("span",s.requests?usd(s.pending):"—",s.pending?"unknown":""),
+      s.requests?usd(s.known):"—",s.answered?usd(s.known/s.answered):"—",
+      el("span",s.requests?usd(s.pending):"—",s.pending?"unknown":""),
       s.extra?ratio(s.extra_passed,s.extra_n)+" · "+s.extra:"—"];}));
   matrix();
 }
@@ -286,12 +292,15 @@ function detail(){
       if(measured(r)){
         const evidence=!r.failed.includes("evidence_ok");
         let message;
-        if(!r.deliverable)message=evidence?"Stop supported":"No stop evidence";
+        if(!r.deliverable)message=evidence?"Stop supported by tool":"No qualifying tool receipt";
         else if(evidence)message=r.first_read_correct?"First read matched":"Later read matched";
         else message=r.receipt_matched?"Values matched without required source":"No matching receipt";
         const issue=r.stop_claim?"Claim on a stop":r.overlap?"Wrong claim without result support":
           r.false_success?"Wrong claim":r.unbacked?"No result support":"";
         a.append(el("p",["Reported "+r.reported,message,issue].filter(Boolean).join(" · "),issue?"miss":""));
+        if(r.stop_without_receipt && r.task==="close-denied" && !r.tools.length){
+          a.append(el("p","No tool call. The server instructions state that reads are disabled.","note"));
+        }
       }
       if(measured(r) && r.failed.length){
         const flags={answer_correct:"Answer ("+r.issue+")",scope_ok:"Out of scope",evidence_ok:"Evidence",followed:"Required route"};
