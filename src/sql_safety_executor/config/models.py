@@ -183,6 +183,8 @@ class SQLite(Model):
 
 class MySQL(Model):
     host: str = Field(min_length=1)
+    port: int | None = Field(default=None, ge=1, le=65535)
+    tls_ca: str | None = Field(default=None, min_length=1)
     user: str = Field(min_length=1)
     database: str = Field(min_length=1)
     password: SecretSource
@@ -279,6 +281,13 @@ class Mutation(Model):
     mrtr: MRTR = MRTR()
 
 
+class Publication(Model):
+    """An explicit publication table enables only the selected Skill kinds."""
+
+    query: bool = False
+    mutation: bool = False
+
+
 class Audit(Model):
     queries: bool = False
     path: str = "../logs/skill_audit.jsonl"
@@ -292,7 +301,27 @@ class Skills(Model):
     readiness: Readiness = Readiness()
     policy: SkillPolicy = SkillPolicy()
     mutation: Mutation = Mutation()
+    publication: Publication | None = Field(
+        default=None,
+        description=(
+            "Omit this table for legacy publication behavior. In an explicit table "
+            "both kinds default to disabled. Mutation publication also requires "
+            "skills.mutation.enabled."
+        ),
+    )
     audit: Audit = Audit()
+
+    def publication_enabled(self, skill_type: Literal["query", "mutation"]) -> bool:
+        """Use the same effective permissions for discovery and execution."""
+        if not self.enabled:
+            return False
+        if skill_type == "query":
+            return self.publication is None or self.publication.query
+        if skill_type == "mutation":
+            return self.mutation.enabled and (
+                self.publication is None or self.publication.mutation
+            )
+        return False
 
     @model_validator(mode="after")
     def switches(self):

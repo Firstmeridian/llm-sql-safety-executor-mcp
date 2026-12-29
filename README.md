@@ -1,12 +1,14 @@
 # LLM Database Safety Gateway - MCP Service
 
-![Version](https://img.shields.io/badge/version-3.8.4-blue)
+![Version](https://img.shields.io/badge/version-3.9.0a1-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Python](https://img.shields.io/badge/python-3.12+-blue?logo=python)
 ![MCP](https://img.shields.io/badge/MCP-Protocol-orange)
 ![AutoGen](https://img.shields.io/badge/Framework-AutoGen-blueviolet?logo=microsoft)
 
 English | [中文](README_ZH.md)
+
+**v3.9.0a1 preview** · [Install and get your first report](docs/guides/FIRST_USE.md) from a local wheel or this checkout. The demo needs no hand-written TOML, real database or client changes. This preview has not been released on PyPI. [Migration and rollback](docs/releases/RELEASE_NOTES_v3_9.md).
 
 > [Introduction](#introduction) | 
 > [Quick Start](#quick-start) | 
@@ -192,6 +194,8 @@ Skills Scenario: unknown Skill → list_skills(search=..., detail_level="compact
                   "db_type": "mysql", "connection_id": "trade_analysis_mysql", "idempotent": true, "skill_version": "1.0.0" }
     }
     ```
+
+  The table shows legacy behavior when `[skills.publication]` is omitted. From v3.9.0a1, adding that section defaults both `query` and `mutation` to false. Disabling both removes the `reload_skills` tool, as in the new report demo.
 
   | Level | Configuration | `skills.enabled` | `skills.mutation.enabled` | Available Tools | Permission |
   |:---:|------|:---:|:---:|------|------|
@@ -522,11 +526,24 @@ These are caller responsibilities. The server checks the grants for each call.
 
 <a id="sqlite-quickstart"></a>
 
-### Run the SQLite demo
+### A read-only report from the installed package
+
+With 3.9.0a1 installed, run these commands in a writable location. Choose a fresh directory name. The executable is `sql-safety-executor`. The package name `llm-sql-safety-executor-mcp` also works.
+
+```sh
+sql-safety-executor doctor sqlite
+sql-safety-executor init demo --dir my-demo
+sql-safety-executor doctor demo --dir my-demo
+sql-safety-executor config host --config my-demo/server.toml --format codex
+```
+
+Expect five January orders, 1,709.93 in revenue and an empty February. The last command only prints a snippet. Use `--format vscode` for VS Code. Confirm the report again in your actual client after connecting. [Three installation paths, existing databases and troubleshooting](docs/guides/FIRST_USE.md) · [Optional setup assistant](agent-skills/setup-sql-safety-executor/SKILL.md)
+
+### Explore the three-table example in a checkout
 
 Already installed this version? Run `python -m sql_safety_executor doctor sqlite` with the Python you plan to use in the Host. It prints the executable and SQLite version without loading your configuration or opening a database file. Add `--require-module fts5` for full-text reports. **MySQL-only deployments can skip this check.**
 
-The demo uses a checkout of the matching version. The wheel includes the service and Viewer. Supply the TOML files, database and any Skills separately. With just the wheel installed, use the absolute path to your own `server.toml` in the [Host configuration](#configuring-mcp-client).
+This separate checkout example uses `config/examples/sqlite` and `sample_data/demo.db` with Skills disabled. Use matching source. For existing databases, start with `init sqlite` or `init mysql`.
 
 For a fresh install or an older system SQLite, install [uv](https://docs.astral.sh/uv/getting-started/installation/) and run the following in the repository root. Use a new `.venv-mcp` directory to keep your current `.venv`. The example uses a managed Python build and runtime dependencies only. The first install downloads Python and packages.
 
@@ -720,6 +737,8 @@ tool_timeout_seconds = 120
 Each `connections.<id>` explicitly declares `type = "mysql"` or `type = "sqlite"` and exactly the matching backend section. Database identity and credentials do not inherit from another connection.
 
 ### MySQL Configuration (type = "mysql")
+
+Optional `mysql.port` selects a port. Set `mysql.tls_ca` to a trusted PEM file for verified TLS with PyMySQL ≥ 1.2. Omitting it preserves driver defaults. [Configuration example](docs/guides/FIRST_USE.md#mysql)
 
 In `config/connections.toml`:
 ```toml
@@ -961,6 +980,10 @@ Additional protections include `strict_input_validation=True`, `mask_error_detai
 See [mcp_config.json](mcp_config.json) for the portable template. Private `config/*.toml`, `config/secrets/` and `mcp_config.local.json` are ignored by Git; do not commit real credentials. The [configuration guide](docs/guides/CONFIGURATION_ZH.md) covers field mappings, defaults, SDK imports and cutover/rollback. Check TOML, stop the old process, and start with matching new dependencies and entry points; rollback also requires matching code, dependencies and configuration.
 
 ## Changelog
+
+### v3.9.0a1 First use, publication controls and diagnostics
+
+[First use](docs/guides/FIRST_USE.md) · [Local drafts](docs/guides/QUERY_SKILL_DRAFT.md) · [Agent evaluation](docs/guides/AGENT_BENCHMARK.md) · [Release notes](docs/releases/RELEASE_NOTES_v3_9.md)
 
 ### v3.8.2 Dialect semantics and execution checks (October 16, 2026)
 

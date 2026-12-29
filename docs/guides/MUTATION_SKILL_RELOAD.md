@@ -2,13 +2,41 @@
 
 [中文](MUTATION_SKILL_RELOAD_ZH.md)
 
-After deploying trusted Mutation files to the configured Skill directory, call
-`reload_skills` with `{"skill_type": "mutation"}`. The default `query` scope
-preserves Mutation code and previews. Mutation publication requires both Skills
-and Mutation execution to be enabled; it does not enable database writes.
-Installing this implementation and its new tool parameter first requires a
-new service process, followed by a Host tool-catalog refresh and a check from
-the actual consumer. Subsequent supported definition updates do not.
+If this instance allows Mutation publication, deploy the reviewed files to the
+configured Skill directory and call `reload_skills` with `{"skill_type": "mutation"}`.
+This can import trusted Python and invalidate pending previews. Query
+publication preserves Mutation code and previews.
+
+## Check publication settings (v3.9.0a1)
+
+Mutation publication requires `skills.enabled=true` and
+`skills.mutation.enabled=true`. Omitting the entire `[skills.publication]`
+table preserves that legacy behavior. Adding the table defaults both switches
+to `false`. To allow only Mutation updates, use this setting in the referenced
+`skills.toml`.
+
+```toml
+[skills.publication]
+query = false
+mutation = true
+```
+
+The switches apply to the whole instance. They leave startup loading,
+database grants and approval requirements unchanged. Review the directory
+and its writers before allowing imports. To check the effective switches,
+inspect `skills.publication` in
+`sql-safety-executor config check --config /path/to/server.toml --json`.
+After installing the implementation or changing configuration, restart the
+service, refresh the Host tool catalog and verify it in the consuming session.
+Subsequent supported definition updates need no restart.
+
+- With Mutation alone, `skill_type="mutation"` is required. Omitting the
+  argument never imports Python. When Query publication is allowed, omission
+  selects Query.
+- With both kinds disabled, `reload_skills` is absent. Explicit Query-only
+  configuration rejects Mutation input before scanning files. In legacy mode
+  with Skills on and global mutations off, the schema still lists both kinds
+  and a Mutation request returns reason `mutation_reload_disabled`.
 
 ## Publication, proposals and execution
 
@@ -109,9 +137,9 @@ does not claim a general speed or model-token improvement.
    or executing again. Report missing evidence as unverified.
 
 Publication does not establish readiness, authorization or business correctness.
-Ordinary business calls add no file scan or mandatory refresh. Failure returns
-mutation_reload_failed with a safe reason; competing reloads report
-reload_in_progress.
+Ordinary business calls add no file scan or mandatory refresh. Candidate
+failures return `mutation_reload_failed` with a safe reason. Competing reloads
+report `reload_in_progress`.
 
 See [Query reload](QUERY_SKILL_RELOAD.md), the [Codex restart helper](CODEX_MCP_RESTART.md)
 and [Python reload caveats](https://docs.python.org/3.12/library/importlib.html#importlib.reload).

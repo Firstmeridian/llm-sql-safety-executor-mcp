@@ -1,12 +1,14 @@
 # 面向 AI Agent 的数据库安全访问入口 - MCP 服务
 
-![Version](https://img.shields.io/badge/version-3.8.4-blue)
+![Version](https://img.shields.io/badge/version-3.9.0a1-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Python](https://img.shields.io/badge/python-3.12+-blue?logo=python)
 ![MCP](https://img.shields.io/badge/MCP-Protocol-orange)
 ![AutoGen](https://img.shields.io/badge/Framework-AutoGen-blueviolet?logo=microsoft)
 
 [English](README.md) | 中文
+
+**v3.9.0a1 预览版**　从本地 wheel 或本分支开始，[安装并取得第一份月报](docs/guides/FIRST_USE_ZH.md)。无需手写 TOML、配置真实数据库或修改已有客户端。此版本尚未发布至 PyPI。已有部署请看[迁移与回退](docs/releases/RELEASE_NOTES_v3_9.md)。
 
 > [介绍](#介绍) | 
 > [快速开始](#快速开始) | 
@@ -187,6 +189,8 @@ Skills 场景：未知 Skill → list_skills(search=..., detail_level="compact",
                   "db_type": "mysql", "connection_id": "trade_analysis_mysql", "idempotent": true, "skill_version": "1.0.0" }
     }
     ```
+
+  下表描述省略 `[skills.publication]` 时的兼容行为。自 v3.9.0a1 起，显式声明该表时，`query` 和 `mutation` 均默认关闭。两者都关闭时不会注册 `reload_skills`。新月报示例使用此设置。
 
   | 级别 | 配置 | `skills.enabled` | `skills.mutation.enabled` | 可用工具 | 权限层级 |
   |:---:|------|:---:|:---:|------|------|
@@ -506,11 +510,24 @@ Agent **既是决策者又是执行者**，安全保障依赖于：
 
 <a id="sqlite-quickstart"></a>
 
-### 运行 SQLite 示例
+### 安装包自带的只读月报
+
+已安装 3.9.0a1 时，在有写入权限的目录运行以下命令。请使用新的目录名。终端命令是 `sql-safety-executor`，也可以用包名 `llm-sql-safety-executor-mcp`。
+
+```sh
+sql-safety-executor doctor sqlite
+sql-safety-executor init demo --dir my-demo
+sql-safety-executor doctor demo --dir my-demo
+sql-safety-executor config host --config my-demo/server.toml --format codex
+```
+
+临时客户端应取得一月 5 笔订单、总收入 1,709.93 和二月空集。最后一条只打印配置。VS Code 改用 `--format vscode`。接入后在实际客户端重新核对月报。[三种安装路径、接入已有库及常见错误](docs/guides/FIRST_USE_ZH.md) · [可选安装助手](agent-skills/setup-sql-safety-executor/SKILL.md)
+
+### 从源码检出演示三张表
 
 已安装本版时，用准备交给 Host 的 Python 运行 `python -m sql_safety_executor doctor sqlite`。它显示解释器路径和 SQLite 版本，不加载配置，也不打开数据库文件。全文报表可加 `--require-module fts5`。**仅使用 MySQL 时可跳过这项检查。**
 
-以下示例需要同一版本的仓库文件。wheel 包含服务和 Viewer，TOML、数据库及所需 Skill 要另行准备。只安装了 wheel 时，请在 [Host 配置](#配置-mcp-客户端)中填写自己的 `server.toml` 绝对路径。
+下面是独立的仓库示例，使用 `config/examples/sqlite` 与 `sample_data/demo.db`，关闭了 Skills。使用同版本源码。已有库可用 `init sqlite` 或 `init mysql` 生成配置。
 
 首次安装或系统 SQLite 过旧时，请先安装 [uv](https://docs.astral.sh/uv/getting-started/installation/)，从项目根目录执行下方命令。用新的 `.venv-mcp` 目录保留现有 `.venv`。首次联网下载受管 Python 和运行依赖，无需开发工具。
 
@@ -704,6 +721,8 @@ tool_timeout_seconds = 120
 每个 `connections.<id>` 都显式设置 `type = "mysql"` 或 `type = "sqlite"`，并仅声明对应后端。数据库身份与凭据不从默认连接继承。
 
 ### MySQL 配置（type = "mysql"）
+
+可选 `mysql.port` 指定端口。`mysql.tls_ca` 选择受信任的 PEM 文件，要求 PyMySQL ≥ 1.2 并验证证书链和主机名。省略时沿用驱动默认行为。[配置示例](docs/guides/FIRST_USE_ZH.md#mysql)
 
 在 `config/connections.toml` 中填写：
 ```toml
@@ -934,6 +953,10 @@ SQLite 初始化拒绝覆盖已有文件。公开[写入模板](config/examples/
 公共模板见 [mcp_config.json](mcp_config.json)。本地可采用 `config/*.toml`、`config/secrets/` 和 `mcp_config.local.json`，均被 Git 忽略；不要提交真实凭据。完整逐字段迁移、默认值、SDK 导入表和切换/回退步骤见 [配置指南](docs/guides/CONFIGURATION_ZH.md)。先检查 TOML、停止旧进程，再使用新依赖与入口启动；回退也须同步恢复代码、依赖和配置。
 
 ## 更新日志
+
+### v3.9.0a1 只读首用、显式发布控制和诊断
+
+[首次使用](docs/guides/FIRST_USE_ZH.md) · [本地草稿](docs/guides/QUERY_SKILL_DRAFT_ZH.md) · [Agent 评测](docs/guides/AGENT_BENCHMARK_ZH.md) · [版本说明](docs/releases/RELEASE_NOTES_v3_9.md)
 
 ### v3.8.2 方言语义与执行检查（2026 年 10 月 16 日）
 

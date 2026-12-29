@@ -12,7 +12,7 @@ from pathlib import Path
 from collections.abc import Set
 
 
-RUNTIME_SUFFIXES = {'.py', '.md', '.html', '.js', '.css', '.json', '.svg', '.txt'}
+RUNTIME_SUFFIXES = {'.py', '.md', '.html', '.js', '.css', '.json', '.svg', '.txt', '.sql', '.toml'}
 FRONTEND_SUFFIXES = {'.ts', '.tsx', '.js', '.mjs', '.cjs', '.css', '.html', '.json', '.md'}
 FRONTEND_OUTPUTS = {'node_modules', 'dist', '.cache', 'test-results', 'playwright-report'}
 
@@ -55,6 +55,7 @@ def validation_identity(root: Path) -> dict[str, str]:
         ('tests', {'.py', '.yml', '.yaml'}),
         ('tests/fixtures', {'.sql', '.md', '.json', '.html', '.csv', '.txt', '.js', '.ts', '.css'}),
         ('skills', {'.py', '.sql', '.md'}),
+        ('agent-skills', {'.md', '.yaml'}),
         ('config/examples', {'.toml'}),
         ('examples', {'.py'}),
         ('scripts/dev', {'.py'}),

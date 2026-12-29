@@ -8,12 +8,14 @@ import platform
 import sys
 from pathlib import Path
 from . import __version__
-from .config import ConfigError, explain_config, load_config
+from .config import ConfigError, load_config
+from .onboarding import commands as onboarding
 
 
 def _check_sqlite(required: list[str], as_json: bool) -> int:
     """Inspect this Python process without loading configuration or opening a file."""
     result: dict = {
+        "format_version": 1,
         "executable": sys.executable,
         "python": platform.python_version(),
         "server": __version__,
@@ -61,34 +63,28 @@ def _check_sqlite(required: list[str], as_json: bool) -> int:
 
 
 def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(prog="sql-safety-executor")
+    parser = argparse.ArgumentParser(
+        prog="sql-safety-executor",
+        description="Start with a synthetic monthly report. Use init demo --dir my-demo, then doctor demo --dir my-demo.",
+    )
     parser.add_argument("--version", action="version", version=__version__)
     commands = parser.add_subparsers(dest="command", required=True)
     serve = commands.add_parser("serve", help="Run one stdio service process")
     serve.add_argument("--config", required=True, type=Path)
-    doctor = commands.add_parser("doctor", help="Check the local runtime without a deployment config")
-    check = doctor.add_subparsers(dest="backend", required=True).add_parser("sqlite")
+    doctor = commands.add_parser("doctor", help="Check the local runtime or verify your demo report")
+    doctors = doctor.add_subparsers(dest="backend", required=True)
+    check = doctors.add_parser("sqlite", help="Check the SQLite library loaded by this Python")
     check.add_argument("--require-module", action="append", default=[], metavar="NAME",
                        help="Also require a registered SQLite module, e.g. fts5 (repeatable)")
     check.add_argument("--json", action="store_true", help="Print a machine-readable diagnostic")
-    admin = commands.add_parser("config", help="Offline configuration validation")
-    actions = admin.add_subparsers(dest="action", required=True)
-    for action in ("check", "explain"):
-        sub = actions.add_parser(action)
-        sub.add_argument("--config", required=True, type=Path)
+    onboarding.register(commands, doctors)
     args = parser.parse_args(argv)
-    if args.command == "doctor":
+    if args.command == "doctor" and args.backend == "sqlite":
         return _check_sqlite(args.require_module, args.json)
     try:
+        if args.command != "serve":
+            return onboarding.run(args)
         config = load_config(args.config)
-        if args.command == "config":
-            if args.action == "check":
-                print(
-                    "Configuration valid. Database connectivity and Skill implementations were not checked."
-                )
-            else:
-                print(json.dumps(explain_config(config), ensure_ascii=False, indent=2))
-            return 0
         settings = config.server.observability.logging
         handlers: list[logging.Handler] = [logging.StreamHandler(sys.stderr)]
         if settings.path:

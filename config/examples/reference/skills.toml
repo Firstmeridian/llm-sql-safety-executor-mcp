@@ -15,6 +15,12 @@ schema_version = 1
 # [skills.readiness]
 # check_schema = true
 
+# Adding this section disables both kinds of publication unless enabled here.
+# Omit the section for legacy behavior. These are instance-wide settings.
+# [skills.publication]
+# query = false
+# mutation = false
+
 # [skills.policy]
 # exclude_profiles = []  # Nonempty strings after trimming, normalized to lowercase.
 

@@ -1,0 +1,7 @@
+interface:
+  display_name: "SQL Safety Executor setup"
+  short_description: "Install, check and connect a read-only SQL MCP demo"
+  default_prompt: "Use $setup-sql-safety-executor to install the local package and verify a demo report before connecting my client."
+
+policy:
+  allow_implicit_invocation: false

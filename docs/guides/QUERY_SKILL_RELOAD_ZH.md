@@ -2,17 +2,35 @@
 
 [English](QUERY_SKILL_RELOAD.md)
 
-部署 Query Skill 文件后，显式调用 `reload_skills()` 发布经过校验的新目录快照，
-无需为受支持的定义更新重启服务。普通业务调用继续使用已发布的定义。
+实例允许发布 Query 时，部署 Query Skill 文件后调用 `reload_skills()`。
+服务校验并发布新目录快照。普通业务调用继续使用已发布的定义。
 
 ## 适用范围与前置条件
 
-- 启用 `skills.enabled=true`，将文件部署到已配置的 Skill 目录。工具默认
-  `skill_type="query"`，不接受任意路径、SQL 或授权参数。
+- 启用 `skills.enabled=true`，将文件部署到已配置的 Skill 目录。工具不接受任意路径、SQL 或授权参数。
 - 首次安装热加载实现，须先重启／重建服务进程，再更新 Host 工具目录并核验实际
   消费者。单纯配置刷新可能复用健康旧进程；已有热加载实现的服务无需为每次定义更新重启。
 - 发布只影响接收调用的服务实例。同一目录可被多个 Host／子进程各自加载，彼此不广播
   或同步快照。主会话发布成功不能证明子会话已获得新定义；相关实例须分别发布并确认。
+
+### 核对发布设置（v3.9.0a1）
+
+运行 `sql-safety-executor config check --config /path/to/server.toml --json`，
+查看 `skills.publication`。启用 Skills 后，省略整个 `[skills.publication]` 节沿用旧行为，允许发布 Query。
+显式添加该节时，两个开关均默认关闭。若只允许更新 Query，可在主文件引用的 `skills.toml` 中这样设置。
+
+```toml
+[skills.publication]
+query = true
+mutation = false
+```
+
+开关作用于整个实例，不改变启动加载或执行权限。[生成的月报示例](FIRST_USE_ZH.md)关闭了两类发布，
+仍可运行报表，工具列表中没有 `reload_skills`。若只允许发布 Mutation，工具要求显式传入
+`skill_type="mutation"`，空参数调用会被拒绝。
+
+修改配置后需重启服务、刷新 Host 工具目录，并在实际消费会话中核对工具及可用参数。
+离线检查只反映磁盘上的配置。
 
 ## 使用流程
 
@@ -23,7 +41,7 @@
    reload_skills()
    ```
 
-   默认发布 Query；更新可信 Mutation 入口时另用显式 [Mutation 发布](MUTATION_SKILL_RELOAD_ZH.md)。
+   允许发布 Query 时默认选中 Query。更新可信 Mutation 入口时另用显式 [Mutation 发布](MUTATION_SKILL_RELOAD_ZH.md)。
 3. 按下节核对变更回执及受影响定义；任务需要执行时，再用新版参数进行已授权只读调用。
    发现／详情及执行须显式指定同一目标 `connection_id`，不能假定 canary 中指定的连接会被后续调用继承。
 
@@ -72,6 +90,7 @@ Markdown 正文不会因此成为运行时提示。
 
 | 情况 | 返回／处理 |
 | --- | --- |
+| 未允许发布 Query | 工具未注册，或在扫描文件前拒绝 Query 参数。核对实例配置和 Host 工具目录。 |
 | 候选校验或发布失败 | 返回 `query_reload_failed` 及安全原因，保留旧目录；不能报告成功 |
 | 并发更新 | 返回原因 `reload_in_progress` |
 | 响应丢失 | 先检查已加载详情，不能推断发布失败，也不自动重试 |

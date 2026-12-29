@@ -2,15 +2,35 @@
 
 [English](MUTATION_SKILL_RELOAD.md)
 
-维护者将 Mutation 文件部署到已配置的 Skill 目录后，显式调用：
+实例允许发布 Mutation 时，维护者将审阅过的文件部署到已配置的 Skill 目录，再用以下参数调用 `reload_skills`。
 
 ```json
 {"skill_type": "mutation"}
 ```
 
-工具为 `reload_skills`。省略参数或选择 `query` 仍只发布 Query，不导入或更换 Mutation。
-Mutation 热加载要求 Skills 和 Mutation 执行均已启用，不能借此启用写入权限。
-首次安装新工具参数及实现须先载入新服务进程，再刷新 Host 工具目录并由实际消费者核验；之后受支持的定义更新无需重启。
+此操作可能导入可信 Python 并使待确认的预览失效。发布 Query 时保留 Mutation 代码与预览。
+
+## 核对发布设置（v3.9.0a1）
+
+发布 Mutation 要求 `skills.enabled=true` 和 `skills.mutation.enabled=true`。
+省略整个 `[skills.publication]` 节沿用上述旧行为。显式添加该节时，两个开关均默认关闭。
+若只允许更新 Mutation，可在主文件引用的 `skills.toml` 中这样设置。
+
+```toml
+[skills.publication]
+query = false
+mutation = true
+```
+
+开关作用于整个实例，不改变启动加载、数据库授权或审批要求。允许导入前，请核对目录内容及谁能修改文件。
+运行 `sql-safety-executor config check --config /path/to/server.toml --json`，
+查看 `skills.publication` 的生效值。首次安装该实现或修改配置后，需重启服务、刷新 Host 工具目录，
+并在实际消费会话核验。之后受支持的定义更新无需重启。
+
+- 仅允许发布 Mutation 时，必须显式传入 `skill_type="mutation"`。省略参数不会导入 Python。
+  若允许发布 Query，则省略参数时选中 Query。
+- 两类发布都关闭时，不注册 `reload_skills`。显式只允许 Query 时，Mutation 参数会在扫描文件前被拒绝。
+  在旧模式下，若启用 Skills 但关闭全局写入，工具参数仍列出两类，发布 Mutation 会返回原因 `mutation_reload_disabled`。
 
 ## 发布、预览与执行
 
@@ -68,7 +88,7 @@ Skill 是维护者部署的可信 Python。加载会执行其顶层代码，原�
 4. 响应丢失先检查实际加载的状态，不自动再次发布或执行；缺少某层证据时标为未验。
 
 发布成功不证明数据库就绪、已授权或业务结果正确。普通业务调用不增加文件扫描或强制刷新步骤。
-失败返回 `mutation_reload_failed`，并保留安全原因；并发发布返回 `reload_in_progress`。
+候选失败返回 `mutation_reload_failed`，并保留安全原因。并发发布返回 `reload_in_progress`。
 
 Query 更新见 [Query 热加载](QUERY_SKILL_RELOAD_ZH.md)，需要新进程的变更见
 [Codex 重启辅助](CODEX_MCP_RESTART_ZH.md)。实现取舍依据包括

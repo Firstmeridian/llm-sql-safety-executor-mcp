@@ -45,6 +45,8 @@ tables = ["orders", "users", "products"]  # Built-in default is [].
 #
 # [connections.reporting.mysql]
 # host = "127.0.0.1"
+# # port = 3306
+# # tls_ca = "certs/reporting-ca.pem"  # Validate server chain and host. Requires PyMySQL >= 1.2.
 # user = "readonly_user"
 # database = "reporting"
 # password = { env = "REPORTING_DB_PASSWORD" }

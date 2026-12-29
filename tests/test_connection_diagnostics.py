@@ -93,6 +93,9 @@ async def test_timeout_retains_workers_and_completed_results():
         assert report.results["slow1"].status == "timeout"
         assert report.results["slow1"].connected is None
         assert report.results["queued"].status == "not_checked"
+        assert report.results["fast"].elapsed_ms is not None
+        for alias in ("slow1", "queued"):
+            assert "elapsed_ms" not in report.results[alias].model_dump()
         assert not report.complete and not report.all_connected
         assert report.connected_count == 1
         assert peak == 4
@@ -392,6 +395,7 @@ async def test_mcp_schema_partial_results_routing_and_telemetry(server, monkeypa
         assert payload["complete"] and not payload["all_connected"]
         assert payload["results"]["ok"]["connected"] is True
         assert payload["results"]["bad"]["connected"] is False
+        assert all(check["elapsed_ms"] >= 0 for check in payload["results"].values())
         diagnostics.ConnectionReport.model_validate(payload)
         assert isinstance(result.meta, dict)
         assert result.meta["connection_scope"] == "all"

@@ -123,8 +123,8 @@ class GatewayRuntime:
         """Stage one Skill kind and publish once, preserving the other kind."""
         if skill_type not in {"query", "mutation"}:
             raise SkillReloadError("", "invalid_skill_type")
-        if skill_type == "mutation" and not self.config.skills.mutation.enabled:
-            raise SkillReloadError("", "mutation_reload_disabled")
+        if not self.config.skills.publication_enabled(skill_type):
+            raise SkillReloadError("", f"{skill_type}_reload_disabled")
         if not self._reload_lock.acquire(blocking=False):
             raise SkillReloadError("", "reload_in_progress")
         try:

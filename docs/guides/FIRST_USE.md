@@ -1,0 +1,137 @@
+# From installation to your first report
+
+[中文](FIRST_USE_ZH.md) · [Configuration reference (Chinese)](CONFIGURATION_ZH.md) · [Release notes](../releases/RELEASE_NOTES_v3_9.md)
+
+**Start with a fresh environment and a new folder.** The demo creates its own configuration, synthetic orders and monthly report. No database account, Node.js or Docker is needed. Look for five orders and 1,709.93 in January, followed by a successful empty result for February.
+
+## 1. Pick one installation
+
+This guide covers the **3.9.0a1 preview**. Build a specific candidate commit or obtain the wheel from the maintainer. Check its source and SHA-256. Do not assume that PyPI or the default branch carries the preview. Run in a writable location and keep your current installation intact.
+
+| What you have | Choose | What you manage |
+|---|---|---|
+| uv and the wheel | A · uv tool, fewest steps | uv manages Python and the tool environment. Check the executable path and avoid an existing installation of the same name |
+| A checkout for review or development | B · a specific Git commit + uv | Pick the commit and a separate environment. Use the repository lockfile |
+| A suitable Python, or an offline workstation | C · pip + venv | Select the interpreter and manage a virtual environment and platform-specific dependencies |
+
+All three use the same setup below. The server requires Python 3.12+. **SQLite connections, including the demo, require SQLite ≥ 3.53.1 as loaded by Python.** Updating the sqlite3 command line alone does not change this check. MySQL-only users can skip to [their own database](#mysql) after installing.
+
+### A · Local wheel with uv
+
+```sh
+uv tool install --managed-python --python 3.12.14 ./llm_sql_safety_executor_mcp-3.9.0a1-py3-none-any.whl
+uv tool dir --bin
+sql-safety-executor --version
+```
+
+If the command is missing from PATH, use the executable in the directory printed by the second command. If a tool of the same name is already installed, choose C. Once a version is released on PyPI, you can replace the wheel path with the exact published package and version. Tool installation resolves dependencies independently of the repository's `uv.lock`. [uv tool environments](https://docs.astral.sh/uv/guides/tools/)
+
+### B · Pinned checkout with uv
+
+Replace `<candidate-commit>` with the full commit ID confirmed by the maintainer. Skip the clone and switch if you already have a separate checkout at that revision.
+
+```sh
+git clone https://github.com/Firstmeridian/llm-sql-safety-executor-mcp.git sql-mcp
+cd sql-mcp
+git switch --detach <candidate-commit>
+UV_PROJECT_ENVIRONMENT="$PWD/.venv-trial" uv sync --locked --managed-python --python 3.12.14 --no-dev --no-editable
+. .venv-trial/bin/activate
+```
+
+In PowerShell replace the last two lines with these three. If activation is restricted, run `.\.venv-trial\Scripts\sql-safety-executor.exe` directly.
+
+```powershell
+$env:UV_PROJECT_ENVIRONMENT = Join-Path $PWD '.venv-trial'
+uv sync --locked --managed-python --python 3.12.14 --no-dev --no-editable
+.\.venv-trial\Scripts\Activate.ps1
+```
+
+Use a fresh terminal and close it after the trial. Sync reconciles the target environment, so keep it separate from development. Rebuild after source changes to update the non-editable installation. [uv project sync](https://docs.astral.sh/uv/concepts/projects/sync/)
+
+### C · Local wheel with pip
+
+```sh
+python3 -m venv .venv-trial
+. .venv-trial/bin/activate
+python -m pip install ./llm_sql_safety_executor_mcp-3.9.0a1-py3-none-any.whl
+python -m pip check
+```
+
+On Windows use `py -3.12 -m venv .venv-trial` or the full path of a verified Python and activate as in B. You can use the environment's executables directly without activating it. Offline, replace the third line with the following and supply all dependency wheels for your OS, architecture and Python. The server wheel alone does not include them. [Python packaging guide](https://packaging.python.org/en/latest/guides/installing-using-pip-and-virtual-environments/)
+
+```sh
+python -m pip install --no-index --find-links ./wheelhouse ./llm_sql_safety_executor_mcp-3.9.0a1-py3-none-any.whl
+```
+
+## 2. Verify the monthly report locally
+
+```sh
+sql-safety-executor --version
+sql-safety-executor doctor sqlite
+sql-safety-executor init demo --dir my-demo
+sql-safety-executor doctor demo --dir my-demo
+```
+
+Both `sql-safety-executor` and `llm-sql-safety-executor-mcp` work. Expect version `3.9.0a1`. To select an exact interpreter, replace the executable with your environment's `python -I -m sql_safety_executor`. For projects using full-text search, try `doctor sqlite --require-module fts5`.
+
+Choose a new directory under an existing parent. Initialization refuses to overwrite even an empty directory. The `demo` connection reads only `orders` and leaves mutations, publication and Apps off. The final command checks the tool list, count, registered report and empty February through a temporary stdio server. Your own client still needs a separate check.
+
+| January | 10 | 11 | 12 | 13 | 14 |
+|---|---:|---:|---:|---:|---:|
+| Orders | 1 | 1 | 1 | 1 | 1 |
+| Revenue | 1,349.98 | 84.99 | 45.00 | 139.97 | 89.99 |
+
+## 3. Connect a client
+
+```sh
+sql-safety-executor config host --config my-demo/server.toml --format codex
+sql-safety-executor config host --config my-demo/server.toml --format vscode
+```
+
+Pick the line for your client. Each prints a snippet. Review the absolute executable, arguments and configuration path. Merge only the new entry, preserving other services. Choose `--name sql-demo` to avoid an existing name.
+
+- [Codex](https://developers.openai.com/codex/mcp/) uses TOML under `mcp_servers`. Add the generated section to `~/.codex/config.toml` or a trusted project's configuration.
+- [VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration) uses `servers` in `mcp.json`. Keep machine-specific paths local.
+- Try `--format json` for a client using `mcpServers`. Supply required environment variables according to its documentation. Keep passwords out of snippets and chat.
+
+Reconnect and try both questions in the same client. Check the connection, data source and daily amounts.
+
+> On demo, use the registered SQLite monthly report for January 2026. Give me daily order counts and revenue plus the monthly totals. Check February too and say whether the request succeeded.
+
+> How did daily sales look on demo in January 2026?
+
+The first request calls for `sample-monthly-sales-report-sqlite`. An authorized direct query also works for the second. A refusal, timeout or truncated result cannot establish an empty month. Report incomplete evidence as such.
+
+<a id="mysql"></a>
+## 4. Connect your own database
+
+Each example generates two read-only configuration files in a separate directory. Substitute real identifiers and paths. Repeat `--table` as needed. For MySQL, make `REPORT_DB_PASS` available securely to your local process and to the Host before starting. Supply only the variable name here.
+
+```sh
+sql-safety-executor init sqlite --dir reports-sqlite --database ./reports.db --table orders
+sql-safety-executor init mysql --dir reports-mysql --host reports.example.org --port 13306 --database reports --user reader --password-env REPORT_DB_PASS --tls-ca ./reporting-ca.pem --table orders
+sql-safety-executor config check --config reports-mysql/server.toml
+sql-safety-executor config host --config reports-mysql/server.toml --format codex
+```
+
+The SQLite file must already exist. Use a read-only MySQL account. With PyMySQL ≥ 1.2, `--tls-ca` checks the server chain and hostname using a trusted CA. Omitting it retains driver defaults and makes no such assurance. [Endpoint checks (Chinese)](../validation/v3.9/MYSQL_ENDPOINT_ZH.md)
+
+`config check` resolves files and password references offline. In your client, confirm the alias, run a single-connection check, then verify a known report. A light connectivity check cannot prove table access. Keep the previous installation and configuration. To roll back, restore the old client entry, reconnect and check the same report. To retire the demo, disconnect and remove its entry before deciding whether to keep its files.
+
+## 5. For maintainers and setup agents
+
+The [optional setup Skill](../../agent-skills/setup-sql-safety-executor/SKILL.md) gives local instructions. It is separate from server-side Query Skills. Work in a new directory and review changes without granting publication or mutation capabilities.
+
+- Use `--json` with `init`, `doctor`, `config check` or `config plan`. Read `format_version`, `ok` and any error fields. Successful initialization includes `next_args`. For command syntax errors check the exit code and stderr.
+- `config schema server`, `config schema connections` and `config schema skills` print editor schemas. Use `config check` for cross-file constraints.
+- `config plan --baseline old/server.toml --config new/server.toml --json` compares files and resolved paths. It applies nothing and excludes certificate, Skill and database contents and the running process. Verify the client after switching.
+- `config explain --config my-demo/server.toml` includes local paths and origins. Review internal names and launch arguments before sharing.
+
+| Symptom | First check |
+|---|---|
+| `sqlite_runtime_unsupported` | Read `doctor sqlite --json`. Recreate the environment with a verified Python and regenerate the Host entry |
+| `destination_exists` or `demo_changed` | Keep the current folder. Use a fresh directory for the original demo configuration and report |
+| `local_signalling_restricted` or `demo_session_failed` | Check local process communication, machine load and dependencies in an approved environment. Keep the original demo |
+| `demo_check_failed` | Check the named step against a fresh example. Never substitute documented expectations for a missing result |
+| Tools missing in your client | Check the actual command, inherited variables and reconnection. The shell may use a different interpreter |
+| Windows application control blocks a launcher (`WinError 4551` observed locally) | Record the affected launcher and package source. Confirm permitted deployment methods with the device administrator. Keep system policy in place. A successful install alone cannot prove the launcher works |

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "llm-sql-safety-executor-mcp"
-version = "3.8.4"
+version = "3.9.0a1"
 description = "A database safety gateway with explicit policies and one-time mutation proposals"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -21,6 +21,7 @@ dependencies = [
 
 [project.scripts]
 sql-safety-executor = "sql_safety_executor.cli:main"
+llm-sql-safety-executor-mcp = "sql_safety_executor.cli:main"
 
 [dependency-groups]
 dev = ["pytest>=9,<10", "pytest-asyncio>=1,<2", "pyright[nodejs]>=1.1", "build>=1.2", "websockets>=15,<18"]

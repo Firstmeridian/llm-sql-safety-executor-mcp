@@ -1,21 +1,41 @@
-# v3.8 TOML 配置及迁移契约
+# v3.9.0a1 TOML 配置及迁移契约
 
-配置入口是 `load_config(path) -> AppConfig`。`serve`、`config check` 和 `config explain` 必须提供 `--config`。`doctor sqlite` 只检查本地运行库，无需配置。没有隐式搜索、dotenv 加载、旧环境覆盖或缺省连接身份继承。FastMCP 的 `.env` 搜索在正式入口导入框架前通过 `FASTMCP_ENV_FILE=os.devnull` 关闭。应用显式设置 `strict_input_validation=True`、`mask_error_details=True`。嵌入方若已先行导入 FastMCP，须负责自己的导入配置；安装第三方 `python-dotenv` 并不代表本项目恢复了旧通道。
+初次安装或接入已有数据库，请先看[首次使用](FIRST_USE_ZH.md)。已有 TOML 部署可继续使用 `schema_version = 1`。本版新增的 [Skill 发布开关](#skill-publication)和 [MySQL 端口与证书校验](#mysql-endpoint)均可省略。
 
-下列命令假定已激活安装服务的虚拟环境。也可以将 `sql-safety-executor` 换成该环境的 Python 绝对路径并追加 `-m sql_safety_executor`，例如 `/absolute/project/.venv-mcp/bin/python -m sql_safety_executor doctor sqlite`。
+## 离线审阅配置
+
+使用准备交给 Host 的服务环境。下例假定已激活该环境，也可将 `sql-safety-executor` 换成它的 Python 绝对路径并追加 `-m sql_safety_executor`。请将路径换成实际文件。首次部署可跳过需要旧配置的 `plan`。
 
 ```text
-sql-safety-executor doctor sqlite
-sql-safety-executor serve --config /path/server.toml
-sql-safety-executor config check --config /path/server.toml
-sql-safety-executor config explain --config /path/server.toml
+sql-safety-executor config schema connections
+sql-safety-executor config check --config /new/server.toml --json
+sql-safety-executor config explain --config /new/server.toml
+sql-safety-executor config plan --baseline /old/server.toml --config /new/server.toml --json
+sql-safety-executor config host --config /new/server.toml --format codex
 ```
 
-`check` 和 `explain` 使用与启动相同的加载器，解析所有显式密钥引用，但不连接数据库、不导入 Skill、不创建日志。检查成功不代表数据库可达或 Skill 可执行。`explain` 展示生效值、声明文件/内置来源、超时继承来源及权限条件；密码始终脱敏。异常仅输出文件、字段与错误类别，不输出原始配置片段。
+| 命令 | 审阅要点 |
+| --- | --- |
+| `schema` | 指定 `server`、`connections` 或 `skills`，输出单个文件的 JSON Schema，供编辑器补全。无需读取部署配置。跨文件引用和语义约束请用 `check` 核实。 |
+| `check` | 核对默认别名、各连接的读写范围、UNION、`skills.publication` 和是否要求验证 MySQL 服务端证书。写入配置条件齐全仍需匹配具体 Skill 及执行检查。 |
+| `explain` | 查看生效值、配置来源、路径、超时继承及权限条件。密码脱敏，输出包含主机、用户名和本地路径，请留在可信环境中。 |
+| `plan` | 将 `--baseline` 和 `--config` 指向的两套磁盘配置按当前环境加载，比较新增、删除、变更的别名与字段。`--json` 还提供 `before` 和 `after` 的策略摘要。解析后的路径或密码来源、值有变化时可标出字段，不输出密码。 |
+| `host` | 只打印可供审阅的启动片段，保留当前 Python 入口，使用绝对配置路径。可选 `codex`、`vscode` 或 `json`，用 `--name` 指定服务名。输出可能含环境变量名，不含密码值。 |
+
+除 `schema` 外，上述命令均要求 `--config`，使用与启动相同的 `load_config(path) -> AppConfig`，解析所有显式密钥引用和配置的 CA 文件。它们不连接数据库、不导入业务 Skill、不启动服务，也不修改 Host。对 `check` 和 `plan`，省略 `--json` 可查看简报。JSON 结果含 `format_version=1` 和 `ok`，配置错误时查看 `errors` 中的 `field`、`code`、`hint`。策略摘要含别名、表名和 Skill 名，分享前请审阅。
+
+`plan` 不比较数据库、证书、Skill 文件内容或运行中 Host 的环境。两套配置若引用同一个环境变量，比较时读到的都是当前值。`restart_for_config_changes=false` 不能证明旧进程已加载新密钥、证书或代码。切换前请保留旧环境、配置及外置文件，按[实际 Host 的启动配置](#host-stdio)核验和回退。
 
 语义错误保留程序定义的安全错误码，例如 `exactly_one_secret_source_required`（密钥必须恰选一种来源）、`tables_require_allowlist_mode`（填写 tables 时必须使用 allowlist）、`union_requires_explicit_table_scope`（UNION 缺少有效读取范围）、`mrtr_requires_skills_and_mutations`（MRTR 依赖开关未开启）。不会直接输出 Pydantic 原始消息、输入或异常上下文；密钥读取失败仍使用统一错误类别，不泄露内容。
 
 ## 文件与路径
+
+启动命令为 `sql-safety-executor serve --config /path/server.toml`。没有隐式搜索、dotenv 加载、旧环境覆盖或缺省连接身份继承。FastMCP 的 `.env` 搜索在正式入口导入框架前通过 `FASTMCP_ENV_FILE=os.devnull` 关闭。应用显式设置 `strict_input_validation=True`、`mask_error_details=True`。嵌入方若已先行导入 FastMCP，须负责自己的导入配置。安装第三方 `python-dotenv` 并不代表本项目恢复了旧通道。
+
+使用 `init` 时，请在已有父目录下指定一个新目录，空目录也不能复用。
+
+- `init demo` 创建独立的 SQLite 月报示例，只允许读取 `orders`，启用一个 Query Skill，关闭两类发布和写入。`doctor demo` 会为原样示例启动临时 MCP 进程。自定义配置请另存，用 `config check` 审阅。
+- `init sqlite` 和 `init mysql` 只生成主文件和连接文件，不启用 Skills 或写入。为每个允许读取的表或视图分别传入 `--table`。前者要求已有文件但不打开它，后者要求密码变量已设置，不连接远端。
 
 可用[三文件参考模板](../../config/examples/README_ZH.md#查阅和复制完整参考模板)查对字段和默认值。生效项可在原目录运行 SQLite demo，其余字段按注释选填。整组复制时保留文件名，按部署位置调整相对路径，再用 `config check` 和 `config explain` 查看生效配置。注释里的示例值可能包含部署占位符，继承或未设置的字段按说明省略。
 
@@ -23,7 +43,31 @@ sql-safety-executor config explain --config /path/server.toml
 
 `server.toml` 必须引用 `files.connections`。可省略 `files.skills`，此时 Skills 关闭；显式引用文件缺失或无效始终报错。`server.default_connection` 必填且必须存在。请求中的未知目标不回退；省略 `connection_id` 才使用默认连接。
 
-每个配置内路径相对于它的声明文件解析，包括子文件、SQLite、Skill、日志、审计和密钥文件。CLI 主文件路径先解析为绝对路径。SQLite `:memory:` 保持特殊语义。模板复制到其他位置后，应同步调整路径。配置和密钥在 `load_config()` 时形成快照；启用的 Skill 定义、SQL 模板及允许加载的 Python 类在 `create_server()` 初始化时加载。配置、密钥及共享依赖修改仍需重启；`reload_skills()` 默认发布 Query 定义／SQL，显式 `skill_type="mutation"` 发布可信 Mutation 入口并使受影响的待确认预览失效。多个实例分别发布，普通调用不重新读文件。详见 [Query](QUERY_SKILL_RELOAD_ZH.md) 与 [Mutation 契约](MUTATION_SKILL_RELOAD_ZH.md)。可信 Python 代码自身仍可修改进程状态，不构成沙箱或代码不可变保证。
+每个配置内路径相对于它的声明文件解析，包括子文件、SQLite、Skill、日志、审计、密钥和 CA 文件。CLI 主文件路径先解析为绝对路径。SQLite `:memory:` 保持特殊语义。模板复制到其他位置后，应同步调整路径。配置和密钥在 `load_config()` 时形成快照。启用的 Skill 定义、SQL 模板及允许加载的 Python 类在 `create_server()` 初始化时加载。可信 Python 代码自身仍可修改进程状态，目录边界不提供沙箱。
+
+<a id="skill-publication"></a>
+
+## Skill 发布开关
+
+在主文件引用的 `skills.toml` 中设置。两个开关对整个实例生效，只控制手动热加载。关闭发布后，启动时照常加载已启用的定义，现有读写授权和审批要求不变。
+
+| 配置 | `reload_skills` 的生效行为 |
+| --- | --- |
+| 未启用 Skills，或未引用 Skills 文件 | 不注册工具 |
+| 启用 Skills，省略整个 `[skills.publication]` 节 | `legacy` 模式，默认发布 Query。工具参数保留两类选项，未开启 `skills.mutation.enabled` 时请求发布 Mutation 返回 `mutation_reload_disabled` |
+| 启用 Skills，显式声明该节 | `explicit` 模式，未填写的开关均为 `false`。只暴露允许发布的类型。Mutation 还要求 `skills.mutation.enabled=true`。没有可发布的类型时不注册工具 |
+
+例如，保留现有执行权限，只允许发布 Query 时可写入以下设置。
+
+```toml
+[skills.publication]
+query = true
+mutation = false
+```
+
+允许发布 [Query](QUERY_SKILL_RELOAD_ZH.md) 时，`reload_skills()` 默认更新 Query 定义和 SQL。允许发布 [Mutation](MUTATION_SKILL_RELOAD_ZH.md) 时，必须显式指定 `skill_type="mutation"`，这可能执行入口 Python 并使受影响的待确认预览失效。仅允许发布 Mutation 时，省略参数会被拒绝。每个实例独立发布，普通业务调用不重新读取定义文件。
+
+配置、密钥及共享依赖变更需重启目标进程。可在 `config explain` 的 `effective.skills` 下核对 `publication`，重启后刷新 Host 工具目录并确认实际可用参数。
 
 ## 默认值与限制
 
@@ -42,11 +86,13 @@ sql-safety-executor config explain --config /path/server.toml
 | `observability.logging.level` / `path` | INFO / 不写日志文件，服务日志到 stderr |
 | `observability.telemetry.enabled` / `path` / `sample_rate` | false / `../logs/tool_calls.jsonl` / 1.0，范围 [0,1] |
 | `connections.<id>.sqlite.progress_handler_interval` | 100，正整数 |
+| `connections.<id>.mysql.port` / `tls_ca` | 均省略，沿用驱动默认行为。可独立配置整数端口和可信 CA 文件 |
 | `connections.<id>.read.mode` / `tables` / `relations` / `allow_union` | deny / [] / [] / false |
 | `connections.<id>.mutation.enabled` / `skills` | false / [] |
 | `connections.<id>.lifecycle.idle_reclaim_enabled` | false；独立于 Apps 的 MySQL 空闲池回收开关。SQLite 启用时明确拒绝 |
 | `connections.<id>.lifecycle.idle_timeout_seconds` | 1200（20分钟），严格正整数秒；0 不表示禁用，请使用上面的开关 |
 | `skills.enabled` / `directory` | false / `../skills` |
+| `skills.publication.query` / `mutation` | 省略整节沿用旧行为。显式声明该节时默认 false / false，见[发布开关](#skill-publication) |
 | `skills.discovery.default_detail` / `available_only` | summary / true；detail 为 compact、summary、full |
 | `skills.readiness.check_schema` | true；同时影响发现与执行前就绪检查 |
 | `skills.policy.exclude_profiles` | []；严格字符串数组，去首尾空白、转小写并去重；空白项报错。执行限制，不只是隐藏列表 |
@@ -59,6 +105,24 @@ sql-safety-executor config explain --config /path/server.toml
 仅查询超时和连接超时按“内置值 → server 公共默认 → connections 目标值”覆盖。数据库类型、文件、host、user、database、password 不继承其他连接。MySQL 必须声明且仅声明 `mysql`，SQLite 必须声明且仅声明 `sqlite`。`agent_id` 是可伪造审计标签，不是认证主体。
 
 结果截断只限制已取回的响应，不能限制数据库扫描、查询工作量或所有瞬时内存；仍应使用 WHERE/LIMIT/ORDER BY。工具超时也不证明数据库写入已回滚。
+
+<a id="mysql-endpoint"></a>
+
+## MySQL 端口与服务端证书校验
+
+新建只读配置可用 [`init mysql`](FIRST_USE_ZH.md#mysql) 的 `--port` 和 `--tls-ca`。已有配置可在 `connections.toml` 的 `[connections.reporting]` 中合并以下字段，替换示例主机、端口和路径。使用 `[connections.reporting.mysql]` 子表时去掉键名的 `mysql.` 前缀。
+
+```toml
+mysql.host = "reports.example.org"
+mysql.port = 13306
+mysql.tls_ca = "certs/reporting-ca.pem"
+```
+
+- `mysql.port` 接受 1 到 65535 的 TOML 整数。主机和端口分开填写，省略端口时交给驱动选择。
+- `mysql.tls_ca` 要求 PyMySQL ≥ 1.2，使用指定 PEM 文件验证证书链，并按 `mysql.host` 核对服务端身份。填写 IP 时，证书也需覆盖该 IP。服务端不支持 TLS 或校验失败时，连接失败。省略此字段沿用驱动默认行为，不保证加密或身份校验。
+- 手写的相对 CA 路径从连接文件所在目录解析。`init mysql --tls-ca` 将传入的文件路径解析后写成绝对路径。只需提供可信 CA 证书，无需私钥。
+
+`config check` 离线检查驱动和 CA 文件。`mysql_tls_requires_pymysql_1_2` 提示核对服务环境中的驱动，`tls_ca_unavailable_or_invalid` 提示检查路径、权限和 PEM 内容。`verified_mysql_tls_requested=true` 只表示已配置校验。更新 CA 后重启服务，在实际 Host 中对指定别名调用 `check_connection` 检查握手，再用同一别名复验获准查询。[隔离验证与限制](../validation/v3.9/MYSQL_ENDPOINT_ZH.md)
 
 <a id="mysql-idle-reclaim"></a>
 ## MySQL 空闲连接回收（v3.8.3）
@@ -112,13 +176,13 @@ python -m sql_safety_executor doctor sqlite --require-module fts5 --json
 | `No module named sql_safety_executor` | 确认已经安装服务包，并在 Host 中原样使用 `doctor` 显示的虚拟环境路径。将 `.venv-mcp/bin/python` 的符号链接解析为基础 Python 路径会失去虚拟环境里的包。 |
 | 终端检查通过，Host 仍提示版本过低 | 对照 Host 保存的 `command`、环境变量和实际运行位置（如 Windows、WSL 或容器）。重新连接后在**示例库** `demo` 调用 `query` 执行 `SELECT sqlite_version() AS runtime, COUNT(*) AS n FROM orders`，核对版本和 5 行订单。 |
 
-有网络时可按[快速开始](../../README_ZH.md#sqlite-quickstart)将项目安装到新目录 `.venv-mcp`，保留旧 `.venv` 和系统 Python。示例使用 [uv 受管 Python](https://docs.astral.sh/uv/concepts/python-versions/#requiring-or-disabling-managed-python-versions) 和 [独立项目环境](https://docs.astral.sh/uv/concepts/projects/config/#project-environment-path)。`uv sync` 默认移除目标环境里的多余包，请为服务使用单独的环境。同步后直接用该环境的 Python 启动。另开终端运行 `uv run` 时，若未指定 `UV_PROJECT_ENVIRONMENT`，它可能又选用 `.venv`。
+有网络时可按[首次使用](FIRST_USE_ZH.md)中的源码安装步骤创建独立环境，保留旧 `.venv` 和系统 Python。下文以 `.venv-mcp` 为例，请替换成实际目录。使用 [uv 受管 Python](https://docs.astral.sh/uv/concepts/python-versions/#requiring-or-disabling-managed-python-versions) 时可配合[独立项目环境](https://docs.astral.sh/uv/concepts/projects/config/#project-environment-path)。`uv sync` 默认移除目标环境里的多余包，请为服务使用单独的环境。同步后直接用该环境的 Python 启动。另开终端运行 `uv run` 时，若未指定 `UV_PROJECT_ENVIRONMENT`，它可能又选用 `.venv`。
 
 若下载大包时显示读取超时，可在这一次同步时增大 [`UV_HTTP_TIMEOUT`](https://docs.astral.sh/uv/reference/environment/#uv_http_timeout)（默认 30 秒），并用 [`UV_CONCURRENT_DOWNLOADS`](https://docs.astral.sh/uv/reference/environment/#uv_concurrent_downloads) 降低同时下载的数量。一次慢速网络实测使用 600 秒和 2 路下载后完成。先确认下载源与代理可用，离线机器可直接采用下一节的做法。
 
 ### 同版本换包时保留回退路径
 
-多个开发包可能都标为 v3.8.4。在已有环境里执行 `pip install` 时，安装器可能跳过同版本的新 wheel。[切换演练](../validation/v3.8/V3_8_4_AGENT_EVAL_2026_12_20_ZH.md#same-version)中，旧包和新包都能查到示例库的 5 行订单。仅凭这个数字、版本号或 `doctor` 的运行库结果无法确认部署的是哪份包。
+在已有环境里执行 `pip install` 时，安装器可能跳过同版本的新 wheel。[v3.8.4 切换演练](../validation/v3.8/V3_8_4_AGENT_EVAL_2026_12_20_ZH.md#same-version)中，旧包和新包都能查到示例库的 5 行订单。仅凭这个数字、版本号或 `doctor` 的运行库结果无法确认部署的是哪份包。
 
 1. 保留旧解释器、依赖、启动命令、配置、外置 Skill 和它们的相对目录关系。若要精确部署某份 wheel，核对其 SHA-256 与可信发布记录，在新环境直接安装该文件。已有 `.venv-mcp` 时可将下文的目标改为 `.venv-mcp-next`。从源码执行 `uv sync` 时应固定提交和锁文件，设置 `UV_PROJECT_ENVIRONMENT` 指向新目录。源码安装有自己的构建记录。
 2. 用新解释器依次检查启动命令、运行库、配置和实际报表。保留目标解释器路径、包散列和验证结果。在切换窗口更新 Host 的启动路径，重新连接后核对工具说明和关键业务结果。
@@ -126,8 +190,8 @@ python -m sql_safety_executor doctor sqlite --require-module fts5 --json
 
 ### 已有 Python 或离线机器
 
-- **已有满足要求的 Python 和 pip**。用该解释器执行 `python -m venv .venv-mcp`。有可信的项目 wheel 时，执行 `.venv-mcp/bin/python -m pip install /path/to/package.whl`，将路径替换为实际文件名。也可以在项目根目录执行 `.venv-mcp/bin/python -m pip install .`。Windows 改用 `.\.venv-mcp\Scripts\python.exe`。两种方式都需要 pip 能获取依赖。若需复现 `uv.lock`，请使用快速开始或下方离线流程。
-- **同机缓存齐全**。确认 uv 已有受管解释器、项目构建依赖及所有对应平台的运行依赖，给快速开始里的 `uv sync` 增加 `--offline`。先在新目录演练，缺包时保留旧环境。
+- **已有满足要求的 Python 和 pip**。用该解释器执行 `python -m venv .venv-mcp`。有可信的项目 wheel 时，执行 `.venv-mcp/bin/python -m pip install /path/to/package.whl`，将路径替换为实际文件名。也可以在项目根目录执行 `.venv-mcp/bin/python -m pip install .`。Windows 改用 `.\.venv-mcp\Scripts\python.exe`。两种方式都需要 pip 能获取依赖。若需复现 `uv.lock`，请使用[首次使用](FIRST_USE_ZH.md)中的源码安装步骤或下方离线流程。
+- **同机缓存齐全**。确认 uv 已有受管解释器、项目构建依赖及所有对应平台的运行依赖，给源码安装步骤里的 `uv sync` 增加 `--offline`。先在新目录演练，缺包时保留旧环境。
 - **新机器无法联网**。请在与目标环境匹配的联网机器上备齐解释器和 wheel。除操作系统、CPU 架构及 Python 版本外，还要核对 Python ABI 和系统运行库。比如本次 Linux x86_64 实测下载的 `caio` 和 `cryptography` 包都带有 `manylinux_2_34_x86_64` 标签，旧于 2.34 的 glibc 或使用 musl 的系统需要另选兼容的包。
 
 在联网构建机的项目根目录执行以下命令。这里的 `python` 指向匹配目标环境且带 pip 的解释器。使用新的 `dist/offline/` 目录，避免混入旧包。项目的 Git 忽略该目录。
@@ -142,7 +206,7 @@ python -m pip download --only-binary=:all: --no-deps --require-hashes -r dist/of
 
 ```bash
 python -m pip install --no-index --find-links=wheelhouse --require-hashes -r runtime.txt
-python -m pip install --no-index --no-deps wheelhouse/llm_sql_safety_executor_mcp-3.8.4-py3-none-any.whl
+python -m pip install --no-index --no-deps wheelhouse/llm_sql_safety_executor_mcp-3.9.0a1-py3-none-any.whl
 python -m pip check
 python -m sql_safety_executor doctor sqlite
 ```
@@ -159,7 +223,7 @@ python -m sql_safety_executor doctor sqlite
 $bundle = (Resolve-Path -LiteralPath '.\offline' -ErrorAction Stop).Path
 $house = Join-Path $bundle 'wheelhouse'
 $runtime = Join-Path $bundle 'runtime.txt'
-$wheel = Join-Path $house 'llm_sql_safety_executor_mcp-3.8.4-py3-none-any.whl'
+$wheel = Join-Path $house 'llm_sql_safety_executor_mcp-3.9.0a1-py3-none-any.whl'
 uv venv --offline --managed-python --python 3.12.14 .venv-mcp
 if ($LASTEXITCODE -ne 0) { throw '创建环境失败' }
 $python = (Resolve-Path -LiteralPath '.\.venv-mcp\Scripts\python.exe' -ErrorAction Stop).Path
@@ -254,7 +318,7 @@ mysql.password = { value = "literal" }        # 三选一
 
 实际凭据不要提交。私有 `config/*.toml`、`config/secrets/` 已忽略；公开样例仅保留占位或明确的环境引用。配置错误脱敏不替代操作系统文件权限和 Host 的凭据隔离。
 
-本地部署约定：三份私有文件可使用 `config/server.toml`、`config/connections.toml` 和 `config/skills.toml`；密码文件放在 `config/secrets/`，并通过 `{file=...}` 引用。机器专用的 MCP 启动配置使用根目录 `mcp_config.local.json`，本地操作说明使用 `config/LOCAL_SETUP.md`；这两项同样加入 Git 忽略规则。公开的 `mcp_config.json` 保留通用路径占位符。私有 TOML、密钥与本地客户端配置应限制为仅当前用户可读写；复制客户端配置时采用实际已安装 v3.8 的绝对可执行文件路径。
+本地部署可使用 `config/server.toml`、`config/connections.toml` 和 `config/skills.toml`。密码文件放在 `config/secrets/`，并通过 `{file=...}` 引用。机器专用的 MCP 启动配置使用根目录 `mcp_config.local.json`，本地操作说明使用 `config/LOCAL_SETUP.md`，这两项同样加入 Git 忽略规则。公开的 `mcp_config.json` 保留通用路径占位符。私有 TOML、密钥与本地客户端配置应限制为仅当前用户可读写。复制客户端配置时采用实际安装了服务包的 Python 绝对路径。
 
 ## 读取和写入
 
@@ -347,23 +411,25 @@ preview/execute 的人工交互由可信 Host 负责，可用专用 Host 代码�
 
 无 `sys.path` 注入。配置中可指定外部可信目录；解析后定义和源码必须在所声明目录边界内。Python Skill 可以执行任意进程权限内代码；这里不是沙箱。
 
-切换：先生成并 `config check` 新文件，停止旧进程，再用锁定依赖和显式 TOML 启动。未使用令牌随停机失效。回退需要同步恢复代码、依赖和旧配置；出现过不确定写入时，先核对业务状态再决定下一步。
-
 <a id="host-stdio"></a>
 
 ### 更新实际 Host 的启动配置
 
 仓库中的 [mcp_config.json](../../mcp_config.json) 适用于要求顶层 `mcpServers` 的客户端，示例指向仓库的 SQLite 配置。[VS Code 的 `.vscode/mcp.json`](../../README_ZH.md#vscode-stdio) 使用顶层 `servers`。修改模板或私有副本 `mcp_config.local.json` 不会自动更新 Host 已保存的入口。
 
+按上方[离线审阅流程](#离线审阅配置)生成片段后，检查服务名、解释器、配置路径和密码变量名。若密码来自环境变量，Codex 片段列出 `env_vars`，VS Code 使用 `${env:变量名}` 引用，通用 `json` 片段仅生成命令和参数。所有格式都需要 Host 自己取得所引用的变量值。只合并已审阅的服务条目，保留其他服务与本地设置。
+
 Codex 使用 `~/.codex/config.toml`，也可以在受信任项目中使用 `.codex/config.toml`。以下示例采用项目 `config/` 下的私有部署配置。请将两处路径换成 Host 实际启动位置的绝对路径，保留虚拟环境的 Python 入口。
 
 ```toml
 [mcp_servers.sql-safety-executor-mcp]
 command = "/absolute/path/to/project/.venv-mcp/bin/python"
-args = ["-m", "sql_safety_executor", "serve", "--config", "/absolute/path/to/project/config/server.toml"]
+args = ["-I", "-m", "sql_safety_executor", "serve", "--config", "/absolute/path/to/project/config/server.toml"]
 ```
 
 备份后同时更新可执行文件和参数。仍引用已删除 `start_server.py` 的条目会在握手前退出。保存后重新连接服务，必要时重启扩展。从当前 Host 会话调用 `list_connections` 确认目标别名，再通过该别名复验获准报表。运行仓库示例时，主配置换成 `config/examples/sqlite/server.toml` 的绝对路径，按上方[运行库检查](#sqlite-runtime-minimum)核对版本和订单数。离线检查或独立客户端通过，都不能证明原会话已刷新。[Codex 官方 MCP 配置说明](https://developers.openai.com/codex/mcp)
+
+**切换与回退。** 切换前先确认在途写入结果。重启会使未使用的令牌失效。回退时恢复配套的旧解释器、依赖、TOML、密钥引用、证书、Skill 和 Host 入口，重启目标进程，按原别名复验工具与报表。旧加载器可能拒绝新版字段。保留原始配置副本可避免临时删掉发布限制或证书校验。若旧版无法满足当前连接或发布要求，请先暂停切换。回退不撤销已提交的写入，结果不明时先查明业务状态，勿自动重试。
 
 ## v3.8.1 查询错误与发布前接口决定（2026-10-13）
 

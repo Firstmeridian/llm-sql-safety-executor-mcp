@@ -2,9 +2,14 @@
 
 English | [中文](README_ZH.md)
 
-These public v3.8 templates use the server's strict TOML loader and contain no deployment secrets. Run the examples from the repository root with the Python from [Quick Start](../../README.md#sqlite-quickstart). The service environment needs only runtime dependencies.
+These public templates use the server's strict TOML loader and contain no deployment secrets. Run the examples from the repository root with a Python environment containing the service and its runtime dependencies.
 
-The Bash examples use `.venv-mcp/bin/python`. Substitute your own environment's Python if needed. For a single command in PowerShell, use `.\.venv-mcp\Scripts\python.exe`. The wheel contains the service and Viewer. To run outside the checkout, provide your own files and pass the absolute path to `server.toml` with `--config`.
+For a new read-only deployment, see [First use](../../docs/guides/FIRST_USE.md). From v3.9.0a1, the installed package can generate configuration outside the checkout. Choose a new directory under an existing parent. `init` refuses existing directories, even empty ones.
+
+- `init demo` creates its own SQLite database, grants reads on `orders` alone and enables one monthly report. Writes and both kinds of Skill publication are off. Keep this demo unchanged for `doctor demo`.
+- `init sqlite` and `init mysql` generate only `server.toml` and `connections.toml`. Repeat `--table` for each allowed table or view. Skills and writes stay off. SQLite requires an existing file and leaves it unopened. MySQL requires a set password variable and makes no connection.
+
+Use the templates below for the repository database, multiple targets, controlled writes or a field reference. The Bash examples use `.venv-mcp/bin/python`. Substitute your own environment's Python if needed. For a single command in PowerShell, use `.\.venv-mcp\Scripts\python.exe`. Pass the absolute path to `server.toml` with `--config` when configuring a Host.
 
 SQLite templates require the server interpreter to load SQLite 3.53.1 or later when using a SQLite alias. The MySQL template can run independently of the host's SQLite version. [Runtime check and migration](../../docs/guides/CONFIGURATION_ZH.md#sqlite-runtime-minimum)
 
@@ -18,7 +23,7 @@ SQLite templates require the server interpreter to load SQLite 3.53.1 or later w
 | [multi](multi/server.toml) | SQLite `demo` and MySQL `reporting`; default `demo` | Query Skills enabled | Global writes disabled |
 | [mutation](mutation/server.toml) | Separate SQLite `demo_write`; default `demo_write` | Enabled | Only `sample-update-order-status` on `demo_write`; MRTR disabled |
 
-The SQLite demo allows reads from `orders`, `users`, and `products`. The configured MySQL examples and the mutation template limit reads to `orders`. No template enables UNION. Configured table names express permission, and table availability depends on the target database. Query Skill availability also depends on backend, declared scope/profile and schema readiness.
+The repository's `demo` templates allow reads from `orders`, `users`, and `products`. The configured MySQL examples and the mutation template limit reads to `orders`. No template enables UNION. Configured table names express permission, and table availability depends on the target database. Query Skill availability also depends on backend, declared scope/profile and schema readiness.
 
 ## Read and copy the reference templates
 
@@ -43,11 +48,25 @@ Every referenced TOML declares `schema_version = 1`.
 
 - `server.toml` names the connections/optional Skills files and the required default connection. It can also configure tools, output limits, common timeouts, logging and telemetry.
 - `connections.toml` declares each target independently: backend, database identity, credentials, read scope and connection-level mutation permission.
-- `skills.toml` configures trusted definitions, discovery/readiness, global mutation admission, preview tokens, optional MRTR and audit. Omitting its reference disables Skills; a referenced missing file is an error.
+- `skills.toml` configures trusted definitions, discovery, readiness, publication, global mutation admission, preview tokens, optional MRTR and audit. Omitting its reference disables Skills. A referenced missing file is an error.
 
-The server requires `--config`; it does not discover `.env` or accept implicit `DB_*` / `SKILLS_*` overrides. Unknown fields and invalid types fail validation. File paths resolve relative to the TOML that declares them. Configuration, secrets and shared dependencies remain snapshots until restart. `reload_skills()` defaults to Query publication; explicit `skill_type="mutation"` publishes trusted Mutation entries in each receiving instance. See the [Query](../../docs/guides/QUERY_SKILL_RELOAD.md) and [Mutation contracts](../../docs/guides/MUTATION_SKILL_RELOAD.md).
+The server requires `--config`. It does not discover `.env` or accept implicit `DB_*` / `SKILLS_*` overrides. Unknown fields and invalid types fail validation. File paths resolve relative to the TOML that declares them. Restart after changing configuration, secrets or shared dependencies.
 
-`skills.policy.exclude_profiles` accepts an array of strings, trims surrounding whitespace, lowercases and deduplicates them: `["DEMO", " demo "]` excludes `demo`. Empty/whitespace entries are errors; `[]` excludes nothing. Both discovery and execution enforce this policy. With reads denied or an empty read allowlist, even a tableless Query Skill is unavailable. `config check/explain` report safe semantic error codes without exposing configuration values; see the [configuration contract](../../docs/guides/CONFIGURATION_ZH.md).
+`skills.policy.exclude_profiles` accepts an array of strings, trims surrounding whitespace, lowercases and deduplicates them. For example, `["DEMO", " demo "]` excludes `demo`. Empty/whitespace entries are errors and `[]` excludes nothing. Both discovery and execution enforce this policy. With reads denied or an empty read allowlist, even a tableless Query Skill is unavailable.
+
+## Which instances allow Skill publication?
+
+These repository templates omit `[skills.publication]` or leave it commented out. This preserves legacy behavior. With Skills enabled, `multi` allows Query updates and `mutation` allows both kinds. The other templates start with Skills off.
+
+Adding the table to a private `skills.toml` defaults **both** switches to `false`. The following setting keeps startup loading and execution permissions intact and removes `reload_skills` from that instance.
+
+```toml
+[skills.publication]
+query = false
+mutation = false
+```
+
+Enable only the updates you need. With [Query publication](../../docs/guides/QUERY_SKILL_RELOAD.md) allowed, `reload_skills()` defaults to Query. [Mutation publication](../../docs/guides/MUTATION_SKILL_RELOAD.md) also requires `skills.mutation.enabled=true` and an explicit `skill_type="mutation"`. If only Mutation is available, omitting the argument fails. Publication can import trusted Python and invalidate affected previews. Review who can change the directory before enabling it.
 
 ## SQLite: check and start
 
@@ -59,11 +78,22 @@ The SQLite template uses the bundled `sample_data/demo.db` and requires no crede
 .venv-mcp/bin/python -m sql_safety_executor serve --config config/examples/sqlite/server.toml
 ```
 
-`check` and `explain` parse the same configuration and resolve secrets, but do not connect to databases or import business Skills. `explain` redacts secrets and describes effective settings and disabled features. Neither command proves database connectivity or Skill readiness. `serve` starts the stdio MCP process; normally a Host launches it using those arguments.
+`check` and `explain` parse the same configuration and resolve secrets, but do not connect to databases or import business Skills. `explain` redacts passwords and shows effective settings, sources and local paths. Neither command proves database connectivity or Skill readiness. `serve` starts the stdio MCP process. Normally a Host launches it using those arguments.
 
 ## MySQL and multiple targets
 
-Set the MySQL host, user, database and allowed tables for your deployment. Both `mysql` and `multi` explicitly resolve `REPORTING_DB_PASSWORD` from the launching process. For example, in Bash:
+For [a generated MySQL configuration](../../docs/guides/FIRST_USE.md#mysql), use the optional `--port` and `--tls-ca` flags as needed. In a private copy of `mysql` or `multi`, set the host, user, database and allowed tables under `[connections.reporting]`. You can add either or both of these keys.
+
+```toml
+mysql.port = 13306
+mysql.tls_ca = "certs/reporting-ca.pem"
+```
+
+- Use a TOML integer from 1 to 65535. Keep the port separate from `mysql.host`. Omit it for the driver default.
+- The trusted PEM file resolves relative to `connections.toml`. With PyMySQL ≥ 1.2, this setting requires TLS, verifies the certificate chain and checks the host name or IP address. Omitting `mysql.tls_ca` leaves the driver defaults in place, with no guarantee of encryption or identity verification.
+- `config check` checks the driver and CA file offline. Restart after replacing the CA. Use `check_connection` on the selected alias to test the handshake, then run an authorized read on that alias.
+
+Both `mysql` and `multi` resolve `REPORTING_DB_PASSWORD` from the launching process. In Bash you can check the public files with the following commands.
 
 ```bash
 read -r -s -p "Reporting database password: " REPORTING_DB_PASSWORD
@@ -131,7 +161,22 @@ For the reference files as provided, only the active SQLite path needs to change
 
 `config/*.toml`, `config/secrets/` and `mcp_config.local.json` are ignored; `config/examples/` is public and tracked. Other custom locations need their own ignore rules. Python Skills are trusted code; directory containment does not sandbox them. Use explicit, reviewed paths.
 
-Check the local copy before pointing your Host at its absolute `server.toml` path. Stop the old process before switching versions. Rollback requires matching code, dependencies and configuration together. For every field, default and old-to-new mapping, see the [configuration and migration guide](../../docs/guides/CONFIGURATION_ZH.md); see also the [client guide](../../docs/guides/TEST_MCP_CLIENT_GUIDE.md) and [validation limits](../../docs/validation/v3.8/V3_8_VALIDATION_ZH.md).
+## Review and switch configurations
 
+Use the intended service interpreter. Substitute your own paths and skip `plan` for a first deployment.
+
+```bash
+.venv-mcp/bin/python -m sql_safety_executor config schema connections
+.venv-mcp/bin/python -m sql_safety_executor config check --config /new/server.toml --json
+.venv-mcp/bin/python -m sql_safety_executor config plan --baseline /old/server.toml --config /new/server.toml --json
+.venv-mcp/bin/python -m sql_safety_executor config host --config /new/server.toml --format codex
+```
+
+1. `schema` prints a JSON Schema for `server`, `connections` or `skills` for editor completion. Use `check` to verify the whole setup, including the default alias, read scope, write settings and `skills.publication`.
+2. `plan` loads both sets of files in the current environment. Review changed fields and the `before` and `after` policies. It applies nothing and skips database, certificate and Skill contents. A clean comparison cannot verify a running Host or detect the previous value of a shared password variable.
+3. `host` prints a snippet for `codex`, `vscode` or `json` without editing client files. Check paths and variable names. Supply password variables in the Host environment. Keep a copy of the old entry and merge only the reviewed service.
+4. Resolve any pending write outcomes before switching. Restart the target service, refresh its tools and check the alias and an authorized report in the actual Host. Restart invalidates unused previews. To roll back, restore the matching interpreter, dependencies, configuration, certificates, Skills and Host entry, then restart and verify again. Committed writes persist.
+
+See the [configuration and migration guide](../../docs/guides/CONFIGURATION_ZH.md), [client guide](../../docs/guides/TEST_MCP_CLIENT_GUIDE.md) and [validation limits](../../docs/validation/v3.8/V3_8_VALIDATION_ZH.md).
 
 v3.8.2 also supports component-based `read.relations` and a complete optional `mysql.sql_mode` array. See the [current configuration contract](../../docs/guides/CONFIGURATION_ZH.md#v382结构化声明与会话约定). These examples retain simple grants; runtime dependencies include pinned SQLGlot.

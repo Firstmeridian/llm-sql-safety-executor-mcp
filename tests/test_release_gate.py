@@ -48,6 +48,7 @@ def test_matching_identity_still_does_not_authorize_automatic_reuse():
 @pytest.mark.parametrize('relative', [
     'skills/sample/mutation.py', 'skills/sample/query.sql',
     'skills/sample/skill_def.md', 'skills/sample/references/transitions.md',
+    'agent-skills/setup-sql-safety-executor/SKILL.md', 'agent-skills/setup-sql-safety-executor/agents/openai.yaml',
     'tests/fixtures/scoped/query.sql', 'tests/fixtures/scoped/skill_def.md',
     'tests/fixtures/apps/read-results.json', 'tests/fixtures/apps/export.csv',
     'frontend/src/main.ts', 'frontend/package.json', 'frontend/package-lock.json',
@@ -469,7 +470,7 @@ def test_dependency_and_source_changes_trigger_explicit_live_workflow(event):
     workflow = yaml.load((gate.ROOT/'.github/workflows/release-contracts.yml').read_text(), Loader=yaml.BaseLoader)
     assert 'workflow_dispatch' in workflow['on']
     assert {'pyproject.toml', 'uv.lock', '.python-version', '.github/workflows/ci.yml',
-            'src/**', 'skills/**', 'tests/**', 'frontend/**', 'scripts/validation/**',
+            'src/**', 'skills/**', 'agent-skills/**', 'tests/**', 'frontend/**', 'scripts/validation/**',
             'scripts/verify_installed.py', '.gitignore', '.gitattributes', 'README.md', 'README_ZH.md',
             'config/examples/**', 'examples/**', 'scripts/dev/**', 'sample_data/demo.db',
             'scripts/setup_sqlite_demo.py', 'mcp_config.json',
@@ -509,3 +510,18 @@ def test_sqlite_ci_checksum_failure_preserves_existing_library(tmp_path, monkeyp
     with pytest.raises(SystemExit, match="Unexpected SQLite archive"):
         build_ci_sqlite.main()
     assert library.read_bytes() == b"previous"
+
+
+def test_onboarding_assets_are_runtime_inputs(tmp_path):
+    from scripts.validation.input_identity import runtime_identity
+
+    root = tmp_path / "onboarding" / "templates"
+    root.mkdir(parents=True)
+    for name in ("query.sql", "skill_def.md", "server.toml"):
+        path = root / name
+        relative = path.relative_to(tmp_path).as_posix()
+        path.write_text("original")
+        before = runtime_identity(tmp_path)
+        assert relative in before
+        path.write_text("updated")
+        assert before[relative] != runtime_identity(tmp_path)[relative]
