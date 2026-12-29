@@ -58,7 +58,7 @@ def validation_identity(root: Path) -> dict[str, str]:
         ('config/examples', {'.toml'}),
         ('examples', {'.py'}),
         ('scripts/dev', {'.py'}),
-        ('scripts/validation', {'.py', '.yml', '.yaml'}),
+        ('scripts/validation', {'.py', '.yml', '.yaml', '.html'}),
         ('.github/workflows', {'.py', '.yml', '.yaml'}),
         ('frontend', FRONTEND_SUFFIXES),
     )

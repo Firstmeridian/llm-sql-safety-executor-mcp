@@ -17,6 +17,8 @@
 
 ## 设计与安全
 
+- [Agent 报表评测入门](guides/AGENT_BENCHMARK_ZH.md) · [English](guides/AGENT_BENCHMARK.md)。离线查看交付、正确停止、逐轮调用和费用。
+- [v3.8.4 之后的产品开发计划（提案）](architecture/PRODUCT_ROADMAP_ZH.md)。从首次安装和报表交付，到人和 Agent 共同维护配置。
 - [v3.8 安全边界](security/V3_8_SECURITY.md)：可信 Python/Host、MRTR、单进程状态、审计与不确定结果。
 - [设计风险登记](security/DESIGN_RISK_REGISTER_ZH.md) / [English](security/DESIGN_RISK_REGISTER.md)。
 - [Skills 安全策略](security/SAFETY.md)：原扩展治理约定；适用版本和当前契约入口见文首。

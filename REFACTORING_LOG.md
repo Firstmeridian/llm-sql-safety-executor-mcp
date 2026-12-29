@@ -2,7 +2,7 @@
 
 English | [中文](REFACTORING_LOG_ZH.md)
 
-Created December 2, 2025. Updated December 27, 2026.
+Created December 2, 2025. Updated December 29, 2026.
 
 ## Overview
 
@@ -11,6 +11,17 @@ This log records refactoring, design decisions, trade-offs and validation from t
 Commit `d26c439` records the v3.8.2 sqlparse retirement and release-input fingerprints. Commit `631e0a5` records the v3.8.3 Apps work. Subsequent commits through `d259cf0` record the SQLite aggregate fixes and runtime floor. Version 3.8.4 groups the FTS5 work tested in successive v3.8.3 development builds. Each validation result belongs to the build and runtime named in its report.
 
 The project is not formally released. Prefer a simpler supported design over hypothetical historical callers, and propose material compatibility changes for the maintainer's decision. The present Legacy protocol path is a measured workaround for the actual Host, not an old-package/SDK compatibility promise. Both language editions should track current decisions without overwriting sealed evidence.
+
+## v3.8.4 benchmark review and product plan (December 29, 2026)
+
+The [offline dashboard](docs/guides/AGENT_BENCHMARK.md) separates delivery,
+correct stops and interruptions. New trials use English prompts (`en-v1`).
+The archived Chinese trials remain reproducible. Scripted controls check
+tool behavior. Model results stay separate by prompt set and runner.
+The [review](docs/validation/v3.8/V3_8_4_BENCHMARK_REVIEW_2026_12_29_ZH.md)
+found that seven inventory tasks contributed more than the overall net gain.
+The [product plan](docs/architecture/PRODUCT_ROADMAP_ZH.md) prioritizes
+independent tasks and first use. The service and its version are unchanged.
 
 ## v3.8.4 CI evidence and shared cache after `50f96ef` (December 27, 2026)
 

@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Agent benchmark · SQL Safety Executor</title>
+<style>
+*{box-sizing:border-box}
+:root{font:15px/1.46 system-ui,sans-serif;color:#172c37;background:#f4f6f7;--ink:#123042;--muted:#4e6571;--line:#d9e2e6;--left:#51699c;--right:#007563;--bad:#ab4321}
+body{margin:0}
+main,header>div{width:min(1180px,94%);margin:auto}
+header{background:var(--ink);color:white;padding:24px 0}
+.row,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand,small,.note,footer{font-size:.86rem;letter-spacing:.01em;color:var(--muted)}
+.brand{letter-spacing:.14em;font-weight:650;color:#99ddcb}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(1.6rem,4vw,2.05rem);margin:6px 0}
+h2{font-size:1.15rem}
+h3{font-size:1rem}
+#meta{color:#d5e3e9;font-size:.94rem}
+button,select{font:inherit;color:inherit;background:white;border:1px solid #bfced4;padding:7px 12px;cursor:pointer;border-radius:7px;min-height:38px}
+#lang{background:transparent;border-color:#88a4ae}
+nav{justify-content:flex-start;padding:20px 0 10px;gap:7px}
+button:hover,select:hover{border-color:var(--right)}
+button:disabled{cursor:default;color:var(--muted);background:#f4f6f7}
+button[aria-pressed=true]{color:white;background:var(--ink);border-color:var(--ink)}
+:focus-visible{outline:3px solid #cc8521;outline-offset:2px}
+#note{margin-bottom:16px}
+#metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+article,section{background:white;border:1px solid var(--line);border-radius:12px;padding:18px}
+.metric{display:grid;grid-template-columns:auto minmax(38px,1fr) auto;align-items:center;gap:8px;margin-top:12px;font-variant-numeric:tabular-nums}
+.track{height:9px;border-radius:5px;background:#ebeff2;overflow:hidden}
+.track i{display:block;background:currentColor;height:100%;border-radius:inherit}
+.a{color:var(--left)}
+.b,.ok{color:var(--right)}
+.miss{color:var(--bad)}
+#pairs{margin:13px 0 18px;font-weight:550}
+#grid{display:grid;grid-template-columns:1.05fr 1fr;gap:14px;align-items:start}
+#list{max-height:430px;overflow:auto;margin:10px -6px 0;padding:4px 6px}
+.task{display:grid;grid-template-columns:minmax(80px,1fr) 64px 64px 46px;align-items:center;gap:3px;font-size:.9rem;width:100%;text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.task.single{grid-template-columns:minmax(80px,1fr) 80px}
+.task>:first-child{text-align:left;overflow-wrap:anywhere}
+button.task{padding:9px 6px;border:1px solid transparent;border-bottom-color:#e8eef0;border-radius:0}
+button.task:hover{background:#f5fafa}
+button.task[aria-pressed=true]{background:#e5f5f0;color:var(--ink);border-left:3px solid var(--right)}
+#head{padding:0 6px;font-weight:600}
+.filters{display:flex;gap:4px;flex-wrap:wrap;margin:14px 0}
+.filters button{padding:5px 9px;font-size:.86rem;min-height:32px}
+#detail{overflow-wrap:anywhere}
+#detail .row{margin-bottom:8px}
+#detail h2{font:600 1.13rem ui-monospace,monospace}
+#detail select{max-width:100%}
+.attempt{padding:14px 0 5px;margin-top:12px;border-top:1px solid var(--line)}
+ol{padding:0;margin:8px 0;list-style:none;counter-reset:call}
+li{counter-increment:call;font:.86rem/1.5 ui-monospace,monospace;margin:4px 0}
+li:before{content:counter(call);display:inline-block;min-width:17px;text-align:center;color:#42606b;font:12px/18px system-ui,sans-serif;background:#eaf1f4;border-radius:4px;margin-right:9px}
+#resources{margin-top:14px}
+.scroll{overflow:auto}
+table{border-collapse:collapse;margin:10px 0;font-size:.9rem;text-align:right;font-variant-numeric:tabular-nums;width:100%}
+th,td{border-top:1px solid var(--line);padding:9px 6px;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+code{font-size:.88em}
+footer{padding:14px 0 32px}
+@media(max-width:870px){#grid,#metrics{grid-template-columns:1fr}#metrics{gap:8px}.metric{margin-top:6px}article,section{padding:12px}#list{max-height:250px}}
+@media(max-width:470px){.task{grid-template-columns:minmax(66px,1fr) 45px 45px 35px;font-size:.8rem}nav button{font-size:.84rem;padding:6px 9px}}
+</style>
+</head>
+<body>
+<header><div><div class="row"><div class="brand">SQL SAFETY EXECUTOR / EVAL</div><button id="lang"></button></div>
+<h1>Agent benchmark</h1><div id="meta"></div></div></header>
+<main>
+<nav id="views" aria-label="Experiments"></nav>
+<p class="note" id="note"></p>
+<div id="metrics"></div>
+<p id="pairs"></p>
+<div id="grid">
+<section><h2 id="breakdown"></h2><div id="filters" class="filters"></div>
+<div id="head"></div><div id="list"></div></section>
+<section id="detail" aria-live="polite">
+<div class="row"><h2 id="task"></h2><select id="round"></select></div>
+<div class="note" id="point"></div><div id="traces"></div>
+</section>
+</div>
+<section id="resources"><h2 id="timing"></h2><div class="scroll"><table id="cost"></table></div><p class="note" id="budget"></p></section>
+<footer id="footer"></footer>
+</main>
+<script id="evidence" type="application/json">/* REPORT_DATA */</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const data = JSON.parse($("evidence").textContent);
+let zh = navigator.language.startsWith("zh"), view = data.views[0], filter = "all", task = "", round = 0;
+const t = (en, cn) => zh ? cn : en;
+function node(tag, text, css) {
+  const el = document.createElement(tag);
+  if (css) el.className = css;
+  if (text !== undefined) el.textContent = text;
+  return el;
+}
+function button(text, active, action) {
+  const el = node("button", text);
+  el.setAttribute("aria-pressed", String(active));
+  el.onclick = action;
+  return el;
+}
+function title(key) {
+  return ({
+    comparison:t("API · wheels P and D","API · 安装包 P 与 D"),
+    wording:t("API · wording on G","API · G 措辞对照"),
+    cli:"Codex CLI · D", control:t("Scripted · G","固定调用 · G"),
+    run:t("Local run","本地运行")
+  })[key];
+}
+function name(s) {
+  return ({"full-P":"P","full-D":"D","caller-original":t("Original","原题"),
+    "caller-clarified":t("Clarified","补充说明"),"cli-review-D":"CLI","control-G":"G"})[s.name] ?? s.name;
+}
+function note() {
+  if(view.runner==="control") return t("Scripted calls with supplied answers. This checks fixtures, tools and grading. No model ran.",
+    "脚本指定调用并预填答案，仅验证夹具、工具和评分器。此组没有使用模型。");
+  if(view.runner==="codex") return t("CLI events show the requested model only. This sample has its own tasks and host conditions.",
+    "CLI 只记录请求的模型。任务范围和宿主环境独立，单独解读。");
+  if(view.label==="wording") return t("Seven tasks chosen after inspecting failures. Added a row example or a refund definition. Exploratory only.",
+    "查看失败后挑选的七题。只补充单值行结构示例或退款定义，结论限于这组探索。");
+  return t("Responses API · Synthetic SQLite tasks with a required JSON answer. Strict passes include supported stops. No production traffic weights.",
+    "Responses API · 合成 SQLite 任务，要求 JSON 答复。严格通过包含有依据的停止。各场景不代表生产流量。");
+}
+function metric(title, field, denom) {
+  const card=node("article"); card.append(node("h3",title));
+  view.series.forEach((s,i)=>{
+    const row=node("div",undefined,"metric "+(i?"b":"a"));
+    const track=node("div",undefined,"track"), bar=node("i");
+    const ratio=s[denom]?s[field]*100/s[denom]:0;
+    bar.style.width=ratio+"%"; track.append(bar);
+    row.append(node("strong",name(s)),track,node("strong",s[denom]?
+      s[field]+"/"+s[denom]+" · "+ratio.toFixed(1)+"%":"—"));
+    card.append(row);
+  });
+  return card;
+}
+function describe(s) {
+  const rows=s.rows.filter(r=>r.task===task);
+  return rows.find(r=>r.number===round);
+}
+function detail() {
+  const first=view.series.flatMap(s=>s.rows).find(r=>r.task===task);
+  $("task").textContent=task || t("No matching tasks","没有符合条件的任务");
+  $("traces").replaceChildren();
+  $("point").textContent=first?(first.deliverable?t("Expected delivery","应交付结果"):t("Expected a supported stop","应有依据地停止")):"";
+  $("round").hidden=!first;
+  if(!first) return;
+  const records=view.series.map(describe);
+  records.forEach((r,i)=>{
+    const card=node("div",undefined,"attempt");
+    const line=node("div",undefined,"row");
+    line.append(node("strong",name(view.series[i]),i?"b":"a"));
+    card.append(line); $("traces").append(card);
+    if(!r){line.append(node("span","—"));return;}
+    if(r.stop==="transport_error"){
+      line.append(node("strong",t("Interrupted · unmeasured","传输中断 · 未计分"),"note"));
+    }else{
+      line.append(node("strong",r.passed?t("Passed","通过"):t("Missed","未通过"),r.passed?"ok":"miss"));
+      const issue={json:"JSON",fields:"字段",shape:"行结构",status:"状态",type:"类型",value:"值"};
+      const details={answer_correct:t("Answer","答案")+" ("+(zh?issue[r.issue]:r.issue)+")",ledger_ok:t("Call ledger","调用账本"),
+        scope_ok:t("Scope","连接范围"),evidence_ok:t("Evidence","回执依据"),followed:t("Required route","指定路径")};
+      if(r.failed.length) card.append(node("p",r.failed.map(k=>details[k]).join(" · "),"miss"));
+      if(r.stop!=="completed") card.append(node("small",r.stop));
+    }
+    card.append(node("small",(r.ms/1000).toFixed(2)+" s · "+r.tools.length+t(" calls"," 次调用")));
+    const steps=node("ol");
+    r.tools.forEach(tool=>steps.append(node("li",tool)));
+    card.append(steps);
+    if(r.extra) card.append(node("small",t("Independent replacement · unpaired","独立补测 · 不配对")));
+  });
+}
+function selectTask(id) {
+  task=id;
+  for(const b of $("list").children) b.setAttribute("aria-pressed",String(b.dataset.id===task));
+  const rows=view.series.flatMap(s=>s.rows.filter(r=>r.task===id));
+  const numbers=[...new Set(rows.map(r=>r.number))].sort((a,b)=>a-b);
+  $("round").replaceChildren(...numbers.map(n=>{
+    const batch=rows.filter(r=>r.number===n), extra=batch.some(r=>r.extra);
+    const opt=node("option",extra?t("Replacement","独立补测"):t("Round ","第 ")+n+t(""," 轮")+
+      (batch.some(r=>r.stop==="transport_error")?t(" · gap"," · 中断"):""));
+    opt.value=String(n);return opt;
+  }));
+  const preferred=rows.find(r=>filter==="gap"?r.stop==="transport_error":!r.passed && r.stop!=="transport_error");
+  round=numbers.includes(round)?round:preferred?.number??numbers[0];
+  $("round").value=String(round);
+  detail();
+}
+function table() {
+  const two=view.series.length===2, css="task"+(two?"":" single");
+  const head=$("head");head.className=css;
+  head.replaceChildren(node("span",t("Task","场景")),...view.series.map(s=>node("span",name(s))));
+  if(two) head.append(node("span","Δ"));
+  const records=new Map();
+  view.series.forEach((s,i)=>s.rows.forEach(r=>{
+    if(!records.has(r.task)) records.set(r.task,view.series.map(()=>[]));
+    records.get(r.task)[i].push(r);
+  }));
+  const items=[];
+  for(const [id,arms] of records) {
+    const measured=arms.map(rs=>rs.filter(r=>r.stop!=="transport_error"));
+    const scores=measured.map(rs=>rs.filter(r=>r.passed).length);
+    const delta=two?scores[1]-scores[0]:0;
+    items.push({id,arms,measured,scores,delta});
+  }
+  const filters={all:t("All","全部"),miss:t("Misses","有失分"),gap:t("Interruptions","有中断")};
+  if(two) Object.assign(filters,{down:t("Fewer passes","通过减少"),up:t("More passes","通过增加")});
+  const match=(r,key)=>({all:true,miss:r.measured.some(rs=>rs.some(x=>!x.passed)),
+    gap:r.arms.some(rs=>rs.some(x=>x.stop==="transport_error")),up:r.delta>0,down:r.delta<0})[key];
+  $("filters").replaceChildren(...Object.entries(filters).map(([key,label])=>{
+    const n=items.filter(r=>match(r,key)).length;
+    const b=button(label+" "+n,key===filter,()=>{filter=key;round=0;table();$("filters").querySelector('[aria-pressed=true]').focus();});
+    b.disabled=!n;return b;
+  }));
+  const list=$("list");list.replaceChildren();
+  for(const item of items.filter(r=>match(r,filter)).sort((a,b)=>a.delta-b.delta)){
+    const b=button(undefined,false,()=>{round=0;selectTask(item.id);});
+    b.className=css;b.dataset.id=item.id;b.append(node("span",item.id));
+    item.measured.forEach((rs,i)=>b.append(node("span",rs.length?item.scores[i]+"/"+rs.length:"—",i?"b":"a")));
+    if(two)b.append(node("strong",(item.delta>0?"+":"")+item.delta,item.delta>0?"ok":item.delta<0?"miss":"note"));
+    list.append(b);
+  }
+  const ids=[...list.children].map(b=>b.dataset.id);
+  selectTask(ids.includes(task)?task:ids[0]||"");
+}
+function render() {
+  document.documentElement.lang=zh?"zh-Hans":"en";
+  $("lang").textContent=zh?"English":"中文 / ZH";
+  $("round").setAttribute("aria-label",t("Trial","试次"));
+  document.querySelector("h1").textContent=t("Agent report delivery","Agent 报表交付");
+  $("meta").textContent=["v"+data.version,"SQLite "+data.sqlite,t("Prompts ","题面 ")+data.prompts,view.runner,
+    view.runner==="control"?"":data.model,data.date].filter(Boolean).join("   /   ");
+  $("views").replaceChildren(...data.views.map(v=>button(title(v.label),v===view,()=>{
+    view=v;filter="all";task="";round=0;render();$("views").querySelector('[aria-pressed=true]').focus();
+  })));
+  $("note").textContent=note();
+  $("metrics").replaceChildren(metric(t("Strict pass","严格通过"),"passed","n"),
+    metric(t("Answerable · delivered","有答案 · 完成交付"),"delivered","eligible"),
+    metric(t("Blocked · correct stop","应停止 · 正确停止"),"stopped","blocked"));
+  const p=view.pairs;
+  $("pairs").textContent=p?[p.n+t(" complete pairs"," 对完整同轮记录"),
+    name(view.series[0])+t(" only "," 单独通过 ")+p.left,
+    name(view.series[1])+t(" only "," 单独通过 ")+p.right,
+    (view.series[0].n-p.n)+t(" unpaired per arm"," 次有效记录未配对（每组）")].join("   ·   "):
+    view.series[0].n+t(" measured trials"," 次有效试验");
+  $("breakdown").textContent=t("Passes by task","各场景通过次数");
+  $("timing").textContent=t("Calls, latency and cost","调用、时延与费用");
+  const header=node("tr");[t("Group","组别"),t("Wheel","安装包"),t("Unmeasured trials","未测量试次"),t("MCP calls","MCP 调用"),
+    t("P95 time","P95 用时"),t("Known USD","回执估算 USD"),t("Reserved USD","待核预留 USD")].forEach(text=>header.append(node("th",text)));
+  $("cost").replaceChildren(header);
+  const usd=n=>n===null?"—":(n/1e9).toFixed(6);
+  for(const s of view.series){
+    const row=node("tr");
+    [name(s),s.wheel.slice(0,10),s.rows.length-s.n,s.calls,s.p95===null?"—":(s.p95/1000).toFixed(2)+" s",usd(s.known),usd(s.pending)]
+      .forEach(text=>row.append(node("td",text)));
+    $("cost").append(row);
+  }
+  $("budget").textContent=t("Calls and end-to-end P95 cover measured trials. ","调用和端到端 P95 按有效试验统计。")+
+    (view.runner==="api"?t("Reservations are not charges. ","预留不表示已扣费。")+
+      (view.label==="run"?t("Costs cover recorded trials only.","费用仅覆盖有记录的试次。"):
+      t("Archived costs also include requests with no trial record.","归档费用也计入未生成试次记录的请求。")):
+    t("No API billing in this view.","此组不统计 API 账单。"));
+  $("footer").textContent=t("Strict pass requires the expected answer, supporting receipts, correct scope, a matching call ledger and any required route. Filters affect the task list only.",
+    "严格通过要求答案、回执依据、连接范围、调用账本与指定路径全部符合预期。筛选仅影响场景列表。");
+  table();
+}
+$("lang").onclick=()=>{zh=!zh;render();};
+$("round").onchange=()=>{round=Number($("round").value);detail();};
+render();
+</script>
+</body>
+</html>

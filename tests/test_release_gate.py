@@ -53,6 +53,7 @@ def test_matching_identity_still_does_not_authorize_automatic_reuse():
     'frontend/src/main.ts', 'frontend/package.json', 'frontend/package-lock.json',
     'frontend/vite.config.ts', 'frontend/tests/viewer.spec.ts',
     'scripts/validation/agent_eval/scoring.py', 'scripts/validation/mysql_reports.py',
+    'scripts/validation/agent_dashboard.html',
     'config/examples/sqlite/connections.toml', 'config/examples/mutation/skills.toml',
     'examples/manual_mutation_approval.py', 'scripts/dev/restart_codex_mcp.py',
     'sample_data/demo.db', 'scripts/setup_sqlite_demo.py',

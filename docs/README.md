@@ -17,6 +17,8 @@ Start with the project [README](../README.md) for the motivation, design, quick 
 
 ## Design and safety
 
+- [Agent benchmark quick tour](guides/AGENT_BENCHMARK.md) · [中文](guides/AGENT_BENCHMARK_ZH.md). Explore delivery, correct stops, tool calls and costs offline.
+- [Proposed next steps after v3.8.4 (中文)](architecture/PRODUCT_ROADMAP_ZH.md). First-use trials, configuration and agent-assisted changes.
 - [v3.8 security boundaries](security/V3_8_SECURITY.md): trusted Python/Host, MRTR, single-process state, audit and uncertain outcomes.
 - [Design risk register](security/DESIGN_RISK_REGISTER.md) / [中文](security/DESIGN_RISK_REGISTER_ZH.md).
 - [Skills security policy](security/SAFETY.md): original extension governance, with its version notice and current-contract links.

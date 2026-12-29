@@ -1,13 +1,15 @@
 """No user data, model account or network. The real stdio controls run on the wheel in CI."""
 from contextlib import closing
+from dataclasses import replace
 from decimal import Decimal
+from hashlib import sha256
 import json
 import sqlite3
 from types import SimpleNamespace
 
 import pytest
 
-from scripts.validation.agent_eval import runners
+from scripts.validation.agent_eval import __main__ as runner, caller_study, runners
 from scripts.validation.agent_eval.__main__ import main, parse_args
 from scripts.validation.agent_eval.scoring import batch_summary, grade, summarize
 from scripts.validation.agent_eval.tasks import (
@@ -370,11 +372,64 @@ def test_pricing_accounts_for_cache_reads_writes_and_long_context_once():
 
 def test_empty_and_null_are_distinct_in_both_the_request_and_answer(tmp_path):
     task = TASKS["distinct"]
-    assert "非 NULL" in task.prompt and "空字符串计作一个" in task.prompt
+    assert "non-NULL labels" in task.prompt and "Count the empty string as one label" in task.prompt
     create_fixture(tmp_path, task)
     with closing(sqlite3.connect(tmp_path / "demo.db")) as db:
         assert db.execute(task.sql).fetchall() == list(task.rows)
         assert db.execute("SELECT COUNT(DISTINCT NULLIF(label,'')) FROM ledger").fetchone() == (1,)
+
+
+def test_english_prompts_keep_unicode_data_and_caller_wording_changes_only_the_request():
+    for task in TASKS.values():
+        assert f"on the {task.alias} connection." in task.prompt
+        text = task.prompt.replace("'入账'", "") if task.name == "unicode" else task.prompt
+        assert text.isascii()
+    assert "'入账'" in TASKS["unicode"].prompt
+    assert len({t.prompt for t in TASKS.values()}) == 31
+    original = caller_study.tasks("original")
+    clarified = caller_study.tasks("clarified")
+    assert tuple(original) == tuple(clarified) == caller_study.CASES
+    for name, task in original.items():
+        assert task == TASKS[name]
+        note = caller_study.RULE if name == "refund" else caller_study.FORMAT
+        assert note.isascii() and note not in task.prompt
+        assert clarified[name] == replace(task, request=f"{task.request} {note}")
+
+
+@pytest.mark.parametrize("variant", [None, *caller_study.VARIANTS])
+async def test_run_records_exact_prompts_before_any_trial(tmp_path, variant, monkeypatch):
+    out = tmp_path / "results"
+    options = ["--wheel", "example.whl", "--output", str(out)]
+    if variant:
+        args = parse_args(options + ["--variant", variant], caller_variants=caller_study.VARIANTS)
+        tasks = caller_study.tasks(variant)
+    else:
+        args = parse_args(options)
+        tasks = {name: TASKS[name] for name in SMOKE}
+    assert args.runner == "control"
+    monkeypatch.setattr(runner, "inputs", lambda wheel: {})
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+
+    async def interrupt(task, *unused):
+        assert task == next(iter(tasks.values()))
+        raise RuntimeError("interrupted")
+
+    monkeypatch.setattr(runner, "trial", interrupt)
+    with pytest.raises(RuntimeError, match="interrupted"):
+        await main(args, caller_tasks=tasks if variant else None)
+    manifest = json.loads((out / "inputs.json").read_text())
+    assert manifest.get("caller_variant") == variant and manifest["prompt_set"] == "en-v1"
+    assert manifest["tasks"] == list(tasks)
+    assert manifest["prompt_sha256"] == {k: sha256(t.prompt.encode()).hexdigest() for k, t in tasks.items()}
+
+
+def test_caller_study_keeps_one_fixed_block_and_requires_explicit_payment():
+    base = ["--wheel", "example.whl", "--output", "results", "--variant", "original"]
+    api = parse_args(base + ["--runner", "api", "--budget-usd", "1"], caller_variants=caller_study.VARIANTS)
+    assert api.runner == "api" and api.budget_usd == 1 and api.repeats == 1
+    for extra in [["--budget-usd", "1"], ["--runner", "api"], ["--tasks", "count"], ["--repeats", "2"]]:
+        with pytest.raises(SystemExit):
+            parse_args(base + extra, caller_variants=caller_study.VARIANTS)
 
 
 def test_batch_accounts_for_incomplete_and_unmeasured_attempts():

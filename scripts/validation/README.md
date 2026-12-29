@@ -374,7 +374,8 @@ rules, both root READMEs, the license, and recursive root
 under `config/examples/`, the demo database and setup script, the Host template,
 and Python files in `examples/` and `scripts/dev/` used by tests. Keep private
 copies outside the public example tree. Additions and deletions change that
-identity as well as edits. Bytecode, audit logs and private connection TOMLs are
+identity as well as edits. The HTML template in `scripts/validation` is included.
+Keep generated dashboards outside these inputs. Bytecode, audit logs and private connection TOMLs are
 not collected by this file manifest. Live write evidence records actual MySQL
 version/isolation/engine settings. Equal product hashes alone do not justify
 evidence reuse.
@@ -422,6 +423,13 @@ interpreter availability or native startup. The repository uses LF for text
 to preserve the exact bytes of bundled assets and signed-off evidence.
 
 ## Agent evaluation
+
+[Quick tour](../../docs/guides/AGENT_BENCHMARK.md) · [中文](../../docs/guides/AGENT_BENCHMARK_ZH.md)
+
+Fresh trials use English prompts (`en-v1`). The runner saves the prompt set,
+per-task SHA-256 values and, where applicable, the wording variant in
+`inputs.json`. Keep the original Unicode ledger label. Establish a new baseline
+for each language before attributing a score change to the MCP server.
 
 Use a fresh, normally installed wheel and a matching checkout. From the
 repository root, set `PY` to the **absolute** path to that environment's Python
@@ -500,14 +508,51 @@ reservations separately. The archive uses
 See the [scoring rules](../../docs/guides/MCP_AGENT_BEHAVIOR_VALIDATION_ZH.md#agent-eval)
 and [task definitions](agent_eval/tasks.py).
 
+### View results offline
+
+Run from the repository root. Each output must be a new file in an existing
+directory. Python 3.12+ and the checkout suffice. These commands make no
+network requests, open no application databases and never launch a model.
+
+```bash
+python -B -m scripts.validation.agent_dashboard --output archive.html
+python -B -m scripts.validation.agent_dashboard --run /tmp/sql-controls-new --output control.html
+```
+
+The first command verifies the archive and shows four selected Chinese r2
+experiments. Each replacement stays outside the original pairs. The second
+checks the trial order, coverage and stored summary for one completed English
+run. Use trusted output from this runner. These checks cannot authenticate
+a directory or regrade a discarded answer. For the local view, estimates
+cover recorded trials only. Keep the API request ledger for reconciliation.
+The CI browser check uses the existing Playwright install and Chromium
+with `node frontend/tests/agent-dashboard.mjs archive.html control.html`.
+It expects the full 38-task, one-round English control.
+
+### Compare English caller wording
+
+Use separate new directories for the seven-task blocks. The clarified block
+adds either a scalar row example or a fixture-specific refund definition.
+Keep the same wheel and task order. Alternate block order across rounds.
+
+```bash
+"$PY" -B -m scripts.validation.agent_eval.caller_study --variant original \
+  --runner control --wheel "$WHEEL" --output /tmp/sql-original-new
+"$PY" -B -m scripts.validation.agent_eval.caller_study --variant clarified \
+  --runner control --wheel "$WHEEL" --output /tmp/sql-clarified-new
+```
+
+The controls supply the answers. To measure model behavior, explicitly select
+`--runner api` with a separate budget for each block and account for all blocks.
+
 ### Check the archived experiment offline
 
-Run from the matching checkout with Python 3.12 or newer. No model, database
+Run from the current checkout with Python 3.12 or newer. No model, database
 or credentials are needed for this step.
 
 ```bash
 python -B -m scripts.validation.verify_agent_evidence \
-  docs/validation/v3.8/evidence/agent_eval_20261220 --check-inputs
+  docs/validation/v3.8/evidence/agent_eval_20261220
 ```
 
 This command verifies digests, checks task order and attempt counts, and
@@ -520,35 +565,45 @@ answer, establishing the origin of the archive and checking the invoice
 require separate evidence. The [validation report (中文)](../../docs/validation/v3.8/V3_8_4_AGENT_EVAL_2026_12_20_ZH.md)
 identifies the packages, protocols, unanswered requests and measured limits.
 
-On the matching checkout you can also reproduce the descriptive comparison.
+Only the original checkout matches the **Chinese** r2 task hashes. Use the
+following export to reproduce the descriptive comparison without switching
+branches. The commit must be available locally. The comparison calls
+`verify(..., check_inputs=True)` before calculating the statistics. This is
+the input comparison performed by the verifier's `--check-inputs` option.
 It checks the primary round and task pairs, records unpaired observations,
 separates different forms of recovery, and reports both fixture and prompt
 weighting. This second step requires the original task text.
 
 ```bash
 study=docs/validation/v3.8/evidence/agent_eval_20261220
-python -BI "$study/compare.py"
+old=$(mktemp -d)
+git archive 125997c2a0729c8dff0b22cf6b759128eb37f904 -- scripts/validation/agent_eval \
+  scripts/validation/agent_task_boundaries.py scripts/validation/verify_agent_evidence.py \
+  skills/sample-monthly-sales-report-sqlite "$study" | tar -xf - -C "$old"
+python -BI "$old/$study/compare.py"
 ```
 
-To test the distinction between metadata discovery and data retrieval with an
-installed wheel, run the local control below. It builds disposable synthetic
+To repeat the historical discovery and retrieval check, use the G wheel
+and its installed interpreter with the export above. It builds disposable synthetic
 databases, checks the server call ledger and makes no model requests.
 The [archived results](../../docs/validation/v3.8/evidence/agent_eval_20261220/route-control.json)
 record separate aliases for these steps. An answer with the correct count
 can still fail when discovery used a different connection.
 
 ```bash
-python -BI "$study/route_check.py" dist/*.whl
+"$PY" -BI "$old/$study/route_check.py" "$WHEEL"
 ```
 
-The [caller study](../../docs/validation/v3.8/evidence/agent_eval_20261220/caller_study.py) reuses seven
+The [archived caller study](../../docs/validation/v3.8/evidence/agent_eval_20261220/caller_study.py)
+imports tasks from its surrounding checkout. Run it only from the export
+above to avoid mixing the old clarifications with new prompts. It reuses seven
 fixtures selected after reviewing the original trials. To repeat
 one block, use the installed wheel's interpreter and a new output directory.
 Keep the two variants separate and alternate their order across rounds.
 
 ```bash
-python -BI "$study/caller_study.py" --variant clarified \
-  --wheel dist/*.whl --output /tmp/sql-caller-clarified-new
+"$PY" -BI "$old/$study/caller_study.py" --variant clarified \
+  --wheel "$WHEEL" --output /tmp/sql-zh-caller-clarified-new
 ```
 
 The default runs the scripted control. To measure the model under the

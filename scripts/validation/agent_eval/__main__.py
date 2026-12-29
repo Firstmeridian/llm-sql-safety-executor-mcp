@@ -19,7 +19,7 @@ from zipfile import ZipFile
 
 from .runners import Budget, MODEL, TOKEN_FIELDS, Trace, client_for, codex, control, responses
 from .scoring import batch_summary, grade
-from .tasks import MONTHLY, ROOT, SMOKE, TASKS, create_fixture
+from .tasks import MONTHLY, PROMPT_SET, ROOT, SMOKE, TASKS, create_fixture
 
 
 def digest(path):
@@ -95,8 +95,12 @@ async def trial(task, runner, key=None, budget=None):
         return result
 
 
-async def main(args):
-    tasks = list(TASKS) if args.all else (args.tasks or list(SMOKE))
+async def main(args, *, caller_tasks=None):
+    if caller_tasks is None:
+        names = list(TASKS) if args.all else (args.tasks or list(SMOKE))
+        tasks = {name: TASKS[name] for name in names}
+    else:
+        tasks = caller_tasks
     key = os.environ.pop("OPENAI_API_KEY", None)
     if args.runner != "api":
         key = None
@@ -104,7 +108,12 @@ async def main(args):
         # http.client can include a malformed header's value in its exception.
         raise ValueError("Set OPENAI_API_KEY to a printable ASCII token without whitespace")
     identity = inputs(args.wheel)
-    metadata = {**identity, "runner": args.runner, "tasks": tasks, "repeats": args.repeats}
+    # Preserve the exact prompt identity even if a later call is interrupted.
+    metadata = {**identity, "runner": args.runner, "tasks": list(tasks), "repeats": args.repeats,
+                "prompt_set": PROMPT_SET,
+                "prompt_sha256": {k: sha256(t.prompt.encode()).hexdigest() for k, t in tasks.items()}}
+    if caller_tasks is not None:
+        metadata["caller_variant"] = args.variant
     if args.runner != "control":
         metadata.update(requested_model=MODEL, effort="low")
     if args.runner == "codex":
@@ -122,8 +131,8 @@ async def main(args):
     records = []
     with (out / "trials.jsonl").open("x", encoding="utf-8") as output:
         for rep in range(1, args.repeats + 1):
-            for name in tasks:
-                row = await trial(TASKS[name], args.runner, key, budget)
+            for name, task in tasks.items():
+                row = await trial(task, args.runner, key, budget)
                 row["trial"] = rep
                 print(json.dumps(row), file=output, flush=True)
                 outcome = "pass" if row["passed"] else "miss"
@@ -146,15 +155,22 @@ async def main(args):
     return int(args.runner == "control" and not all(r["passed"] for r in records))
 
 
-def parse_args(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--runner", choices=["control", "codex", "api"], default="control")
+def parse_args(argv=None, *, caller_variants=()):
+    description = ("Run one English caller wording comparison block against an installed wheel. "
+                   "The default control makes no model calls.") if caller_variants else __doc__
+    parser = argparse.ArgumentParser(description=description)
+    runners = ["control", "api"] if caller_variants else ["control", "codex", "api"]
+    parser.add_argument("--runner", choices=runners, default="control")
     parser.add_argument("--wheel", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path, help="New directory for sanitized metrics")
-    selection = parser.add_mutually_exclusive_group()
-    selection.add_argument("--tasks", nargs="+", choices=TASKS, help="Default: six smoke tasks")
-    selection.add_argument("--all", action="store_true")
-    parser.add_argument("--repeats", type=int, default=1)
+    if caller_variants:
+        parser.add_argument("--variant", choices=caller_variants, required=True)
+        parser.set_defaults(repeats=1, tasks=None)
+    else:
+        selection = parser.add_mutually_exclusive_group()
+        selection.add_argument("--tasks", nargs="+", choices=TASKS, help="Default: six smoke tasks")
+        selection.add_argument("--all", action="store_true")
+        parser.add_argument("--repeats", type=int, default=1)
     parser.add_argument("--budget-usd", type=Decimal, help="Required per API run, at most $20")
     args = parser.parse_args(argv)
     if bool(args.budget_usd is not None) != (args.runner == "api"):
