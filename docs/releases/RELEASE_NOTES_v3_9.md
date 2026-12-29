@@ -11,6 +11,10 @@
 - `query` advertises an MCP output schema. Preserve error, typed value, NULL and truncation handling. Read results retain fewer normalized copies while preserving exact total row counts. Full driver retrieval still takes place. The response limits do not bound database work.
 - Development tools include a [setup Skill](../../agent-skills/setup-sql-safety-executor/SKILL.md), [local report draft checks](../guides/QUERY_SKILL_DRAFT.md) and an [offline multi-model comparison](../guides/AGENT_BENCHMARK.md). The setup instructions and evaluation tools live in the checkout. No API key is required for normal use or the scripted controls.
 
+For a dedicated Codex trial, `config host --format codex --codex-required` requests up to 90 seconds of startup time and requires that server. A startup failure can block that client session. Keep the optional default for everyday work. On Unix, `doctor demo` checks local event loop signalling before starting the temporary server.
+
+The [source distribution](../../scripts/validation/README.md#fresh-installation) keeps the tests, offline dashboard inputs and templates. To reproduce older reviews with their original attachments, use a full checkout of the corresponding commit.
+
 ### Upgrade and rollback
 
 1. Keep the previous interpreter, complete configuration, trusted Skill directory and client entry together. Install the candidate separately. Check the actual interpreter with `doctor sqlite` for SQLite.
@@ -28,6 +32,10 @@
 - MySQL 可指定端口与可信 CA。要求校验证书和主机名时，使用 PyMySQL ≥ 1.2 并配置 `mysql.tls_ca`，省略时沿用驱动默认值。连接探测仅在请求 `include_timing=true` 时附上已完成探测的工作线程耗时 `elapsed_ms`，含准备和清理，不含排队。默认回执兼容旧版严格模型。使用新参数前请刷新客户端工具定义。超时和未检查时省略。连通后仍需复验报表。
 - `query` 增加 MCP 输出契约。结果整理阶段少保留一份超出返回范围的数据，保留精确总行数、类型标签、错误与截断语义。驱动仍全量取数，返回上限不限制数据库扫描量。
 - 开发工具另有[安装辅助 Skill](../../agent-skills/setup-sql-safety-executor/SKILL.md)、[本地报表草稿检查](../guides/QUERY_SKILL_DRAFT_ZH.md)和[离线多模型比较](../guides/AGENT_BENCHMARK_ZH.md)。这些工具位于源码检出。日常使用和固定任务验收不需要模型密钥。
+
+专用 Codex 试验可用 `config host --format codex --codex-required` 要求该服务启动就绪，启动超时为 90 秒。失败可能阻断该客户端会话。日常建议保留默认可选模式。类 Unix 系统上的 `doctor demo` 会先检查事件循环使用的本地通知，再启动临时服务。
+
+[源码包](../../scripts/validation/README.md#fresh-installation)保留测试、离线看板输入和模板。复验历史评审及其原始附件时，请检出当时的完整 Git 提交。
 
 ### 升级与回退
 

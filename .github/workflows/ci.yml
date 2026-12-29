@@ -137,6 +137,8 @@ jobs:
           if-no-files-found: warn
       - run: uv run --frozen pyright
       - run: uv build
+      - name: Verify source inputs and wheel contents against the checkout
+        run: .venv/bin/python -B -m scripts.validation.distribution
       - name: Verify installed wheel outside repository
         shell: bash
         run: |

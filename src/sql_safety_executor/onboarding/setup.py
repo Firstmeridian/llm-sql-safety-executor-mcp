@@ -142,12 +142,15 @@ def create(args) -> Path:
         raise
 
 
-def host_snippet(config: Path, host: str, name: str, variables: tuple[str, ...] = ()) -> str:
+def host_snippet(config: Path, host: str, name: str, variables: tuple[str, ...] = (),
+                 *, codex_required: bool = False) -> str:
     """Keep the venv executable path. Resolving its symlink would select a different environment."""
     if not re.fullmatch("[a-zA-Z0-9_-]{1,64}", name):
         raise ConfigError.at(config, "name", "invalid_server_name")
     if any(not re.fullmatch("[a-zA-Z_][a-zA-Z0-9_]*", var) for var in variables):
         raise ConfigError.at(config, "env", "invalid_env_name")
+    if codex_required and host != "codex":
+        raise ConfigError.at(config, "format", "codex_format_required")
     command = str(Path(sys.executable).absolute())
     args = ["-I", "-m", "sql_safety_executor", "serve", "--config", str(config.resolve())]
     if host == "codex":
@@ -155,6 +158,8 @@ def host_snippet(config: Path, host: str, name: str, variables: tuple[str, ...] 
         snippet = f'[mcp_servers.{name}]\ncommand = {_text(command)}\nargs = [{words}]'
         if variables:
             snippet += f'\nenv_vars = {json.dumps(variables)}'
+        if codex_required:
+            snippet += "\nrequired = true\nstartup_timeout_sec = 90"
         return snippet
     entry = {"command": command, "args": args}
     if host == "vscode":

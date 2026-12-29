@@ -30,6 +30,7 @@ HINTS = {
     "invalid_env_name": "Supply the name of a password environment variable, never its value.",
     "invalid_text": "Supply a nonblank value without control characters.",
     "invalid_server_name": "Use 1 to 64 letters, digits, underscores or hyphens.",
+    "codex_format_required": "Use --codex-required only with --format codex.",
     "sqlite_import_failed": "Select a Python build that includes sqlite3.",
     "sqlite_runtime_unsupported": "Run doctor sqlite with the intended Python. Check its linked library.",
     "tls_ca_unavailable_or_invalid": "Check the CA file path and PEM certificates.",
@@ -37,7 +38,7 @@ HINTS = {
     "mysql_tls_requires_pymysql_1_2": "Install the supported PyMySQL driver before requesting verified TLS.",
     "demo_changed": "Create a separate demo in a new directory. No other deployment will be started.",
     "demo_check_failed": "The demo receipt did not match. Check the named step and use a fresh demo for comparison.",
-    "local_signalling_restricted": "The demo session failed and local socket signalling is restricted. Use an approved environment with local IPC and subprocess support.",
+    "local_signalling_restricted": "Local socket signalling is restricted. The temporary MCP session was not started. Keep this demo and use an approved environment with local IPC and subprocess support.",
     "demo_session_failed": "The temporary MCP session failed. Check subprocess permissions, Python installation and machine load. Keep the existing demo.",
     "path_unavailable": "Check the parent directory, file access and path syntax.",
 }

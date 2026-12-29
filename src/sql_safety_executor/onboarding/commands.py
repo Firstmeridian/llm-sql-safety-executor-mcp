@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import argparse
-import asyncio
 import json
 import os
 from pathlib import Path
@@ -57,6 +56,8 @@ def register(commands, doctors) -> None:
             sub.add_argument("--format", choices=("codex", "vscode", "json"), required=True,
                              help="TOML, editor mcp.json, or mcpServers JSON")
             sub.add_argument("--name", default="sql-safety")
+            sub.add_argument("--codex-required", action="store_true",
+                             help="Codex only: wait up to 90s for this server and fail startup if unavailable")
     schema = actions.add_parser("schema", help="Print a JSON Schema for editor completion")
     schema.add_argument("file", choices=SCHEMAS)
 
@@ -70,7 +71,7 @@ def _run(args) -> dict | None:
                 "next_args": next_args, "running_host": "unverified"}
     if args.command == "doctor":
         from .verify import verify_demo
-        return asyncio.run(verify_demo(args.dir))
+        return verify_demo(args.dir)
     if args.action == "schema":
         print(json.dumps(SCHEMAS[args.file].model_json_schema(), indent=2))
         return None
@@ -79,7 +80,8 @@ def _run(args) -> dict | None:
     config = load_config(args.config)
     if args.action == "host":
         variables = tuple(sorted({ref for source, ref in config.password_refs.values() if source == "env"}))
-        print(host_snippet(config.path, args.format, args.name, variables))
+        print(host_snippet(config.path, args.format, args.name, variables,
+                           codex_required=args.codex_required))
         if variables:
             print("Supply these environment variables in your Host before starting the service: "
                   + ", ".join(variables), file=sys.stderr)

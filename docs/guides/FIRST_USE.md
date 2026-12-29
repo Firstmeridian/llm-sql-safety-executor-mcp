@@ -115,6 +115,14 @@ Pick the line for your client. Each prints a snippet. Review the absolute execut
 - [VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration) uses `servers` in `mcp.json`. Keep machine-specific paths local.
 - Try `--format json` for a client using `mcpServers`. Supply required environment variables according to its documentation. Keep passwords out of snippets and chat.
 
+**If Codex cannot see tools on the first turn**, check server startup and the executable. For a dedicated trial, print this alternative and compare it with the original entry. Use only one entry.
+
+```sh
+sql-safety-executor config host --config my-demo/server.toml --format codex --codex-required
+```
+
+This adds `required = true` and `startup_timeout_sec = 90` to that server. Codex normally waits for a live connection when a server is required. Startup failure can prevent the session from opening. Remove both lines after the trial to restore the optional setup for everyday work. Codex also has a separate initial catalog wait for optional servers. Increasing the server timeout alone does not guarantee first-turn discovery. See the [Codex configuration reference](https://developers.openai.com/codex/config-reference/).
+
 Reconnect and try both questions in the same client. Check the connection, data source and daily amounts.
 
 > On demo, use the registered SQLite monthly report for January 2026. Give me daily order counts and revenue plus the monthly totals. Check February too and say whether the request succeeded.
@@ -168,7 +176,8 @@ The [optional setup Skill](../../agent-skills/setup-sql-safety-executor/SKILL.md
 | `sqlite_import_failed` | Use a Python build with a working sqlite3 module for the demo. MySQL-only users can check their own configuration separately |
 | `sqlite_runtime_unsupported` | Read `doctor sqlite --json`. Recreate the environment with a verified Python and regenerate the Host entry |
 | `destination_exists` or `demo_changed` | Keep the current folder. Use a fresh directory for the original demo configuration and report |
-| `local_signalling_restricted` or `demo_session_failed` | Check local process communication, machine load and dependencies in an approved environment. Keep the original demo |
+| `local_signalling_restricted` | The Unix event loop signalling check was denied before starting MCP. Keep the demo and repeat `doctor demo` where local IPC and subprocesses are permitted |
+| `demo_session_failed` | The temporary session failed. Check subprocess permissions, load and dependencies. Keep the demo |
 | `demo_check_failed` | Check the named step against a fresh example. Never substitute documented expectations for a missing result |
 | Tools missing in your client | Check the actual command, inherited variables and reconnection. The shell may use a different interpreter |
 | Windows application control blocks a launcher (`WinError 4551` observed locally) | Record the affected launcher and package source. Confirm permitted deployment methods with the device administrator. Keep system policy in place. A successful install alone cannot prove the launcher works |

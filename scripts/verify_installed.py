@@ -71,6 +71,12 @@ def first_use(directory):
         # macOS /var and Windows short TEMP names can alias the same file.
         supplied = Path(args[-1])
         assert supplied.is_absolute() and supplied.samefile(expected) and supplied.samefile(cfg)
+        if fmt == "codex":
+            required = run("config", "host", "--config", cfg, "--format", fmt, "--codex-required")
+            assert "required" not in entry and "startup_timeout_sec" not in entry
+            assert tomllib.loads(required)["mcp_servers"]["sql-safety"] == {
+                **entry, "required": True, "startup_timeout_sec": 90,
+            }
 
 
 async def check(directory):

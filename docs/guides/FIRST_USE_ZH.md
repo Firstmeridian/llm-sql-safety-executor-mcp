@@ -115,6 +115,14 @@ sql-safety-executor config host --config my-demo/server.toml --format vscode
 - [VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration) 在对应的 `mcp.json` 中合入 `servers` 下的条目。包含个人路径的配置留在本地。
 - 支持 `mcpServers` 的其他客户端可试用 `--format json`。按客户端文档提供所需的环境变量。不要把密码写进片段或聊天。
 
+**Codex 首轮没有发现工具时**，先检查该服务的启动状态和实际解释器。只在专门验证此服务的会话里，可以用以下命令重新生成**同一个条目**，把它与原片段对照。不要同时注册两份。
+
+```sh
+sql-safety-executor config host --config my-demo/server.toml --format codex --codex-required
+```
+
+这会在该服务下加入 `required = true` 和 `startup_timeout_sec = 90`。默认按实际连接判断就绪。若启动失败，依赖它的 Codex 会话也可能无法启动。验证后移除这两行即可恢复默认片段。平时建议使用上面的可选模式，避免其他工作也受影响。Codex 对可选服务另有首轮清单等待时间，单独调长服务超时不能保证首轮就能发现工具。见 [Codex 配置参考](https://developers.openai.com/codex/config-reference/)。
+
 重新连接后在同一会话中试两次，核对实际来源和每天的结果。
 
 > 请使用 demo 连接上的已注册 SQLite 月报，列出 2026 年 1 月每天的订单数、收入和整月合计。再查 2 月，说明是否成功取得结果。
@@ -168,7 +176,8 @@ SQLite 路径必须指向已有文件。MySQL 请使用只读账号。`--tls-ca`
 | `sqlite_import_failed` | Python 缺少可用的 sqlite3 扩展。用完整的 Python 发行版重新建环境。只需 MySQL 时可单独验证 MySQL 配置 |
 | `sqlite_runtime_unsupported` | 查看 `doctor sqlite --json` 的解释器与库版本，换已验证的 Python 新建环境，再更新 Host 片段 |
 | `destination_exists` 或 `demo_changed` | 保留原目录，另选新目录。演示检查只接受原始配置和报表 |
-| `local_signalling_restricted` 或 `demo_session_failed` | 在允许本地进程通信的环境检查，核对机器负载与所装依赖。保留原演示，先排查启动问题 |
+| `local_signalling_restricted` | 类 Unix 系统拒绝了本地协程通知检查，尚未启动临时 MCP。保留演示目录，在允许本地通信和子进程的环境中重做 `doctor demo` |
+| `demo_session_failed` | 临时会话失败。核对子进程权限、机器负载与所装依赖。保留演示目录 |
 | `demo_check_failed` | 检查错误字段对应的步骤，对照全新演示。不要用文档中的预期值代替实际回执 |
 | 客户端看不到工具 | 检查实际启动路径、环境变量与重连状态。终端里的解释器可能与客户端不同 |
 | Windows 应用控制阻止启动器（本机出现过 `WinError 4551`） | 记录被阻止的启动器和安装来源，交由设备管理员确认可用的安装方式。保留系统策略。安装完成并不证明启动器可用 |

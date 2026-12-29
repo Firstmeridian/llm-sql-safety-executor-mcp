@@ -23,6 +23,10 @@ A first CI run exposed equivalent paths with different spellings under macOS and
 
 After a successful initialization, the next commands use the current environment's absolute interpreter. Stop on a failed initialization to avoid exporting an old database entry. MySQL-only users also check the version and leave the checkout before skipping the demo.
 
+Two fresh agents waited for a temporary stdio check on a machine where Unix socket notifications were denied. Diagnose that condition before starting the session. For dedicated Codex trials, `config host --format codex --codex-required` prints an optional alternative that waits for this service. Everyday entries remain optional.
+
+Limit the sdist to build, documentation and validation inputs. Use the corresponding Git checkout for historical attachments. CI [checks](scripts/validation/distribution.py) source membership and bytes along with the complete runtime inventory in the wheel.
+
 ## v3.8.4 benchmark review and product plan (December 29, 2026)
 
 The [offline dashboard](docs/guides/AGENT_BENCHMARK.md) separates delivery,

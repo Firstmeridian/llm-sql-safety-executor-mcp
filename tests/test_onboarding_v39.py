@@ -162,6 +162,32 @@ def test_standalone_read_only_demo(tmp_path, capsys, monkeypatch):
         assert "env" not in entry and "env_vars" not in entry
 
 
+@pytest.mark.parametrize("backend", ["demo", "mysql"])
+def test_codex_required_is_opt_in_scoped_to_this_entry(tmp_path, capsys, monkeypatch, backend):
+    monkeypatch.setenv("REPORT_DB_PASS", "example-local-password")
+    init = mysql(tmp_path / "new") if backend == "mysql" else ["init", "demo", "--dir", tmp_path / "new"]
+    config = invoke(capsys, *init)["config"]
+    args = ["config", "host", "--config", config, "--name", "only-this", "--format"]
+
+    def codex(*extra):
+        assert main([*args, "codex", *extra]) == 0
+        output = capsys.readouterr()
+        assert "example-local-password" not in output.out + output.err
+        entries = tomllib.loads(output.out)["mcp_servers"]
+        assert list(entries) == ["only-this"]
+        return entries["only-this"]
+
+    default = codex()
+    assert "required" not in default and "startup_timeout_sec" not in default
+    if backend == "mysql":
+        assert default["env_vars"] == ["REPORT_DB_PASS"]
+    assert codex("--codex-required") == {**default, "required": True, "startup_timeout_sec": 90}
+    for kind in ("vscode", "json"):
+        assert main([*args, kind, "--codex-required"]) == 2
+        output = capsys.readouterr()
+        assert not output.out and "codex_format_required" in output.err
+
+
 @pytest.mark.parametrize("target", ["file", "empty", "occupied", "link"])
 def test_init_never_replaces_a_previous_target(tmp_path, capsys, target):
     path = tmp_path / "demo"
@@ -222,19 +248,51 @@ def test_temporary_mcp_failure_does_not_suggest_destroying_a_valid_demo(tmp_path
     async def unavailable(_):
         raise RuntimeError("raw client diagnostic")
 
-    def restricted():
-        raise PermissionError
+    def transient():
+        raise OSError("inconclusive")
 
     folder = tmp_path / "first"
     invoke(capsys, "init", "demo", "--dir", folder)
     monkeypatch.setattr(verify, "_report", unavailable)
-    for signal, code in [(lambda: (MagicMock(), MagicMock()), "demo_session_failed"),
-                         (restricted, "local_signalling_restricted")]:
+    for signal in [lambda: (MagicMock(), MagicMock()), transient]:
         monkeypatch.setattr(verify, "socket", SimpleNamespace(socketpair=signal))
         doc = invoke(capsys, "doctor", "demo", "--dir", folder, ok=False)
-        assert doc["errors"][0]["code"] == code
+        assert doc["errors"][0]["code"] == "demo_session_failed"
         assert "raw client diagnostic" not in json.dumps(doc)
         verify._check_files(folder)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX local socket diagnostic")
+@pytest.mark.parametrize("blocked", ["creation", "send"])
+def test_restricted_demo_stops_before_startup_and_preserves_reusable_files(
+    tmp_path, monkeypatch, capsys, blocked,
+):
+    from types import SimpleNamespace
+    from unittest.mock import MagicMock
+
+    folder = tmp_path / "monthly"
+    invoke(capsys, "init", "demo", "--dir", folder)
+    left, right = MagicMock(), MagicMock()
+    left.send.side_effect = PermissionError
+
+    def pair():
+        if blocked == "creation":
+            raise PermissionError
+        return left, right
+
+    monkeypatch.setattr(verify, "socket", SimpleNamespace(socketpair=pair))
+    monkeypatch.setattr(verify, "_report", lambda _: pytest.fail("unexpected MCP startup"))
+    doc = invoke(capsys, "doctor", "demo", "--dir", folder, ok=False)
+    assert doc["errors"][0]["code"] == "local_signalling_restricted"
+    assert "not started" in doc["errors"][0]["hint"]
+    if blocked == "send":
+        left.__exit__.assert_called_once()
+        right.__exit__.assert_called_once()
+    verify._check_files(folder)
+    invoke(capsys, "config", "check", "--config", folder / "server.toml")
+    (folder / "server.toml").write_text("changed")
+    broken = invoke(capsys, "doctor", "demo", "--dir", folder, ok=False)
+    assert broken["errors"][0]["code"] == "demo_changed"
 
 
 def test_sqlite_init_does_not_open_existing_or_create_missing_files(tmp_path, capsys, monkeypatch):

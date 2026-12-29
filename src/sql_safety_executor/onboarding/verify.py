@@ -1,6 +1,7 @@
 """Use an installed, unmodified demo to exercise the public stdio path."""
 from __future__ import annotations
 
+import asyncio
 from decimal import Decimal
 from pathlib import Path
 import socket
@@ -34,25 +35,33 @@ def _check_files(root: Path) -> None:
         raise ConfigError.at(root, "demo", "demo_changed") from None
 
 
-async def verify_demo(directory: Path) -> dict:
+def _check_signalling(root: Path) -> None:
+    """Detect a denied Unix wakeup before the stdio client waits on a timeout."""
+    if sys.platform == "win32":
+        return
+    try:
+        left, right = socket.socketpair()
+        with left, right:
+            # The default Unix event loop uses a socket pair for cross-thread
+            # notifications. Some environments permit creation but deny sends.
+            left.send(b".")
+    except PermissionError:
+        raise ConfigError.at(root, "stdio", "local_signalling_restricted") from None
+    except OSError:
+        # Do not infer a permission restriction from a transient probe failure.
+        pass
+
+
+def verify_demo(directory: Path) -> dict:
     root = directory.resolve()
     _check_files(root)
+    _check_signalling(root)
     try:
-        return await _report(root)
+        with asyncio.Runner() as runner:
+            return runner.run(_report(root))
     except ConfigError:
         raise
     except Exception:
-        # Diagnose local event-loop signalling only after a failed check.
-        # A blocked socket pair alone does not prove the cause of an MCP error.
-        if sys.platform != "win32":
-            try:
-                left, right = socket.socketpair()
-                with left, right:
-                    left.send(b".")
-            except PermissionError:
-                raise ConfigError.at(root, "stdio", "local_signalling_restricted") from None
-            except OSError:
-                pass
         raise ConfigError.at(root, "stdio", "demo_session_failed") from None
 
 

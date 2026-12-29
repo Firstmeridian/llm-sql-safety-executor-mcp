@@ -426,6 +426,24 @@ to preserve the exact bytes of bundled assets and signed-off evidence.
 
 ## Fresh installation
 
+Build from a clean Git checkout. With Python 3.12+ verify the actual sdist
+and wheel against the checkout. The check requires all referenced files
+in the Git index. Run it before publishing.
+
+```sh
+uv build
+python -B -m scripts.validation.distribution
+```
+
+The [source selection](../../pyproject.toml) retains the runtime, both
+READMEs, normal tests, the Apps sources and licenses, examples, current
+validation entry points, offline benchmark evidence and the four archived
+inputs required by `semantics_matrix.py`. Historical attachments linked
+from old reports and one-off `scripts/review_v381` experiments need the
+corresponding full Git checkout. The verifier checks the current checkout
+and does not prove a build is from a particular commit. Use a clean,
+reviewed revision and compare the wheel digest separately.
+
 Use a clean checkout, uv and a managed Python. CI exercises the same
 [first use](../../docs/guides/FIRST_USE.md) on Linux, Windows and macOS.
 
