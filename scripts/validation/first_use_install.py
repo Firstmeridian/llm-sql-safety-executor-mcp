@@ -51,6 +51,17 @@ def main(root: Path) -> None:
         python = environment / BIN / ("python" + EXE)
         for name in ("sql-safety-executor", PACKAGE):
             assert run(commands / (name + EXE), "--version", capture=True).strip() == project["version"]
+        # Use a real console launcher with redirected output and non-ASCII
+        # paths. The isolated module checks below use a separate directory.
+        folder = root / f"{label} 月报 📊"
+        launcher = commands / ("sql-safety-executor" + EXE)
+        receipt = run(launcher, "init", "demo", "--dir", folder, capture=True)
+        config = folder / "server.toml"
+        assert str(config.resolve()) in receipt
+        fragment = run(launcher, "config", "host", "--format", "codex", "--config", config, capture=True)
+        endpoint = tomllib.loads(fragment)["mcp_servers"]["sql-safety"]
+        assert Path(endpoint["args"][-1]).samefile(config)
+        assert Path(endpoint["command"]).parent.samefile(python.parent)
         # Use the interpreter of this installation and a fresh working directory per route.
         run(python, "-BI", ROOT / "scripts" / "verify_installed.py", "--first-use")
         print(json.dumps(dict(route=label, verified=True, seconds=round(monotonic() - started, 2))), flush=True)

@@ -5,7 +5,7 @@ description: Install a supplied SQL Safety Executor MCP wheel or a pinned checko
 
 # Set up SQL Safety Executor
 
-Work locally. Use a fresh environment and a new configuration directory. Preserve the user's running services and existing files. Keep passwords and full environment dumps out of the chat. Record which interpreter and package the client will actually launch.
+Work locally. Use a fresh environment. Keep the demo, deployment files and client settings outside source checkouts. Preserve the user's running services and existing files. Keep passwords and full environment dumps out of the chat. Record which interpreter and package the client will actually launch.
 
 ## Install only if needed
 

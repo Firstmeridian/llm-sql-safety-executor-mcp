@@ -3,8 +3,10 @@ from __future__ import annotations
 
 from contextlib import closing
 import json
+import os
 from pathlib import Path
 import sqlite3
+import subprocess
 import sys
 import tomllib
 
@@ -29,6 +31,81 @@ def mysql(destination, env="REPORT_DB_PASS"):
     return ["init", "mysql", "--dir", destination, "--host", "example.invalid",
             "--user", "reporter", "--password-env", env, "--port", "3308",
             "--database", "store", "--table", "Orders", "--table", "store.Audit"]
+
+
+def test_cold_cli_diagnoses_missing_sqlite_without_blocking_mysql_setup(tmp_path):
+    # Import in a clean process, before CLI registration can import the
+    # database adapters. Never connect to the MySQL example host.
+    code = """
+import sys
+sys.modules['_sqlite3'] = None
+from sql_safety_executor.cli import main
+from sql_safety_executor import load_config
+from sql_safety_executor.database.registry import ConnectionRegistry
+from pathlib import Path
+assert main(['doctor', 'sqlite', '--json']) == 1
+assert main(['init', 'demo', '--dir', sys.argv[1], '--json']) == 2
+assert main([*sys.argv[3:], '--json']) == 0
+cfg = load_config(Path(sys.argv[2]) / 'server.toml')
+registry = ConnectionRegistry(cfg.connections, 'reporting')
+assert registry.get_config().db_type == 'mysql'
+"""
+    demo = tmp_path / "demo"
+    dest = tmp_path / "new"
+    proc = subprocess.run(
+        [sys.executable, "-B", "-c", code, str(demo), str(dest), *map(str, mysql(dest))],
+        capture_output=True, text=True, check=True, timeout=60,
+        env={**os.environ, "REPORT_DB_PASS": "DUMMY_LOCAL"},
+    )
+    diag, error, created = map(json.loads, proc.stdout.splitlines())
+    assert diag["error"] == error["errors"][0]["code"] == "sqlite_import_failed"
+    assert not demo.exists() and created["backend"] == "mysql"
+
+
+def test_legacy_stdout_codepage_preserves_real_config_and_all_host_paths(tmp_path):
+    def launch(*args):
+        result = subprocess.run(
+            [sys.executable, "-B", "-m", "sql_safety_executor", *map(str, args)],
+            capture_output=True, encoding="utf-8", check=True, timeout=60,
+            env={**os.environ, "PYTHONIOENCODING": "cp1252:strict"},
+        )
+        return result.stdout
+
+    folder = tmp_path / "月报 📊"
+    config = (folder / "server.toml").resolve()
+    assert str(config) in launch("init", "demo", "--dir", folder)
+    for fmt, key in (("codex", "mcp_servers"), ("vscode", "servers"), ("json", "mcpServers")):
+        text = launch("config", "host", "--config", config, "--format", fmt)
+        entry = (tomllib.loads(text) if fmt == "codex" else json.loads(text))[key]["sql-safety"]
+        assert entry["args"][-1] == str(config)
+
+
+def test_config_directory_alias_still_starts_the_same_deployment(tmp_path, capsys):
+    alias = tmp_path / "alias"
+    folder = tmp_path / "configs"
+    folder.mkdir()
+    alias.symlink_to(folder, target_is_directory=True)
+    result = invoke(capsys, "init", "demo", "--dir", alias / "fresh")
+    expected = (folder / "fresh" / "server.toml").resolve()
+    assert result["config"] == str(expected)
+    assert main(["config", "host", "--format", "codex", "--config", str(alias / "fresh" / "server.toml")]) == 0
+    entry = tomllib.loads(capsys.readouterr().out)["mcp_servers"]["sql-safety"]
+    assert entry["args"][-1] == str(expected)
+
+
+def test_invalid_secret_path_retains_the_field_and_configuration_exit_code(tmp_path, capsys, monkeypatch):
+    monkeypatch.setenv("REPORT_DB_PASS", "DUMMY_LOCAL")
+    cfg = invoke(capsys, *mysql(tmp_path / "new"))["config"]
+    connections = Path(cfg).with_name("connections.toml")
+    connections.write_text(connections.read_text().replace(
+        'password.env = "REPORT_DB_PASS"', r'password.file = "private\u0000reference"'))
+    failed = invoke(capsys, "config", "check", "--config", cfg, ok=False)
+    first = failed["errors"][0]
+    assert first["field"] == "connections.reporting.mysql.password"
+    assert first["code"] == "secret_unavailable_or_invalid"
+    assert main(["serve", "--config", cfg]) == 2
+    err = capsys.readouterr().err
+    assert first["code"] in err and "private" not in err + json.dumps(failed)
 
 
 def test_standalone_read_only_demo(tmp_path, capsys, monkeypatch):

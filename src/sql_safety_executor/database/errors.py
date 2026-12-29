@@ -1,6 +1,5 @@
 """Typed read failures with fixed public categories, independent of SQL text."""
 
-import sqlite3
 from typing import Final
 
 MINIMUM_SQLITE_VERSION: Final = (3, 53, 1)
@@ -63,6 +62,8 @@ class DatabaseQueryError(RuntimeError):
         self.hint = _HINTS.get(error_code)
         message = _MESSAGES[error_code]
         if error_code == SQLITE_RUNTIME_UNSUPPORTED:
+            import sqlite3
+
             message = message.format(
                 actual=sqlite3.sqlite_version,
                 minimum=".".join(map(str, MINIMUM_SQLITE_VERSION)),
@@ -96,6 +97,8 @@ def classify_database_error(error: Exception, db_type: str) -> DatabaseQueryErro
         }.get(code) if code is not None else None
         return DatabaseQueryError(category or "database_query_failed")
     if db_type == "sqlite":
+        import sqlite3
+
         code = getattr(original, "sqlite_errorcode", None)
         primary = code & 0xff if type(code) is int else None
         category = {

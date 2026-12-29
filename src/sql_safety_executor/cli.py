@@ -2,6 +2,7 @@
 
 import argparse
 from contextlib import closing
+from io import TextIOWrapper
 import json
 import logging
 import platform
@@ -79,6 +80,11 @@ def main(argv=None) -> int:
     check.add_argument("--json", action="store_true", help="Print a machine-readable diagnostic")
     onboarding.register(commands, doctors)
     args = parser.parse_args(argv)
+    if (argv is None and args.command != "serve" and sys.stdout is sys.__stdout__
+            and isinstance(sys.stdout, TextIOWrapper) and not sys.stdout.isatty()):
+        # A redirected launcher can otherwise use a legacy Windows code page.
+        # Leave the terminal, stdio transport and embedded callers alone.
+        sys.stdout.reconfigure(encoding="utf-8")
     if args.command == "doctor" and args.backend == "sqlite":
         return _check_sqlite(args.require_module, args.json)
     try:

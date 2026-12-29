@@ -15,9 +15,11 @@
 ## v3.9.0a1 从首用到报表交付（2026-12-30）
 
 - 从 `99ab243` 的 v3.8.4 开始。[试用指南](docs/guides/FIRST_USE_ZH.md)比较本地 wheel 配合 pip 或 uv、锁定源码配合 uv。示例在新目录生成独立只读配置、演示库和月报，通过临时 stdio 核验逐日金额与空月份。实际客户端的结果另验。
-- 用同一配置加载器生成机器可读检查、差异与客户端片段。示例关闭两类发布。旧配置省略发布表时保留原行为。[端口与 TLS](docs/validation/v3.9/MYSQL_ENDPOINT_ZH.md)为可选项。连接检查补充工作线程用时。
+- 用同一配置加载器生成机器可读检查、差异与客户端片段。示例关闭两类发布。旧配置省略发布表时保留原行为。[端口与 TLS](docs/validation/v3.9/MYSQL_ENDPOINT_ZH.md)为可选项。显式请求时才补充工作线程用时，避免旧客户端拒绝新增字段。
 - 为 query 补充双协议结果结构，保持精确行数和类型化数据。[大结果实验](docs/validation/v3.9/READ_RESOURCES_ZH.md)后只减少[不能返回的副本](docs/validation/v3.9/READ_PREFIX_ZH.md)。[发现实验](docs/validation/v3.9/SKILL_DISCOVERY_ZH.md)按任务取舍列表大小与调用次数。另提供[本地草稿](docs/guides/QUERY_SKILL_DRAFT_ZH.md)。
 - [评测](docs/guides/AGENT_BENCHMARK_ZH.md)保留原题，另建英文结账报表 16 个场景。CI 执行无模型对照。离线看板按题和轮次配对，分开记录错答、依据、缺测及费用。未接入常驻调度。详见[版本说明](docs/releases/RELEASE_NOTES_v3_9.md)。
+
+首轮 CI 在 macOS 和 Windows 上发现路径拼写差异。改为核验实际配置文件、原虚拟环境解释器和独立命令的非 ASCII 输出。缺少 SQLite 模块时保留冷启动诊断。密码文件路径只解析一次，路径无效仍返回字段化错误。
 
 ## v3.8.4 评测复核与下一阶段计划（2026-12-29）
 

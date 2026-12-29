@@ -31,18 +31,21 @@ class _CheckBase(BaseModel):
     model_config = ConfigDict(extra="forbid")
     db_type: str
     cleanup_failed: bool = False
+
+
+class _FinishedCheck(_CheckBase):
     elapsed_ms: float | None = Field(
         default=None, ge=0, exclude_if=lambda value: value is None,
         description="Worker time for a completed probe, including setup and disposal. Excludes queue time.",
     )
 
 
-class ConnectedCheck(_CheckBase):
+class ConnectedCheck(_FinishedCheck):
     status: Literal["connected"]
     connected: Literal[True]
 
 
-class FailedCheck(_CheckBase):
+class FailedCheck(_FinishedCheck):
     status: Literal["failed"]
     connected: Literal[False]
     error: str

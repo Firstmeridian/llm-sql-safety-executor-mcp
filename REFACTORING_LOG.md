@@ -15,9 +15,11 @@ The project is not formally released. Prefer a simpler supported design over hyp
 ## v3.9.0a1 from installation to report delivery (December 30, 2026)
 
 - Build on v3.8.4 at `99ab243`. [First use](docs/guides/FIRST_USE.md) covers pip or uv with a local wheel and a locked uv checkout. A new read-only folder supplies the demo, data and monthly Skill. Temporary stdio checks daily amounts and an empty month. Check actual client use separately.
-- Use the same loader for machine-readable checks, configuration comparisons and client entries. The demo disables both publication kinds. Omission retains legacy behavior. [MySQL endpoints](docs/validation/v3.9/MYSQL_ENDPOINT_ZH.md) accept a port and verified TLS. Completed connection probes include worker time.
+- Use the same loader for machine-readable checks, configuration comparisons and client entries. The demo disables both publication kinds. Omission retains legacy behavior. [MySQL endpoints](docs/validation/v3.9/MYSQL_ENDPOINT_ZH.md) accept a port and verified TLS. Completed probes include worker time only on request to preserve the earlier response shape.
 - Describe query results on both protocols and preserve precise counts and value tags. Following the [cursor study](docs/validation/v3.9/READ_RESOURCES_ZH.md), retain fewer [normalized copies](docs/validation/v3.9/READ_PREFIX_ZH.md). Compare [discovery costs](docs/validation/v3.9/SKILL_DISCOVERY_ZH.md) and provide a [local draft check](docs/guides/QUERY_SKILL_DRAFT.md).
 - Keep the earlier [evaluation](docs/guides/AGENT_BENCHMARK.md) and add 16 English closing scenarios. CI runs scripted controls. Offline comparisons match task and round and distinguish wrong claims, evidence gaps, interruptions and cost. See [preview notes](docs/releases/RELEASE_NOTES_v3_9.md).
+
+A first CI run exposed equivalent paths with different spellings under macOS and Windows. Compare configuration file identity, retain the venv launcher, and check non-ASCII paths in actual console scripts. Keep CLI diagnostics available when the interpreter lacks SQLite. Resolve a password file once and preserve the field error on invalid paths.
 
 ## v3.8.4 benchmark review and product plan (December 29, 2026)
 

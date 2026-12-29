@@ -65,6 +65,14 @@ python -m pip install --no-index --find-links ./wheelhouse ./llm_sql_safety_exec
 
 ## 2. 让服务自己核对第一份月报
 
+**先离开源码目录。** 如果没有激活虚拟环境，先记下命令或解释器的绝对路径。以下步骤在自己新建、可写且独立于任何 Git 仓库的文件夹中执行。示例库和部署配置都放在这里。例如在主目录下新建试用目录，已有同名目录时另选名称。
+
+```sh
+mkdir "$HOME/sql-mcp-trial" && cd "$HOME/sql-mcp-trial"
+```
+
+Windows PowerShell 可用 `New-Item -ItemType Directory -Path "$HOME\sql-mcp-trial" -ErrorAction Stop | Set-Location`。
+
 ```sh
 sql-safety-executor --version
 sql-safety-executor doctor sqlite
@@ -107,8 +115,19 @@ sql-safety-executor config host --config my-demo/server.toml --format vscode
 
 每个示例都在独立新目录生成两份只读配置。将文件名、主机、账号、表名换成自己的值。多张表可重复传入 `--table`。使用 MySQL 时，先在本地通过受信任的密钥管理方式给当前进程和客户端提供 `REPORT_DB_PASS`。这里只传变量名。
 
+以下两条路径任选一条。默认别名都是 `reporting`，均不安装月报 Skill。若客户端已配置同名服务，请给 `config host` 增加 `--name` 指定新名称。
+
+**已有 SQLite 文件**
+
 ```sh
 sql-safety-executor init sqlite --dir reports-sqlite --database ./reports.db --table orders
+sql-safety-executor config check --config reports-sqlite/server.toml
+sql-safety-executor config host --config reports-sqlite/server.toml --format codex
+```
+
+**已有 MySQL 账号**
+
+```sh
 sql-safety-executor init mysql --dir reports-mysql --host reports.example.org --port 13306 --database reports --user reader --password-env REPORT_DB_PASS --tls-ca ./reporting-ca.pem --table orders
 sql-safety-executor config check --config reports-mysql/server.toml
 sql-safety-executor config host --config reports-mysql/server.toml --format codex
@@ -116,19 +135,20 @@ sql-safety-executor config host --config reports-mysql/server.toml --format code
 
 SQLite 路径必须指向已有文件。MySQL 请使用只读账号。`--tls-ca` 用指定 CA 校验证书链和主机名，要求 PyMySQL ≥ 1.2。省略时沿用驱动默认行为，不能据此声称已校验。[端口与证书](../validation/v3.9/MYSQL_ENDPOINT_ZH.md)
 
-`config check` 离线核对文件和密钥引用。连接后，先在客户端确认别名，再对该别名运行单连接检查并取得一份已知报表。轻量连接检查无法证明目标表可读。保留旧安装与配置，切换失败时恢复原客户端条目、重连并复验同一报表。停用演示时先断开并移除演示条目，确认目录仅含演示数据后再决定是否保留。
+`config check` 离线核对文件和密钥引用。重连后，确认别名，请客户端对它执行一次 `check_connection(connection_id="reporting", scope="single")`，再取得一份已知报表。轻量连接检查无法证明目标表可读。保留旧安装与配置，切换失败时恢复原客户端条目、重连并复验同一报表。停用演示时先断开并移除演示条目，确认目录仅含演示数据后再决定是否保留。
 
 ## 5. 给配置 Agent 和维护者
 
-[可选安装 Skill](../../agent-skills/setup-sql-safety-executor/SKILL.md) 是本地操作说明。它与服务里的 Query Skill 分开管理。先使用新目录并审查差异，无需授予 Agent 发布或写入能力。
+[可选安装 Skill](../../agent-skills/setup-sql-safety-executor/SKILL.md) 位于同版本源码，单独安装 wheel 不会安装它。可让编程 Agent 阅读该文件后按需执行。已装到支持它的客户端时，显式点名 `$setup-sql-safety-executor`。它与服务里的 Query Skill 分开管理。先使用新目录并审查差异，无需授予 Agent 发布或写入能力。
 
-- 给 `init`、`doctor`、`config check`、`config plan` 添加 `--json`，读取 `format_version`、`ok`，按错误字段定位下一步。初始化成功后有 `next_args`。命令行用法错误请读取退出码和 stderr。
+- 给 `init`、`doctor`、`config check`、`config plan` 添加 `--json`，读取 `format_version`、`ok`，按错误字段定位下一步。初始化成功后有 `next_args`。`doctor sqlite` 失败时返回 `error` 与 `hint`，其他结构化诊断用 `errors` 列表。命令行用法错误请读取退出码和 stderr。
 - `config schema server`、`config schema connections`、`config schema skills` 输出编辑器可用的 JSON Schema。跨文件约束仍由 `config check` 核对。
 - `config plan --baseline old/server.toml --config new/server.toml --json` 比较两份磁盘配置和解析后的路径。它不会应用变更，也不会比较证书、Skill、数据库内容或驻留进程。切换后仍要在客户端复查。
 - `config explain --config my-demo/server.toml` 可查看本地路径与来源。配置摘要和启动参数可能含内部名称，分享前先检查。
 
 | 遇到了什么 | 先做什么 |
 |---|---|
+| `sqlite_import_failed` | Python 缺少可用的 sqlite3 扩展。用完整的 Python 发行版重新建环境。只需 MySQL 时可单独验证 MySQL 配置 |
 | `sqlite_runtime_unsupported` | 查看 `doctor sqlite --json` 的解释器与库版本，换已验证的 Python 新建环境，再更新 Host 片段 |
 | `destination_exists` 或 `demo_changed` | 保留原目录，另选新目录。演示检查只接受原始配置和报表 |
 | `local_signalling_restricted` 或 `demo_session_failed` | 在允许本地进程通信的环境检查，核对机器负载与所装依赖。保留原演示，先排查启动问题 |

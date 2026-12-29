@@ -73,23 +73,27 @@ def _path(value: str, source: Path) -> str:
     )
 
 
-def _secret(source: SecretSource, file: Path, field: str) -> SecretStr:
+def _secret(source: SecretSource, file: Path, field: str) -> tuple[SecretStr, tuple[str, str] | None]:
+    """Capture a reference to exactly the source read during this load."""
+    ref = None
     try:
         if source.value is not None:
             value = source.value.get_secret_value()
         elif source.env is not None:
+            ref = ("env", source.env)
             value = os.environ[source.env]
         else:
             assert source.file is not None
-            with Path(_path(source.file, file)).open("rb") as stream:
+            ref = ("file", _path(source.file, file))
+            with Path(ref[1]).open("rb") as stream:
                 raw = stream.read(65537)
             if len(raw) > 65536:
                 raise ValueError("secret_too_large")
             value = raw.decode("utf-8")
         if not value:
             raise ValueError("empty_secret")
-        return SecretStr(value)
-    except (OSError, KeyError, UnicodeError, ValueError):
+        return SecretStr(value), ref
+    except (OSError, KeyError, UnicodeError, ValueError, RuntimeError):
         raise ConfigError.at(file, field, "secret_unavailable_or_invalid") from None
 
 
@@ -246,19 +250,15 @@ def load_config(path: str | Path) -> AppConfig:
                 values["mysql_tls_ca"] = ca
                 explanation[tls_field] = ca
             field = f"connections.{alias}.mysql.password"
-            source = connection.mysql.password
-            if source.env is not None:
-                password_refs[alias] = ("env", source.env)
-            elif source.file is not None:
-                password_refs[alias] = ("file", _path(source.file, connections_path))
+            password, ref = _secret(connection.mysql.password, connections_path, field)
+            if ref is not None:
+                password_refs[alias] = ref
             values.update(
                 mysql_user=connection.mysql.user,
                 mysql_host=connection.mysql.host,
                 mysql_port=connection.mysql.port,
                 mysql_database=connection.mysql.database,
-                mysql_password=_secret(
-                    connection.mysql.password, connections_path, field
-                ),
+                mysql_password=password,
             )
             sources[field] = "secret:" + (
                 "value"

@@ -84,6 +84,9 @@ async def check_connection(
             description="single checks one alias or the default; all explicitly checks every configured alias.",
         ),
     ] = "single",
+    include_timing: Annotated[
+        bool, Field(strict=True, description="Include elapsed_ms for completed checks. Defaults to false.")
+    ] = False,
 ) -> ToolResult:
     """Check fresh connectivity to one or all configured database connections."""
     start_time = time.perf_counter()
@@ -96,9 +99,14 @@ async def check_connection(
         )
     except DiagnosticsUnavailable as exc:
         raise ToolError(str(exc)) from exc
+    # Existing clients can validate against a strict schema with no timing field.
+    payload = report.model_dump()
+    if include_timing is not True:
+        for item in payload["results"].values():
+            item.pop("elapsed_ms", None)
     return _tool_result(
         runtime,
-        report.model_dump(),
+        payload,
         tool_name="check_connection",
         start_time=start_time,
         connection_config=configs[0] if scope == "single" else None,

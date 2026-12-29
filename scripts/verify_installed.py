@@ -25,7 +25,7 @@ def first_use(directory):
 
     def run(*args, status=0):
         result = subprocess.run(
-            [sys.executable, "-I", "-X", "utf8", "-m", "sql_safety_executor", *map(str, args)],
+            [sys.executable, "-I", "-m", "sql_safety_executor", *map(str, args)],
             cwd=directory, capture_output=True, encoding="utf-8", timeout=150,
         )
         if result.returncode != status:
@@ -34,7 +34,8 @@ def first_use(directory):
             diagnostic = ""
             if "--json" in args:
                 try:
-                    diagnostic = json.loads(result.stdout).get("errors", [])
+                    receipt = json.loads(result.stdout)
+                    diagnostic = receipt.get("errors", (receipt.get("error"), receipt.get("hint")))
                 except (ValueError, AttributeError):
                     diagnostic = "invalid diagnostic JSON"
             raise AssertionError((args[:2], result.returncode, diagnostic, result.stderr))
@@ -42,6 +43,8 @@ def first_use(directory):
 
     folder = directory / "first report 月报"
     cfg = json.loads(run("init", "demo", "--dir", folder, "--json"))["config"]
+    expected = folder / "server.toml"
+    assert Path(cfg).is_absolute() and Path(cfg).samefile(expected)
     runtime = json.loads(run("doctor", "sqlite", "--json"))
     assert runtime["ok"] and runtime["executable"] == sys.executable
     assert runtime["server"] == distribution("llm-sql-safety-executor-mcp").version
@@ -63,7 +66,11 @@ def first_use(directory):
         text = run("config", "host", "--config", cfg, "--format", fmt)
         entry = (tomllib.loads(text) if fmt == "codex" else json.loads(text))[key]["sql-safety"]
         assert entry["command"] == sys.executable
-        assert entry["args"] == ["-I", "-m", "sql_safety_executor", "serve", "--config", cfg]
+        args = entry["args"]
+        assert args[:-1] == ["-I", "-m", "sql_safety_executor", "serve", "--config"]
+        # macOS /var and Windows short TEMP names can alias the same file.
+        supplied = Path(args[-1])
+        assert supplied.is_absolute() and supplied.samefile(expected) and supplied.samefile(cfg)
 
 
 async def check(directory):

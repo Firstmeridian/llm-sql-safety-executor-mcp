@@ -37,6 +37,10 @@ sql-safety-executor config host --config /new/server.toml --format codex
 - `init demo` 创建独立的 SQLite 月报示例，只允许读取 `orders`，启用一个 Query Skill，关闭两类发布和写入。`doctor demo` 会为原样示例启动临时 MCP 进程。自定义配置请另存，用 `config check` 审阅。
 - `init sqlite` 和 `init mysql` 只生成主文件和连接文件，不启用 Skills 或写入。为每个允许读取的表或视图分别传入 `--table`。前者要求已有文件但不打开它，后者要求密码变量已设置，不连接远端。
 
+在源码目录之外创建试用和部署配置。初始化返回实际解析到的配置路径，Host 片段保留虚拟环境中的 Python 路径。管道中的管理命令输出使用 UTF-8。`doctor sqlite --json` 在缺少 sqlite3 扩展时返回 `sqlite_import_failed`。只接 MySQL 时仍可独立核对配置。
+
+连接诊断默认保持原回执。需要耗时时，可在客户端刷新工具定义后明确请求 `check_connection(connection_id="reporting", include_timing=true)`，将示例别名替换为实际目标。只有执行完成的结果含 `elapsed_ms`。它包括准备、检查和释放，不含排队。超时或未检查时省略，不能把缺失当作零。
+
 可用[三文件参考模板](../../config/examples/README_ZH.md#查阅和复制完整参考模板)查对字段和默认值。生效项可在原目录运行 SQLite demo，其余字段按注释选填。整组复制时保留文件名，按部署位置调整相对路径，再用 `config check` 和 `config explain` 查看生效配置。注释里的示例值可能包含部署占位符，继承或未设置的字段按说明省略。
 
 三文件各有顶层 `schema_version = 1`，由 `tomllib` 解析、严格 Pydantic 模型校验。禁止未知字段、字符串布尔值、字符串数字、负数限额和越界令牌配置；不再静默回落。TOML 重复键/重复连接声明直接报错。别名必须符合 `[a-z][a-z0-9_]{0,63}`，不接受声明重复大小写别名。

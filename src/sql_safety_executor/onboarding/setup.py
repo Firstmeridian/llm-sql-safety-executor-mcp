@@ -123,10 +123,10 @@ def create(args) -> Path:
                 created.append(path)
                 out.write(text)
         main = dest / "server.toml"
-        load_config(main)
+        config = load_config(main)
         if args.backend == "demo":
             _seed(dest / "demo.db")
-        return main
+        return config.path
     except Exception:
         # Never recursively delete a user directory. Only remove files we created.
         from contextlib import suppress

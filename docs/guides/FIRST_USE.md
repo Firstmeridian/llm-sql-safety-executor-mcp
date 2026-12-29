@@ -65,6 +65,14 @@ python -m pip install --no-index --find-links ./wheelhouse ./llm_sql_safety_exec
 
 ## 2. Verify the monthly report locally
 
+**Leave the checkout first.** If you skipped activation, keep the absolute path to the launcher. Use a new writable directory outside any Git checkout for the demo and deployment files. For example, pick a fresh name in your home directory.
+
+```sh
+mkdir "$HOME/sql-mcp-trial" && cd "$HOME/sql-mcp-trial"
+```
+
+In Windows PowerShell use `New-Item -ItemType Directory -Path "$HOME\sql-mcp-trial" -ErrorAction Stop | Set-Location`.
+
 ```sh
 sql-safety-executor --version
 sql-safety-executor doctor sqlite
@@ -107,8 +115,19 @@ The first request calls for `sample-monthly-sales-report-sqlite`. An authorized 
 
 Each example generates two read-only configuration files in a separate directory. Substitute real identifiers and paths. Repeat `--table` as needed. For MySQL, make `REPORT_DB_PASS` available securely to your local process and to the Host before starting. Supply only the variable name here.
 
+Pick one path. Both default to alias `reporting` with no monthly Skill. Use `config host --name` with a new name if the client already has an entry for this service.
+
+**Existing SQLite file**
+
 ```sh
 sql-safety-executor init sqlite --dir reports-sqlite --database ./reports.db --table orders
+sql-safety-executor config check --config reports-sqlite/server.toml
+sql-safety-executor config host --config reports-sqlite/server.toml --format codex
+```
+
+**Existing MySQL account**
+
+```sh
 sql-safety-executor init mysql --dir reports-mysql --host reports.example.org --port 13306 --database reports --user reader --password-env REPORT_DB_PASS --tls-ca ./reporting-ca.pem --table orders
 sql-safety-executor config check --config reports-mysql/server.toml
 sql-safety-executor config host --config reports-mysql/server.toml --format codex
@@ -116,19 +135,20 @@ sql-safety-executor config host --config reports-mysql/server.toml --format code
 
 The SQLite file must already exist. Use a read-only MySQL account. With PyMySQL ≥ 1.2, `--tls-ca` checks the server chain and hostname using a trusted CA. Omitting it retains driver defaults and makes no such assurance. [Endpoint checks (Chinese)](../validation/v3.9/MYSQL_ENDPOINT_ZH.md)
 
-`config check` resolves files and password references offline. In your client, confirm the alias, run a single-connection check, then verify a known report. A light connectivity check cannot prove table access. Keep the previous installation and configuration. To roll back, restore the old client entry, reconnect and check the same report. To retire the demo, disconnect and remove its entry before deciding whether to keep its files.
+`config check` resolves files and password references offline. After reconnecting, confirm the alias. Ask the client to run `check_connection(connection_id="reporting", scope="single")` once, then verify a known report. A light connectivity check cannot prove table access. Keep the previous installation and configuration. To roll back, restore the old client entry, reconnect and check the same report. To retire the demo, disconnect and remove its entry before deciding whether to keep its files.
 
 ## 5. For maintainers and setup agents
 
-The [optional setup Skill](../../agent-skills/setup-sql-safety-executor/SKILL.md) gives local instructions. It is separate from server-side Query Skills. Work in a new directory and review changes without granting publication or mutation capabilities.
+The [optional setup Skill](../../agent-skills/setup-sql-safety-executor/SKILL.md) lives in the matching checkout and ships separately from the wheel. Ask a local coding agent to read that file, or invoke `$setup-sql-safety-executor` explicitly if installed in a compatible client. It is separate from server-side Query Skills. Work in a new directory and review changes without granting publication or mutation capabilities.
 
-- Use `--json` with `init`, `doctor`, `config check` or `config plan`. Read `format_version`, `ok` and any error fields. Successful initialization includes `next_args`. For command syntax errors check the exit code and stderr.
+- Use `--json` with `init`, `doctor`, `config check` or `config plan`. Read `format_version`, `ok` and any error fields. Successful initialization includes `next_args`. A failed `doctor sqlite` returns `error` and `hint`. Other structured diagnostics use an `errors` list. For command syntax errors check the exit code and stderr.
 - `config schema server`, `config schema connections` and `config schema skills` print editor schemas. Use `config check` for cross-file constraints.
 - `config plan --baseline old/server.toml --config new/server.toml --json` compares files and resolved paths. It applies nothing and excludes certificate, Skill and database contents and the running process. Verify the client after switching.
 - `config explain --config my-demo/server.toml` includes local paths and origins. Review internal names and launch arguments before sharing.
 
 | Symptom | First check |
 |---|---|
+| `sqlite_import_failed` | Use a Python build with a working sqlite3 module for the demo. MySQL-only users can check their own configuration separately |
 | `sqlite_runtime_unsupported` | Read `doctor sqlite --json`. Recreate the environment with a verified Python and regenerate the Host entry |
 | `destination_exists` or `demo_changed` | Keep the current folder. Use a fresh directory for the original demo configuration and report |
 | `local_signalling_restricted` or `demo_session_failed` | Check local process communication, machine load and dependencies in an approved environment. Keep the original demo |

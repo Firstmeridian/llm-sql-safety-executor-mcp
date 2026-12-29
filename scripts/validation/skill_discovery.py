@@ -192,7 +192,7 @@ async def follow(trace, plan):
 async def diagnostics(trace, readiness):
     """Independent probes. Even on a failure, explicitly test a known Skill once."""
     alias = trace.alias
-    report = await trace.call("check_connection")
+    report = await trace.call("check_connection", include_timing=True)
     check = report["results"][alias]
     assert report["complete"] and not report["cleanup_failed"] and check["elapsed_ms"] >= 0
     assert check["status"] == ("failed" if alias == "offline" else "connected")
