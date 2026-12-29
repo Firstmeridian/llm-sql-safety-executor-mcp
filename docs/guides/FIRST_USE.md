@@ -14,7 +14,7 @@ This guide covers the **3.9.0a1 preview**. Build a specific candidate commit or 
 | A checkout for review or development | B · a specific Git commit + uv | Pick the commit and a separate environment. Use the repository lockfile |
 | A suitable Python, or an offline workstation | C · pip + venv | Select the interpreter and manage a virtual environment and platform-specific dependencies |
 
-All three use the same setup below. The server requires Python 3.12+. **SQLite connections, including the demo, require SQLite ≥ 3.53.1 as loaded by Python.** Updating the sqlite3 command line alone does not change this check. MySQL-only users can skip to [their own database](#mysql) after installing.
+All three use the same setup below. The server requires Python 3.12+. **SQLite connections, including the demo, require SQLite ≥ 3.53.1 as loaded by Python.** Updating the sqlite3 command line alone does not change this check. Finish [the common checks](#ready) for every installation, including MySQL-only setups.
 
 ### A · Local wheel with uv
 
@@ -63,7 +63,8 @@ On Windows use `py -3.12 -m venv .venv-trial` or the full path of a verified Pyt
 python -m pip install --no-index --find-links ./wheelhouse ./llm_sql_safety_executor_mcp-3.9.0a1-py3-none-any.whl
 ```
 
-## 2. Verify the monthly report locally
+<a id="ready"></a>
+### Finish any of the three installations
 
 **Leave the checkout first.** If you skipped activation, keep the absolute path to the launcher. Use a new writable directory outside any Git checkout for the demo and deployment files. For example, pick a fresh name in your home directory.
 
@@ -75,12 +76,23 @@ In Windows PowerShell use `New-Item -ItemType Directory -Path "$HOME\sql-mcp-tri
 
 ```sh
 sql-safety-executor --version
-sql-safety-executor doctor sqlite
-sql-safety-executor init demo --dir my-demo
+```
+
+Expect `3.9.0a1`. The alternative command name is `llm-sql-safety-executor-mcp`. When several environments exist, use the absolute interpreter for every step, e.g. `"/path to/venv/bin/python" -I -m sql_safety_executor --version`. In PowerShell use `& 'C:\trial env\Scripts\python.exe' -I -m sql_safety_executor --version`.
+
+**Run one command at a time. Stop on failure.** On `destination_exists`, choose a fresh name. The old directory may connect to a different database. Follow only the paths and commands printed by a successful initialization. Before PowerShell 7, omit the trailing `&&` below and check that `$LASTEXITCODE` is 0 before each next step.
+
+For MySQL only, go straight to [section 4](#mysql).
+
+## 2. Verify the monthly report locally
+
+```sh
+sql-safety-executor doctor sqlite &&
+sql-safety-executor init demo --dir my-demo &&
 sql-safety-executor doctor demo --dir my-demo
 ```
 
-Both `sql-safety-executor` and `llm-sql-safety-executor-mcp` work. Expect version `3.9.0a1`. To select an exact interpreter, replace the executable with your environment's `python -I -m sql_safety_executor`. For projects using full-text search, try `doctor sqlite --require-module fts5`.
+If you need full-text search, also run `sql-safety-executor doctor sqlite --require-module fts5`.
 
 Choose a new directory under an existing parent. Initialization refuses to overwrite even an empty directory. The `demo` connection reads only `orders` and leaves mutations, publication and Apps off. The final command checks the tool list, count, registered report and empty February through a temporary stdio server. Your own client still needs a separate check.
 
@@ -89,6 +101,7 @@ Choose a new directory under an existing parent. Initialization refuses to overw
 | Orders | 1 | 1 | 1 | 1 | 1 |
 | Revenue | 1,349.98 | 84.99 | 45.00 | 139.97 | 89.99 |
 
+<a id="host"></a>
 ## 3. Connect a client
 
 ```sh
@@ -120,22 +133,26 @@ Pick one path. Both default to alias `reporting` with no monthly Skill. Use `con
 **Existing SQLite file**
 
 ```sh
-sql-safety-executor init sqlite --dir reports-sqlite --database ./reports.db --table orders
-sql-safety-executor config check --config reports-sqlite/server.toml
+sql-safety-executor init sqlite --dir reports-sqlite --database ./reports.db --table orders &&
+sql-safety-executor config check --config reports-sqlite/server.toml &&
 sql-safety-executor config host --config reports-sqlite/server.toml --format codex
 ```
 
 **Existing MySQL account**
 
 ```sh
-sql-safety-executor init mysql --dir reports-mysql --host reports.example.org --port 13306 --database reports --user reader --password-env REPORT_DB_PASS --tls-ca ./reporting-ca.pem --table orders
-sql-safety-executor config check --config reports-mysql/server.toml
+sql-safety-executor init mysql --dir reports-mysql --host reports.example.org --port 13306 --database reports --user reader --password-env REPORT_DB_PASS --tls-ca ./reporting-ca.pem --table orders &&
+sql-safety-executor config check --config reports-mysql/server.toml &&
 sql-safety-executor config host --config reports-mysql/server.toml --format codex
 ```
 
 The SQLite file must already exist. Use a read-only MySQL account. With PyMySQL ≥ 1.2, `--tls-ca` checks the server chain and hostname using a trusted CA. Omitting it retains driver defaults and makes no such assurance. [Endpoint checks (Chinese)](../validation/v3.9/MYSQL_ENDPOINT_ZH.md)
 
+Use the separate working directory from [the installation checks](#ready). Review the host, alias and table list in the configuration created by `init`. Follow [section 3](#host) to merge your database entry and skip the demo questions.
+
 `config check` resolves files and password references offline. After reconnecting, confirm the alias. Ask the client to run `check_connection(connection_id="reporting", scope="single")` once, then verify a known report. A light connectivity check cannot prove table access. Keep the previous installation and configuration. To roll back, restore the old client entry, reconnect and check the same report. To retire the demo, disconnect and remove its entry before deciding whether to keep its files.
+
+**Finish a trial.** Remove the trial entry or restore the previous one, reconnect and verify. Closing a terminal leaves the environments on disk. A keeps a [persistent uv tool](https://docs.astral.sh/uv/concepts/tools/#tool-environments). Only run `uv tool uninstall llm-sql-safety-executor-mcp` for a dedicated trial installation no other client uses. For B and C, keep the original environment path and its configuration for any client that still refers to them or may need a rollback.
 
 ## 5. For maintainers and setup agents
 

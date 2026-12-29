@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import shlex
 import sqlite3
 import subprocess
 import sys
@@ -62,6 +63,15 @@ def main(root: Path) -> None:
         endpoint = tomllib.loads(fragment)["mcp_servers"]["sql-safety"]
         assert Path(endpoint["args"][-1]).samefile(config)
         assert Path(endpoint["command"]).parent.samefile(python.parent)
+        # The next steps must also work when no launcher is on PATH.
+        for line, step in ((receipt.splitlines()[2], ["doctor", "demo", "--dir", str(config.resolve().parent)]),
+                           (receipt.splitlines()[4], ["config", "host", "--config", str(config.resolve()),
+                                                      "--format", "codex"])):
+            argv = [endpoint["command"], "-I", "-m", "sql_safety_executor", *step]
+            if os.name == "nt":
+                assert line == "& " + " ".join("'" + s.replace("'", "''") + "'" for s in argv)
+            else:
+                assert shlex.split(line) == argv
         # Use the interpreter of this installation and a fresh working directory per route.
         run(python, "-BI", ROOT / "scripts" / "verify_installed.py", "--first-use")
         print(json.dumps(dict(route=label, verified=True, seconds=round(monotonic() - started, 2))), flush=True)

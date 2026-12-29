@@ -14,7 +14,7 @@
 | 准备读代码、复验或参与开发 | B · 指定 Git 提交 + uv | 多一步选择提交与独立环境。用仓库锁文件核对依赖 |
 | 已有合适的 Python，或要离线安装 | C · pip + venv | 自己选择解释器、维护虚拟环境和匹配平台的依赖 |
 
-三条路共用下方的初始化和检查。服务要求 Python 3.12+。**只有使用 SQLite（含演示）才需要 Python 实际加载 SQLite ≥ 3.53.1。** 安装一个更新的 sqlite3 命令行程序不会改变这个检查。只接 MySQL 的用户可从安装直接跳到[已有数据库](#mysql)。
+三条路共用下方的初始化和检查。服务要求 Python 3.12+。**只有使用 SQLite（含演示）才需要 Python 实际加载 SQLite ≥ 3.53.1。** 安装一个更新的 sqlite3 命令行程序不会改变这个检查。三种方式都请完成[安装收尾](#ready)，再决定是否运行演示。
 
 ### A · 本地 wheel + uv
 
@@ -63,7 +63,8 @@ Windows PowerShell 可用 `py -3.12 -m venv .venv-trial` 创建，或指定已�
 python -m pip install --no-index --find-links ./wheelhouse ./llm_sql_safety_executor_mcp-3.9.0a1-py3-none-any.whl
 ```
 
-## 2. 让服务自己核对第一份月报
+<a id="ready"></a>
+### 三种方式共用的安装收尾
 
 **先离开源码目录。** 如果没有激活虚拟环境，先记下命令或解释器的绝对路径。以下步骤在自己新建、可写且独立于任何 Git 仓库的文件夹中执行。示例库和部署配置都放在这里。例如在主目录下新建试用目录，已有同名目录时另选名称。
 
@@ -75,12 +76,23 @@ Windows PowerShell 可用 `New-Item -ItemType Directory -Path "$HOME\sql-mcp-tri
 
 ```sh
 sql-safety-executor --version
-sql-safety-executor doctor sqlite
-sql-safety-executor init demo --dir my-demo
+```
+
+版本应为 `3.9.0a1`。命令名也可用 `llm-sql-safety-executor-mcp`。选择特定环境时，后续命令均可改用该环境的绝对路径，例如 `"/path to/venv/bin/python" -I -m sql_safety_executor --version`。PowerShell 示例为 `& 'C:\trial env\Scripts\python.exe' -I -m sql_safety_executor --version`。
+
+**逐条执行，失败即停。** 如果 `init` 返回 `destination_exists`，另选一个新目录。原目录可能连接另一套数据库。只使用本次创建成功后打印的路径和命令。PowerShell 7 以前不支持下文的 `&&`，请逐行去掉末尾的 `&&`，每次检查 `$LASTEXITCODE` 为 0 后再继续。
+
+只使用 MySQL 时，可从这里直接到[第 4 节](#mysql)。
+
+## 2. 让服务自己核对第一份月报
+
+```sh
+sql-safety-executor doctor sqlite &&
+sql-safety-executor init demo --dir my-demo &&
 sql-safety-executor doctor demo --dir my-demo
 ```
 
-两种命令名 `sql-safety-executor` 和 `llm-sql-safety-executor-mcp` 都可用。版本应为 `3.9.0a1`。如有多个 Python，可用安装环境的 `python -I -m sql_safety_executor` 替换命令名。可选的 `doctor sqlite --require-module fts5` 适合需要全文检索的项目。
+有全文检索需求时，可额外执行 `sql-safety-executor doctor sqlite --require-module fts5`。
 
 `init` 只在已有父目录下新建指定目录。已存在时，即使为空也不会覆盖。演示连接 `demo` 只读 `orders`，不启用写入、发布工具和 Apps。最后一步通过临时 stdio 服务核对工具清单、计数、已注册的月报和二月空集。它不验证正在使用的客户端。
 
@@ -89,6 +101,7 @@ sql-safety-executor doctor demo --dir my-demo
 | 订单数 | 1 | 1 | 1 | 1 | 1 |
 | 收入 | 1,349.98 | 84.99 | 45.00 | 139.97 | 89.99 |
 
+<a id="host"></a>
 ## 3. 把启动信息交给客户端
 
 ```sh
@@ -120,22 +133,26 @@ sql-safety-executor config host --config my-demo/server.toml --format vscode
 **已有 SQLite 文件**
 
 ```sh
-sql-safety-executor init sqlite --dir reports-sqlite --database ./reports.db --table orders
-sql-safety-executor config check --config reports-sqlite/server.toml
+sql-safety-executor init sqlite --dir reports-sqlite --database ./reports.db --table orders &&
+sql-safety-executor config check --config reports-sqlite/server.toml &&
 sql-safety-executor config host --config reports-sqlite/server.toml --format codex
 ```
 
 **已有 MySQL 账号**
 
 ```sh
-sql-safety-executor init mysql --dir reports-mysql --host reports.example.org --port 13306 --database reports --user reader --password-env REPORT_DB_PASS --tls-ca ./reporting-ca.pem --table orders
-sql-safety-executor config check --config reports-mysql/server.toml
+sql-safety-executor init mysql --dir reports-mysql --host reports.example.org --port 13306 --database reports --user reader --password-env REPORT_DB_PASS --tls-ca ./reporting-ca.pem --table orders &&
+sql-safety-executor config check --config reports-mysql/server.toml &&
 sql-safety-executor config host --config reports-mysql/server.toml --format codex
 ```
 
 SQLite 路径必须指向已有文件。MySQL 请使用只读账号。`--tls-ca` 用指定 CA 校验证书链和主机名，要求 PyMySQL ≥ 1.2。省略时沿用驱动默认行为，不能据此声称已校验。[端口与证书](../validation/v3.9/MYSQL_ENDPOINT_ZH.md)
 
+完成[安装收尾](#ready)后，在独立目录中执行以上所选步骤。检查 `init` 生成的配置中的目标主机或文件、别名和表。再按[第 3 节](#host)合并自己数据库的启动片段，跳过 demo 的两道问题。
+
 `config check` 离线核对文件和密钥引用。重连后，确认别名，请客户端对它执行一次 `check_connection(connection_id="reporting", scope="single")`，再取得一份已知报表。轻量连接检查无法证明目标表可读。保留旧安装与配置，切换失败时恢复原客户端条目、重连并复验同一报表。停用演示时先断开并移除演示条目，确认目录仅含演示数据后再决定是否保留。
+
+**停止试用。** 先移除试用条目或恢复原条目，重连并验证。关掉终端只会退出激活环境。A 的 [uv 工具环境](https://docs.astral.sh/uv/concepts/tools/#tool-environments)会保留。仅在确认属于本次单独试装、没有其他客户端使用时，才可用 `uv tool uninstall llm-sql-safety-executor-mcp` 卸载。B、C 的客户端依赖原虚拟环境的路径。仍有引用或需要回退时，保留它及对应配置。
 
 ## 5. 给配置 Agent 和维护者
 

@@ -41,14 +41,14 @@ def first_use(directory):
             raise AssertionError((args[:2], result.returncode, diagnostic, result.stderr))
         return result.stdout
 
-    folder = directory / "first report 月报"
-    cfg = json.loads(run("init", "demo", "--dir", folder, "--json"))["config"]
-    expected = folder / "server.toml"
-    assert Path(cfg).is_absolute() and Path(cfg).samefile(expected)
     runtime = json.loads(run("doctor", "sqlite", "--json"))
     assert runtime["ok"] and runtime["executable"] == sys.executable
     assert runtime["server"] == distribution("llm-sql-safety-executor-mcp").version
     assert runtime["sqlite"] == sqlite3.sqlite_version and runtime["minimum"] == "3.53.1"
+    folder = directory / "first report 月报"
+    cfg = json.loads(run("init", "demo", "--dir", folder, "--json"))["config"]
+    expected = folder / "server.toml"
+    assert Path(cfg).is_absolute() and Path(cfg).samefile(expected)
     prior = (folder / "demo.db").read_bytes()
     repeated = json.loads(run("init", "demo", "--dir", folder, "--json", status=2))
     assert repeated["errors"][0]["code"] == "destination_exists"
@@ -82,13 +82,6 @@ async def check(directory):
     import sql_safety_executor
 
     assert "site-packages" in sql_safety_executor.__file__, sql_safety_executor.__file__
-    doctor = subprocess.run(
-        [sys.executable, "-I", "-m", "sql_safety_executor", "doctor", "sqlite", "--json"],
-        check=True, cwd=directory, capture_output=True, text=True,
-    )
-    runtime = json.loads(doctor.stdout)
-    assert runtime["ok"] and runtime["sqlite"] == sqlite3.sqlite_version
-    assert runtime["executable"] == sys.executable and runtime["minimum"] == "3.53.1"
     # An installed server serves its prebuilt resource without a Node runtime.
     empty_bin = directory / "empty-bin"
     empty_bin.mkdir()

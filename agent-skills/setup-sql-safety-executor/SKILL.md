@@ -18,7 +18,7 @@ Work locally. Use a fresh environment. Keep the demo, deployment files and clien
 
 ## Verify a demo
 
-Use `init demo --dir <new-dir> --json`. The parent must already exist. Run `config check --config <server.toml> --json`, then `doctor demo --dir <new-dir> --json`. Take the January daily rows and February result from this actual receipt. If any step fails, report the failing step, code and next check. A refused or missing result is never an empty month. Do not replace failed checks with expected values.
+Use `init demo --dir <new-dir> --json`. The parent must already exist. For every `init`, stop if the command failed, including when the directory already exists. Only use the configuration path returned by a successful command. Run `config check --config <server.toml> --json`, then `doctor demo --dir <new-dir> --json`. Take the January daily rows and February result from this actual receipt. If any step fails, report the failing step, code and next check. A refused or missing result is never an empty month. Do not replace failed checks with expected values.
 
 ## Connect an existing database only when requested
 

@@ -21,6 +21,8 @@ The project is not formally released. Prefer a simpler supported design over hyp
 
 A first CI run exposed equivalent paths with different spellings under macOS and Windows. Compare configuration file identity, retain the venv launcher, and check non-ASCII paths in actual console scripts. Keep CLI diagnostics available when the interpreter lacks SQLite. Resolve a password file once and preserve the field error on invalid paths.
 
+After a successful initialization, the next commands use the current environment's absolute interpreter. Stop on a failed initialization to avoid exporting an old database entry. MySQL-only users also check the version and leave the checkout before skipping the demo.
+
 ## v3.8.4 benchmark review and product plan (December 29, 2026)
 
 The [offline dashboard](docs/guides/AGENT_BENCHMARK.md) separates delivery,

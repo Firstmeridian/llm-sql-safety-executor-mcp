@@ -90,18 +90,21 @@ def _run(args) -> dict | None:
     return None
 
 
-def _quote(value: Path | str) -> str:
-    if os.name == "nt":  # PowerShell
-        return "'" + str(value).replace("'", "''") + "'"
-    return shlex.quote(str(value))
+def _command(*args: str, powershell: bool = os.name == "nt") -> str:
+    """Keep the current venv even when its launcher is missing from PATH."""
+    words = [str(Path(sys.executable).absolute()), "-I", "-m", "sql_safety_executor", *args]
+    if powershell:
+        return "& " + " ".join("'" + word.replace("'", "''") + "'" for word in words)
+    return shlex.join(words)
 
 
 def _display(args, data: dict) -> None:
     if args.command == "init":
         print("Created a read-only setup:", data["config"])
-        if args.backend == "demo":
-            print("Check the report: sql-safety-executor doctor demo --dir", _quote(Path(data["config"]).parent))
-        print("Print a Host entry: sql-safety-executor config host --config", _quote(data["config"]), "--format codex")
+        print("Check the report" if args.backend == "demo" else "Check the configuration")
+        print(_command(*data["next_args"][:-1]))  # The JSON form ends with --json.
+        print("After a successful check, print a Host entry")
+        print(_command("config", "host", "--config", data["config"], "--format", "codex"))
         print("Use --format vscode for VS Code or --format json for mcpServers clients.")
     elif args.command == "doctor":
         print(f"Temporary MCP verified: demo / {data['skill']} ({data['orders']} orders)")

@@ -5,6 +5,7 @@ from contextlib import closing
 import json
 import os
 from pathlib import Path
+import shlex
 import sqlite3
 import subprocess
 import sys
@@ -14,7 +15,7 @@ import pytest
 
 from sql_safety_executor import load_config
 from sql_safety_executor.cli import main
-from sql_safety_executor.onboarding import setup, verify
+from sql_safety_executor.onboarding import commands, setup, verify
 
 
 def invoke(capsys, *args, ok=True):
@@ -31,6 +32,31 @@ def mysql(destination, env="REPORT_DB_PASS"):
     return ["init", "mysql", "--dir", destination, "--host", "example.invalid",
             "--user", "reporter", "--password-env", env, "--port", "3308",
             "--database", "store", "--table", "Orders", "--table", "store.Audit"]
+
+
+@pytest.mark.parametrize("backend", ["demo", "mysql"])
+def test_next_steps_follow_this_interpreter_and_only_a_successful_init(tmp_path, capsys, monkeypatch, backend):
+    folder = tmp_path / "daily '月报' $2026"
+    config = folder / "server.toml"
+    python = tmp_path / "O'Brien" / "venv trial" / "python"
+    monkeypatch.setattr(sys, "executable", str(python))
+    monkeypatch.setenv("REPORT_DB_PASS", "DUMMY_LOCAL")
+    args = (["init", "demo", "--dir", str(folder)] if backend == "demo"
+            else list(map(str, mysql(folder))))
+    assert main(args) == 0
+    lines = capsys.readouterr().out.splitlines()
+    check = (["doctor", "demo", "--dir", str(folder)] if backend == "demo"
+             else ["config", "check", "--config", str(config)])
+    host = ["config", "host", "--config", str(config), "--format", "codex"]
+    for index, step in ((2, check), (4, host)):
+        assert lines[index] == commands._command(*step)
+        assert shlex.split(commands._command(*step, powershell=False)) == [
+            str(python), "-I", "-m", "sql_safety_executor", *step]
+        ps = commands._command(*step, powershell=True)
+        assert ps.startswith("& '") and "O''Brien" in ps and "''月报'' $2026" in ps
+    assert main(args) == 2
+    output = capsys.readouterr()
+    assert not output.out and "destination_exists" in output.err
 
 
 def test_cold_cli_diagnoses_missing_sqlite_without_blocking_mysql_setup(tmp_path):
