@@ -589,4 +589,5 @@ def test_workflows_call_only_scripted_controls():
                     steps.append(step["run"])
     assert len(steps) == 1
     assert "--runner control --all" in steps[0] and "--wheel" in steps[0]
+    assert "--runner control --heldout" in steps[0]
     assert "OPENAI_API_KEY" not in steps[0] and "--runner api" not in steps[0]

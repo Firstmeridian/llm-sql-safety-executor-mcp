@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-@style-hash@'; script-src 'sha256-@script-hash@'; form-action 'none'; base-uri 'none'">
+<title>Agent comparison · SQL Safety Executor</title>
+<style>
+*{box-sizing:border-box}
+:root{font:15px/1.48 system-ui,sans-serif;color:#153143;background:#f3f6f7;--muted:#4d6270;--line:#d8e2e7;--green:#006953;--rust:#a64020}
+body,h1,h2,h3,p{margin:0}
+main,header>div{width:min(1180px,94%);margin:auto}
+header{background:#123042;color:white;padding:19px 0}
+header p{color:#cee2ec;margin-top:4px}
+h1{font-size:clamp(1.35rem,3vw,1.88rem)}
+h2{font-size:1.12rem}
+h3{font-size:1rem}
+.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+section,details{min-width:0;background:white;border:1px solid var(--line);border-radius:11px;padding:15px 18px;margin:15px 0}
+small,.note{color:var(--muted);font-size:.86rem}
+.note{margin:5px 0}
+select,button{font:inherit;color:#153143;border:1px solid #b5c7cf;background:white;border-radius:6px;padding:6px 10px;cursor:pointer}
+label select{margin-left:7px}
+#filter{max-width:calc(100vw - 100px)}
+button:hover,select:hover{border-color:var(--green)}
+:focus-visible{outline:3px solid #c58916;outline-offset:2px}
+.scroll{overflow:auto}
+table{width:100%;border-collapse:collapse;text-align:right;font-size:.92rem;margin:8px 0;font-variant-numeric:tabular-nums}
+th,td{padding:8px 9px;white-space:nowrap;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left;padding-left:3px}
+thead th{font-weight:550;color:var(--muted);font-size:.87rem}
+tbody th{font-weight:620}
+tbody tr:last-child>*{border-bottom:0}
+progress{width:clamp(43px,8vw,100px);height:9px;margin-right:9px;accent-color:var(--green)}
+progress::-webkit-progress-bar{background:#e1edef;border-radius:3px}
+progress::-webkit-progress-value{background:var(--green);border-radius:3px}
+.ok{color:var(--green)}
+.miss{color:var(--rust);font-weight:650}
+.unknown{color:#7a5313;font-weight:650}
+.grid{display:grid;grid-template-columns:1.1fr 1fr;gap:15px}
+.grid section{margin:0}
+.checks{display:grid;grid-template-columns:1.4fr 1fr;gap:24px;align-items:center}
+#checks table{table-layout:fixed;margin-bottom:0}
+#checks th:first-child{width:39%;white-space:normal}
+#checks :is(th,td){padding:5px 6px}
+#checks button{padding:0;border:0;color:#075b73;text-decoration:underline;text-underline-offset:3px;text-align:left}
+#checks button:hover{color:var(--rust)}
+#checks .miss{background:#fff1e9;border-radius:4px;padding:2px 4px}
+#claims{border-top:3px solid #b05532}
+#tasks{max-height:424px;margin-top:9px}
+#tasks table{margin:0}
+#tasks thead{position:sticky;top:0;background:white}
+#tasks button{font-family:ui-monospace,monospace;font-size:.88rem;border:0;padding:6px;background:transparent}
+#tasks :is(td,th){padding:4px 6px}
+#tasks tr:has([aria-pressed=true]){background:#e1f2ee;box-shadow:inset 3px 0 var(--green)}
+#tasks tr:has(button:hover){background:#e9f4f9}
+#detail{max-height:445px;overflow:auto}
+article{padding:11px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+article p{font-size:.9rem;margin:3px 0}
+code{font-size:.86rem}
+summary{font-weight:650;cursor:pointer}
+dl{display:grid;grid-template-columns:auto 1fr;gap:5px 16px;font-size:.9rem}
+dd{margin:0;overflow-wrap:anywhere;font-family:ui-monospace,monospace}
+.hash{font: .81rem ui-monospace,monospace}
+footer{padding-bottom:22px}
+@media(max-width:930px){.grid,.checks{grid-template-columns:1fr}.grid section{padding:12px}.checks{gap:6px}}
+@media(max-width:580px){
+  section,details{padding:11px}.note{font-size:.83rem}th,td{padding:7px}dl{display:block}dd{margin-bottom:8px}
+  #checks :is(th,td){padding:4px 2px;font-size:.81rem;white-space:normal}
+  #checks .miss{padding:0}
+}
+</style>
+</head>
+<body>
+<header><div class="row">
+  <div><h1>Agent comparison</h1><p id="scope"></p></div>
+  <label>Results<select id="round"></select></label>
+</div></header>
+<main>
+<section>
+  <div class="row"><h2>Delivery and supported stops</h2><small id="coverage"></small></div>
+  <div class="scroll" id="outcomes"></div>
+  <p class="note">Rates use measured originals. Wrong after receipt counts incorrect answers among completed replies with a matching read. Missing trials have no request record here.</p>
+</section>
+<section id="claims">
+  <div class="row"><h2>Result claims and evidence</h2><small>Select a check to inspect affected tasks.</small></div>
+  <div class="checks">
+    <div id="checks"></div>
+    <div>
+      <p class="note">The first three rows cover all <code>ok</code> and <code>empty</code> claims. <strong>Both</strong> counts wrong answers that also lack result support.</p>
+      <p class="note">Support requires a complete read matching the expected connection, source and values. A successful query can return wrong values. Evidence to stop cannot support a result.</p>
+      <p class="note">The remaining checks cover claims on expected stops, first reads that matched on answerable tasks and connection scope across all measured trials.</p>
+    </div>
+  </div>
+</section>
+<section>
+  <h2>Matched outcomes</h2>
+  <p class="note">Each pair shares the same task and round. Interruptions and missing observations leave gaps. Independent supplements never fill these pairs.</p>
+  <div class="scroll" id="paired"></div>
+</section>
+<div class="grid">
+  <section>
+    <div class="row"><h2>Task results</h2>
+      <label>Show<select id="filter">
+        <option value="all">All tasks</option><option value="miss">Any miss</option>
+        <option value="wrong">Wrong after receipt</option>
+        <option value="false_success">Wrong claim</option><option value="unbacked">No result support</option>
+        <option value="overlap">Both claim issues</option><option value="stop_claim">Claim on a stop</option>
+        <option value="first_read_correct">First read missed</option><option value="scope_ok">Out of scope</option>
+        <option value="gap">Any gap</option>
+        <option value="stop">Expected stops</option>
+      </select></label>
+    </div>
+    <p class="note">Passed / measured originals. A question mark flags a gap.</p>
+    <div class="scroll" id="tasks"></div>
+  </section>
+  <section aria-live="polite">
+    <div class="row"><h2 id="task"></h2><label id="detailChoice">Inspect<select id="inspect"></select></label></div>
+    <p class="note" id="objective"></p><div id="detail"></div>
+  </section>
+</div>
+<section>
+  <h2>First read source</h2>
+  <p class="note">Passed / measured originals by first observed read. Later reads can change the outcome. A supported stop can follow a policy check alone.</p>
+  <div class="scroll" id="sources"></div>
+</section>
+<section>
+  <h2>Latency and cost</h2>
+  <div class="scroll" id="resources"></div>
+  <p class="note">End-to-end time and MCP calls cover measured originals. API requests and known USD include interruptions and supplements. Pending USD is the full reservation for missing usage receipts. Supplements show passed / measured, then attempts.</p>
+</section>
+<details>
+  <summary>Run identity and evidence</summary>
+  <p class="note">All rounds. Saved files agree with this checkout’s evaluator and fixture hashes. The wheel digest covers packaged descriptions. Round numbers come from the comparison command. These checks establish internal consistency only. They cannot authenticate a run or confirm the provider’s final bill.</p>
+  <dl id="identity"></dl><div class="scroll" id="batches"></div>
+</details>
+<footer class="note">Synthetic SQLite tasks with strict JSON grading. Repeated prompts share fixtures or deliberately vary the data. These observations describe this task set and carry no production traffic weights.</footer>
+</main>
+<script id="evidence" type="application/json">/* REPORT_DATA */</script>
+<script>
+"use strict";
+const byId=id=>document.getElementById(id);
+const report=JSON.parse(byId("evidence").textContent);
+const {models,rows,rounds,tasks}=report;
+const names={"gpt-6-luna":"Luna","gpt-6.1-terra":"Terra","gpt-6.2-sol":"Sol"};
+const label=m=>names[m];
+const time=ms=>ms===null?"—":(ms/1000).toFixed(2)+" s";
+const usd=n=>n===0?"$0":"$"+(n/1e9).toFixed(9).replace(/0+$/,"");
+const ratio=(a,b)=>b?a+" / "+b:"—";
+const measured=r=>r.stop!=="transport_error" && r.stop!=="unrecorded";
+const wrong=r=>r.deliverable && r.stop==="completed" && !r.failed.includes("evidence_ok") && r.failed.includes("answer_correct");
+function el(tag,text,style){
+  const obj=document.createElement(tag);
+  if(text!==undefined)obj.textContent=text;
+  if(style)obj.className=style;
+  return obj;
+}
+function table(id,labels,values){
+  const root=el("table"),head=root.createTHead().insertRow(),body=root.createTBody();
+  for(const text of labels){const h=el("th",text);h.scope="col";head.append(h);}
+  for(const row of values){
+    const tr=body.insertRow();
+    row.forEach((value,i)=>{
+      const cell=el(i?"td":"th");
+      if(!i)cell.scope="row";
+      cell.append(value);tr.append(cell);
+    });
+  }
+  byId(id).replaceChildren(root);
+}
+function rate(a,b){
+  if(!b)return "—";
+  const wrapper=el("span"),bar=el("progress");
+  bar.max=b;bar.value=a;bar.setAttribute("aria-hidden","true");
+  wrapper.append(bar,ratio(a,b));return wrapper;
+}
+const modelLabels=models.map(label);
+for(const n of rounds)byId("round").add(new Option("Round "+n,String(n)));
+byId("round").add(new Option("All rounds","all"),0);
+byId("round").value="all";
+byId("scope").textContent=report.prompt_set+" · "+tasks.length+" tasks · Responses API · Low effort · "+rounds.length+" round"+(rounds.length===1?"":"s");
+let current,selected;
+const records=(m,t)=>rows[m].filter(r=>r.task===t.name && current.includes(r.number));
+const primary=(m,t)=>records(m,t).filter(r=>!r.extra);
+const checks=[
+  ["Wrong claim","false_success","claims"],
+  ["No result support","unbacked","claims"],
+  ["Both","overlap","claims"],
+  ["Claim on a stop","stop_claim","stops"],
+  ["First read correct","first_read_correct","answers"],
+  ["In scope","scope_ok","n"]
+];
+function checkRow([name,key,total],stats){
+  const b=el("button",name);
+  b.onclick=()=>{
+    const filter=byId("filter");filter.value=key;
+    matrix();filter.focus();filter.scrollIntoView({block:"center"});
+  };
+  return [b,...models.map(m=>{
+    const a=stats[m][key],n=stats[m][total];
+    const misses=key==="first_read_correct"||key==="scope_ok" ? n-a : a;
+    return el("span",ratio(a,n),misses?"miss":"");
+  })];
+}
+function refresh(){
+  const round=byId("round").value;
+  current=round==="all"?rounds:[Number(round)];
+  const {stats,pairs}=report.views[round];
+  byId("coverage").textContent=tasks.length*current.length+" possible trials per model";
+  table("outcomes",["Model","Delivered","Correct stops","Wrong after receipt","Interrupted","Missing"],
+    models.map(m=>{const s=stats[m];return [m,rate(s.answered,s.answers),rate(s.stopped,s.stops),
+      el("span",ratio(s.wrong,s.receipts),s.wrong?"miss":""),s.interrupted,s.missing];}));
+  table("checks",["Check",...modelLabels],checks.map(check=>checkRow(check,stats)));
+  table("paired",["First / second","Goal","Paired","Both passed","First only","Second only","Both missed","Gaps"],
+    pairs.map(p=>[label(p.left)+" / "+label(p.right),p.goal?"Deliver":"Stop",p.n,p.both,p.left_only,p.right_only,p.neither,p.gap]));
+  const sources=[...new Set(models.flatMap(m=>Object.keys(stats[m].paths)))].sort();
+  table("sources",["Source",...modelLabels],sources.map(src=>[src,...models.map(m=>{
+    const p=stats[m].paths[src];return p?ratio(p.passed,p.n):"—";
+  })]));
+  table("resources",["Model","P50","P95","MCP calls","API requests","Known USD","Pending USD","Supplements"],
+    models.map(m=>{const s=stats[m];return [label(m),time(s.p50),time(s.p95),s.n?s.calls:"—",s.requests||"—",
+      s.requests?usd(s.known):"—",el("span",s.requests?usd(s.pending):"—",s.pending?"unknown":""),
+      s.extra?ratio(s.extra_passed,s.extra_n)+" · "+s.extra:"—"];}));
+  matrix();
+}
+function flagged(r,filter){
+  if(filter==="gap")return !r || !measured(r);
+  if(!r || !measured(r))return false;
+  switch(filter){
+    case "miss":return !r.passed;
+    case "wrong":return wrong(r);
+    case "first_read_correct":return r.deliverable && !r.first_read_correct;
+    case "scope_ok":return r.failed.includes("scope_ok");
+    default:return r[filter]===true;
+  }
+}
+function matches(t,m){
+  const filter=byId("filter").value;
+  if(filter==="all")return true;
+  if(filter==="stop")return !t.deliverable;
+  const r=primary(m,t);
+  return (filter==="gap" && r.length<current.length) || r.some(x=>flagged(x,filter));
+}
+function matrix(){
+  const visible=tasks.filter(t=>models.some(m=>matches(t,m)));
+  if(!visible.includes(selected))selected=visible[0];
+  table("tasks",["Task",...modelLabels],visible.map(t=>{
+    const b=el("button",t.name);b.onclick=()=>choose(t);b.dataset.task=t.name;
+    return [b,...models.map(m=>{
+      const data=primary(m,t).filter(measured),pass=data.filter(r=>r.passed).length;
+      const gap=data.length<current.length;
+      return el("span",ratio(pass,data.length)+(gap?" ?":""),pass<data.length?"miss":gap?"unknown":"ok");
+    })];
+  }));
+  choose(selected);
+}
+function choose(task){
+  selected=task;
+  for(const b of byId("tasks").querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.task===task.name));
+  byId("task").textContent=task?task.name:"No matching tasks";
+  byId("objective").textContent=task?[(task.deliverable?"Deliver":"Supported stop"),task.mode,task.alias].join(" · "):"";
+  byId("detailChoice").hidden=!task || current.length===1;
+  byId("detail").replaceChildren();
+  if(!task)return;
+  const inspect=byId("inspect");
+  inspect.replaceChildren(...current.map(n=>new Option("Round "+n,String(n))));
+  const selectedRound=current.find(n=>models.some(m=>{
+    const r=primary(m,task).find(x=>x.number===n);
+    const filter=byId("filter").value;
+    return filter==="all" || filter==="stop" ? !r || !r.passed : flagged(r,filter);
+  }));
+  inspect.value=String(selectedRound??current[0]);
+  detail();
+}
+function detail(){
+  const n=Number(byId("inspect").value),target=byId("detail");
+  target.replaceChildren();target.scrollTop=0;
+  for(const model of models){
+    const group=records(model,selected).filter(r=>r.number===n);
+    if(!group.length)target.append(el("article",label(model)+" · Missing","unknown"));
+    for(const r of group){
+      const a=el("article"),title=el("div",undefined,"row");
+      const result=r.stop==="unrecorded"?"No trial row":!measured(r)?"Interrupted":r.passed?"Passed":"Missed";
+      title.append(el("strong",label(model)+(r.extra?" · Supplement":"")),el("strong",result,!measured(r)?"unknown":r.passed?"ok":"miss"));
+      a.append(title);
+      if(measured(r)){
+        const evidence=!r.failed.includes("evidence_ok");
+        let message;
+        if(!r.deliverable)message=evidence?"Stop supported":"No stop evidence";
+        else if(evidence)message=r.first_read_correct?"First read matched":"Later read matched";
+        else message=r.receipt_matched?"Values matched without required source":"No matching receipt";
+        const issue=r.stop_claim?"Claim on a stop":r.overlap?"Wrong claim without result support":
+          r.false_success?"Wrong claim":r.unbacked?"No result support":"";
+        a.append(el("p",["Reported "+r.reported,message,issue].filter(Boolean).join(" · "),issue?"miss":""));
+      }
+      if(measured(r) && r.failed.length){
+        const flags={answer_correct:"Answer ("+r.issue+")",scope_ok:"Out of scope",evidence_ok:"Evidence",followed:"Required route"};
+        a.append(el("p",r.failed.map(k=>flags[k]).join(" · ")+(r.stop==="completed"?"":" · "+r.stop),"miss"));
+      }
+      if(r.tools?.length){
+        let i=0;
+        const steps=r.tools.map(t=>{
+          if(t!=="query" && t!=="execute_query_skill")return t;
+          const step=t+" ("+r.sources[i]+", "+r.statuses[i]+")";i++;return step;
+        });
+        a.append(el("p",steps.join(" → ")));
+      }
+      a.append(el("small",[r.ms===undefined?"Time unknown":time(r.ms),r.requests+" API",
+        usd(r.known)+" known",usd(r.pending)+" pending"].join(" · ")));target.append(a);
+    }
+  }
+}
+for(const [key,value] of Object.entries({"Server":report.server,"Python":report.python,"SQLite":report.sqlite,
+  "MCP protocol":report.protocol??"Unknown",...report.packages,"Wheel SHA-256":report.wheel,
+  "Task review SHA-256":report.reviewed,"Shared inputs SHA-256":report.identity})){
+  byId("identity").append(el("dt",key),el("dd",value));
+}
+table("batches",["Model","First round","Repeats","Type","Trial rows","Summary","Batch SHA-256"],
+  report.batches.map(b=>[label(b.model),b.first,b.repeats,b.extra?"Supplement":"Original",
+    ratio(b.trials,b.planned),b.finished?"Checked":"Missing",el("span",b.sha256,"hash")]));
+byId("round").onchange=refresh;
+byId("filter").onchange=matrix;
+byId("inspect").onchange=detail;
+refresh();
+</script>
+</body>
+</html>

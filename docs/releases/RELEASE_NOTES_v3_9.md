@@ -1,0 +1,39 @@
+# v3.9 release notes · 版本说明
+
+## 3.9.0a1 · First local report
+
+**Preview for local stdio trials.** Use a pinned checkout or a verified wheel. This is not a PyPI release or a change to an existing Host. Python ≥ 3.12 and SQLite ≥ 3.53.1 for SQLite connections are unchanged.
+
+- [Install and verify](../guides/FIRST_USE.md) with pip in a venv, uv tool or a locked checkout. Either `sql-safety-executor` or the distribution name runs the CLI. `init demo` creates a standalone folder including the synthetic SQLite file and one monthly Query Skill. `doctor demo` checks a temporary MCP session. Verify the actual client separately.
+- `init sqlite` and `init mysql` generate read-only setups for named tables in a new directory. `config check` and `config plan` support versioned JSON. `config schema` helps editors. `config host` prints a Codex, VS Code or generic JSON entry. These commands leave active client settings alone.
+- [Query](../guides/QUERY_SKILL_RELOAD.md) and [Mutation](../guides/MUTATION_SKILL_RELOAD.md) publication may be enabled separately. Omitting `[skills.publication]` preserves legacy registration. Including the section defaults both keys to false. With both off, `reload_skills` is absent. With only Mutation publication, an explicit `skill_type="mutation"` is required. Disabling publication does not disable execution of already configured Skills.
+- Optional MySQL `port` and `tls_ca` support a non-default endpoint and explicit certificate and host verification. Verification requires PyMySQL ≥ 1.2. Omitting both retains driver defaults. A completed connection probe reports worker `elapsed_ms` including setup and disposal. Timeout and unattempted results omit it. A successful probe cannot confirm report access.
+- `query` advertises an MCP output schema. Preserve error, typed value, NULL and truncation handling. Read results retain fewer normalized copies while preserving exact total row counts. Full driver retrieval still takes place. The response limits do not bound database work.
+- Development tools include a [setup Skill](../../agent-skills/setup-sql-safety-executor/SKILL.md), [local report draft checks](../guides/QUERY_SKILL_DRAFT.md) and an [offline multi-model comparison](../guides/AGENT_BENCHMARK.md). The setup instructions and evaluation tools live in the checkout. No API key is required for normal use or the scripted controls.
+
+### Upgrade and rollback
+
+1. Keep the previous interpreter, complete configuration, trusted Skill directory and client entry together. Install the candidate separately. Check the actual interpreter with `doctor sqlite` for SQLite.
+2. Compare old and new configuration files with `config plan --baseline OLD/server.toml --config NEW/server.toml --json`. Review resolved paths, read and write grants, publication, secrets and certificate references. Verify referenced files separately.
+3. With consumers idle and writes reconciled, change a single client entry. Reconnect. Verify the enabled tools, intended alias, registered report, daily amounts and empty month. Restart each affected instance for changes to configuration or dependencies.
+4. To roll back, restore the old client entry and matching environment and reconnect. Older versions may reject the new fields. Preserve the old files rather than feeding new configuration to an older install. A restart discards process-local proposals. Reconcile uncertain writes before deciding what to do next.
+
+## 3.9.0a1 · 第一份本地报表
+
+**这是本地 stdio 试用版，尚未正式上传 PyPI。** 现有 Host 不会自动切换。仍需 Python ≥ 3.12。使用 SQLite 连接时，Python 实际加载的 SQLite 须 ≥ 3.53.1。
+
+- [首次使用](../guides/FIRST_USE_ZH.md)可选 pip 虚拟环境、uv 工具或锁定提交的源码安装。两个命令名均可用。`init demo` 生成独立的只读配置、演示库和销售月报，`doctor demo` 验证临时 MCP 会话。实际客户端另验。
+- `init sqlite` 和 `init mysql` 只为用户指定的表生成新配置。`config check` 和 `config plan` 可输出带版本的 JSON，`config schema` 辅助编辑器补全，`config host` 打印客户端片段。均不改动现用客户端。
+- [Query](../guides/QUERY_SKILL_RELOAD_ZH.md) 和 [Mutation](../guides/MUTATION_SKILL_RELOAD_ZH.md) 可分别控制发布。省略 `[skills.publication]` 沿用旧行为。显式写出该表时，两项默认为关闭。两者均关闭时不注册 `reload_skills`。只允许 Mutation 发布时必须明确传入对应类型。关闭发布仍可执行已获准的 Skill。
+- MySQL 可指定端口与可信 CA。要求校验证书和主机名时，使用 PyMySQL ≥ 1.2 并配置 `mysql.tls_ca`，省略时沿用驱动默认值。已完成的连接探测增加工作线程耗时 `elapsed_ms`，含准备和清理，不含排队。超时和未检查时省略。连通后仍需复验报表。
+- `query` 增加 MCP 输出契约。结果整理阶段少保留一份超出返回范围的数据，保留精确总行数、类型标签、错误与截断语义。驱动仍全量取数，返回上限不限制数据库扫描量。
+- 开发工具另有[安装辅助 Skill](../../agent-skills/setup-sql-safety-executor/SKILL.md)、[本地报表草稿检查](../guides/QUERY_SKILL_DRAFT_ZH.md)和[离线多模型比较](../guides/AGENT_BENCHMARK_ZH.md)。这些工具位于源码检出。日常使用和固定任务验收不需要模型密钥。
+
+### 升级与回退
+
+1. 将旧解释器、完整配置、可信 Skill 目录和客户端条目作为同一版本保留。在新环境试装，使用 SQLite 时先检查实际解释器。
+2. 用 `config plan --baseline OLD/server.toml --config NEW/server.toml --json` 查看差异，复核路径、读写范围、发布开关和密钥及证书引用。另行检查被引用文件。
+3. 确认消费者空闲、写入结局明确后，先切一个客户端。重连后核对工具、别名、注册报表、逐日金额和空月份。配置或依赖变更需要逐实例重启。
+4. 回退时恢复原客户端条目、原环境和配套旧配置，重连并复查。旧版可能拒绝新字段。重启会丢失进程内的待确认提案。写入结果未知时先对账。
+
+[产品计划](../architecture/PRODUCT_ROADMAP_ZH.md) · [MySQL 实库核验](../validation/v3.9/MYSQL_ENDPOINT_ZH.md) · [取数实验](../validation/v3.9/READ_RESOURCES_ZH.md) · [结果整理](../validation/v3.9/READ_PREFIX_ZH.md) · [Skill 发现](../validation/v3.9/SKILL_DISCOVERY_ZH.md)

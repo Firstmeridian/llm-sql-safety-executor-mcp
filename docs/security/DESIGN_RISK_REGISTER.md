@@ -804,6 +804,20 @@ VS Code reconnection is manual.
 | --- | --- | --- | --- |
 | DRR-2026-168 | Implemented in v3.8.4 and verified on both tested SQLite versions | A same-named object in an earlier schema can affect shadow-table labels after reopening. For plain labels, check the peer's suffix behavior, the granted path to the FTS5 root, the exact internal table set and every storage definition in the target schema. Use the same read transaction and existing budgets. Limit internal rank reads to the verified root and required columns. Continue to deny ungranted direct reads, storage mismatches and unresolved sources. | [Developer review (中文)](../architecture/V3_8_4_SQLITE_REVIEW_ZH.md) · [Reopened files and caller checks (中文)](../validation/v3.8/V3_8_4_SQLITE_FTS5_2026_12_13_ZH.md) |
 
+## Deployment, publication and delivery
+
+| ID | Status | Decision and boundary | Evidence |
+| --- | --- | --- | --- |
+| DRR-2026-169 | v3.8.4 SQLite storage | Verify required FTS5 definitions and members within the report transaction, including entries marked shadow. A reader upgrade cannot repair a file already damaged during a rename. | [Read contract](../architecture/SQLITE_READ_CONTRACT_ZH.md) |
+| DRR-2026-170 | Separate Host acceptance | Record the artifact, interpreter, actual library and modules, configuration source and business result. Keep the old installation for rollback. | [Installation](../validation/v3.8/V3_8_4_AGENT_EVAL_2026_12_20_ZH.md#same-version) |
+| DRR-2026-171 | Definition changes and proposals | Check pinned definitions against real outcomes. A proposal can survive a lost reply. Reconcile unknown writes. Audit failure does not undo confirmed commits. | [Mutation publication](../guides/MUTATION_SKILL_RELOAD.md) |
+| DRR-2026-172 | Caller mistakes remain possible | Check discovery, alias, evidence, business scope and the final answer independently. Require an independently authorized and equivalent source for recovery. Never infer an empty result from a denial. | [Study](../validation/v3.8/V3_8_4_AGENT_EVAL_2026_12_20_ZH.md#model-comparison) |
+| DRR-2026-173 | v3.9.0a1 local setup | Validate files, temporary stdio and the real client separately. Generate only in new folders, print launch entries, leave passwords out and keep the old environment. A plan cannot verify data, certificate changes in place or the running Host. | [First use](../guides/FIRST_USE.md) · [Rollback](../releases/RELEASE_NOTES_v3_9.md) |
+| DRR-2026-174 | Opt-in publication controls | These are per instance. Omission preserves legacy behavior. An explicit section defaults both kinds off. Mutation-only publication requires an explicit kind. Review execution, publication and human consent separately. Load Python only from trusted directories. | [Protocol tests](../../tests/test_skill_publication_controls.py) · [Local drafts](../guides/QUERY_SKILL_DRAFT.md) |
+| DRR-2026-175 | Optional MySQL server verification | Use a trusted CA, a matching hostname and a driver capable of requiring TLS. Omission retains driver defaults. Check the handshake separately from file loading and report access. No client certificate support is implied. | [Live controls](../validation/v3.9/MYSQL_ENDPOINT_ZH.md) |
+| DRR-2026-176 | Large reads remain a resource risk | Response limits do not cap database scans or driver buffers. Preserve exact totals and retain fewer normalized copies. Measure wide fields, row counts and timeouts against representative workloads. | [Cursor study](../validation/v3.9/READ_RESOURCES_ZH.md) · [Implementation](../validation/v3.9/READ_PREFIX_ZH.md) |
+| DRR-2026-177 | Optional metered evaluation | Use only synthetic tasks. Separate evidence, answer quality and correct stops. Keep interruptions and outstanding reservations visible. Reconcile estimates across processes before allocating a new budget. | [Evaluation](../guides/AGENT_BENCHMARK.md) · [Procedure](../../scripts/validation/README.md#agent-evaluation) |
+
 ## Single-classifier maintenance (November 6, 2026)
 
 | ID | Status | Decision and accepted boundary | Evidence |

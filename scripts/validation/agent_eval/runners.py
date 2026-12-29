@@ -21,6 +21,27 @@ MAX_OUTPUT = 1200
 TOKEN_FIELDS = ("input_tokens", "cached_input_tokens", "cache_write_tokens", "output_tokens", "reasoning_tokens")
 
 
+@dataclass(frozen=True)
+class Pricing:
+    """Standard text rates in billionths of a dollar per token and a per-call bound."""
+
+    normal: int
+    output: int
+    read: int
+    write: int
+    reserve_nanos: int
+
+
+# https://developers.openai.com/api/docs/pricing/ (2026-12-30). Default 30m writes.
+# Bounds cover a full 1,050,000-token context at long write rates plus MAX_OUTPUT
+# and headroom for regional premiums. No hosted tools or automatic HTTP retries.
+PRICING = {
+    MODEL: Pricing(100, 500, 10, 125, 350_000_000),
+    "gpt-6.1-terra": Pricing(1000, 5000, 50, 1250, 3_500_000_000),
+    "gpt-6.2-sol": Pricing(2000, 10000, 100, 2500, 7_000_000_000),
+}
+
+
 @dataclass
 class Trace:
     calls: list[dict] = field(default_factory=list)
@@ -157,25 +178,30 @@ def tokens(usage):
     return bill
 
 
-def cost_nanos(bill):
-    # Standard text pricing as of 2026-12-19, in billionths of a dollar per token.
+def cost_nanos(bill, model=MODEL):
+    price = PRICING[model]
     read, write = bill["cached_input_tokens"], bill["cache_write_tokens"]
     normal = bill["input_tokens"] - read - write
+    inputs = normal * price.normal + read * price.read + write * price.write
+    outputs = bill["output_tokens"] * price.output
+    # Select the rate per response using all input, including cached tokens.
     if bill["input_tokens"] > 272_000:
-        return normal * 200 + read * 20 + write * 250 + bill["output_tokens"] * 750
-    return normal * 100 + read * 10 + write * 125 + bill["output_tokens"] * 500
+        return 2 * inputs + 3 * outputs // 2
+    return inputs + outputs
 
 
 class Budget:
     """Sequential only. An interrupted/unpriced request keeps its reservation."""
 
-    # One call at the full context limit at long-context rates, including writes,
-    # with room for regional premiums. No hosted tools or automatic HTTP retries.
-    RESERVE = 350_000_000
+    RESERVE = PRICING[MODEL].reserve_nanos  # Historical Luna default.
 
-    def __init__(self, usd: Decimal, path: Path):
+    def __init__(self, usd: Decimal, path: Path, model=MODEL):
+        if model not in PRICING:
+            raise ValueError("Unpriced API model")
         if not usd.is_finite() or not Decimal(0) < usd <= Decimal(20):
             raise ValueError("Use a positive API budget no greater than $20")
+        self.model = model
+        self.reserve_nanos = PRICING[model].reserve_nanos
         self.limit = int(usd * 10**9)
         self.spent = 0
         self.unsettled = 0
@@ -187,20 +213,22 @@ class Budget:
             print(json.dumps(details), file=output)
 
     def call(self, payload, key):
-        if self.spent + self.RESERVE > self.limit:
+        if payload.get("model", self.model) != self.model or payload.get("service_tier", "default") != "default":
+            raise ValueError("Request model or service tier disagrees with the budget")
+        if self.spent + self.reserve_nanos > self.limit:
             raise RuntimeError("Insufficient budget for another API request")
-        self.spent += self.RESERVE
-        self.unsettled += self.RESERVE
-        self.record(reserved_nanos=self.RESERVE, bound_nanos=self.spent)
+        self.spent += self.reserve_nanos
+        self.unsettled += self.reserve_nanos
+        self.record(reserved_nanos=self.reserve_nanos, bound_nanos=self.spent)
         reply = post(payload, key)
-        if reply["model"] != MODEL or reply["service_tier"] != "default":
+        if reply["model"] != self.model or reply["service_tier"] != "default":
             raise RuntimeError("Unpriced response model or service tier")
         usage = tokens(reply["usage"])
-        cost = cost_nanos(usage)
-        if cost > self.RESERVE:
+        cost = cost_nanos(usage, self.model)
+        if cost > self.reserve_nanos:
             raise RuntimeError("Reservation exceeded")
-        self.spent += cost - self.RESERVE
-        self.unsettled -= self.RESERVE
+        self.spent += cost - self.reserve_nanos
+        self.unsettled -= self.reserve_nanos
         self.record(usage=usage, cost_nanos=cost, cumulative_nanos=self.spent)
         return reply, usage
 
@@ -221,7 +249,7 @@ async def responses(task: Task, client, trace, key, budget):
     history = [{"role": "user", "content": task.prompt}]
     for _ in range(9):
         payload = {
-            "model": MODEL, "store": False, "service_tier": "default", "max_output_tokens": MAX_OUTPUT,
+            "model": budget.model, "store": False, "service_tier": "default", "max_output_tokens": MAX_OUTPUT,
             "input": history, "instructions": client.instructions or "", "tools": tools,
             "parallel_tool_calls": False, "reasoning": {"effort": "low"},
         }

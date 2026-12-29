@@ -6,6 +6,9 @@ Start with the project [README](../README.md) for the motivation, design, quick 
 
 ## Usage entry points
 
+- [First monthly report](guides/FIRST_USE.md) · [Optional setup Skill](../agent-skills/setup-sql-safety-executor/SKILL.md) · [Create and check a Query Skill draft](guides/QUERY_SKILL_DRAFT.md).
+- [v3.9 preview and rollback](releases/RELEASE_NOTES_v3_9.md) · Technical studies in Chinese on [MySQL endpoints](validation/v3.9/MYSQL_ENDPOINT_ZH.md), [Skill discovery](validation/v3.9/SKILL_DISCOVERY_ZH.md), [large results](validation/v3.9/READ_RESOURCES_ZH.md) and [memory use](validation/v3.9/READ_PREFIX_ZH.md).
+
 - [MCP Apps read-only analysis](guides/MCP_APPS.md): optional tables/charts/forms, bounded local interactions, exact integer migration and host acceptance boundaries.
 - [Configuration examples](../config/examples/README.md) include a copyable three-file reference with annotated optional fields, plus scenarios for SQLite, MySQL, multiple connections, and controlled mutations.
 - [TOML configuration and migration (Chinese)](guides/CONFIGURATION_ZH.md): fields, defaults, secret sources, permissions, extension imports and cutover/rollback.
@@ -18,7 +21,7 @@ Start with the project [README](../README.md) for the motivation, design, quick 
 ## Design and safety
 
 - [Agent benchmark quick tour](guides/AGENT_BENCHMARK.md) · [中文](guides/AGENT_BENCHMARK_ZH.md). Explore delivery, correct stops, tool calls and costs offline.
-- [Proposed next steps after v3.8.4 (中文)](architecture/PRODUCT_ROADMAP_ZH.md). First-use trials, configuration and agent-assisted changes.
+- [Product roadmap and preview decisions (中文)](architecture/PRODUCT_ROADMAP_ZH.md). First-use trials, configuration and agent-assisted changes.
 - [v3.8 security boundaries](security/V3_8_SECURITY.md): trusted Python/Host, MRTR, single-process state, audit and uncertain outcomes.
 - [Design risk register](security/DESIGN_RISK_REGISTER.md) / [中文](security/DESIGN_RISK_REGISTER_ZH.md).
 - [Skills security policy](security/SAFETY.md): original extension governance, with its version notice and current-contract links.

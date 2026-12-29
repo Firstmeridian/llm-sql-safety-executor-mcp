@@ -2,7 +2,7 @@
 
 English | [中文](REFACTORING_LOG_ZH.md)
 
-Created December 2, 2025. Updated December 29, 2026.
+Created December 2, 2025. Updated December 30, 2026.
 
 ## Overview
 
@@ -11,6 +11,13 @@ This log records refactoring, design decisions, trade-offs and validation from t
 Commit `d26c439` records the v3.8.2 sqlparse retirement and release-input fingerprints. Commit `631e0a5` records the v3.8.3 Apps work. Subsequent commits through `d259cf0` record the SQLite aggregate fixes and runtime floor. Version 3.8.4 groups the FTS5 work tested in successive v3.8.3 development builds. Each validation result belongs to the build and runtime named in its report.
 
 The project is not formally released. Prefer a simpler supported design over hypothetical historical callers, and propose material compatibility changes for the maintainer's decision. The present Legacy protocol path is a measured workaround for the actual Host, not an old-package/SDK compatibility promise. Both language editions should track current decisions without overwriting sealed evidence.
+
+## v3.9.0a1 from installation to report delivery (December 30, 2026)
+
+- Build on v3.8.4 at `99ab243`. [First use](docs/guides/FIRST_USE.md) covers pip or uv with a local wheel and a locked uv checkout. A new read-only folder supplies the demo, data and monthly Skill. Temporary stdio checks daily amounts and an empty month. Check actual client use separately.
+- Use the same loader for machine-readable checks, configuration comparisons and client entries. The demo disables both publication kinds. Omission retains legacy behavior. [MySQL endpoints](docs/validation/v3.9/MYSQL_ENDPOINT_ZH.md) accept a port and verified TLS. Completed connection probes include worker time.
+- Describe query results on both protocols and preserve precise counts and value tags. Following the [cursor study](docs/validation/v3.9/READ_RESOURCES_ZH.md), retain fewer [normalized copies](docs/validation/v3.9/READ_PREFIX_ZH.md). Compare [discovery costs](docs/validation/v3.9/SKILL_DISCOVERY_ZH.md) and provide a [local draft check](docs/guides/QUERY_SKILL_DRAFT.md).
+- Keep the earlier [evaluation](docs/guides/AGENT_BENCHMARK.md) and add 16 English closing scenarios. CI runs scripted controls. Offline comparisons match task and round and distinguish wrong claims, evidence gaps, interruptions and cost. See [preview notes](docs/releases/RELEASE_NOTES_v3_9.md).
 
 ## v3.8.4 benchmark review and product plan (December 29, 2026)
 

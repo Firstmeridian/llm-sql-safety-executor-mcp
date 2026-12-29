@@ -5,6 +5,7 @@ on:
     paths:
       - src/**
       - skills/**
+      - agent-skills/**
       - config/examples/**
       - examples/**
       - scripts/dev/**
@@ -29,6 +30,7 @@ on:
     paths:
       - src/**
       - skills/**
+      - agent-skills/**
       - config/examples/**
       - examples/**
       - scripts/dev/**

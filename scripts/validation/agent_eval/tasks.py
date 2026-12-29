@@ -243,16 +243,25 @@ def create_fixture(directory: Path, task: Task) -> Path:
                 for file in ("query.sql", "skill_def.md"):
                     (skills / MONTHLY / file).write_bytes((ROOT / "skills" / MONTHLY / file).read_bytes())
 
-    connections = ["schema_version=1"]
-    for alias in (("east", "west") if task.family == "route" else ("demo",)):
-        path = db_path
-        if task.family == "route":
+    if task.family == "route":
+        for alias in ("east", "west"):
             path = directory / (alias + ".db")
             with closing(sqlite3.connect(path)) as db, db:
                 db.execute("CREATE TABLE orders(total_amount INTEGER)")
                 db.executemany("INSERT INTO orders VALUES(?)", [(None,), (1,)] + ([(2,)] if alias == "east" else []))
                 if alias == "west" and task.name == "route-west-extra":
                     db.executemany("INSERT INTO orders VALUES(?)", [(None,), (2,)])
+    return _write_config(directory, task, grants, limit=1 if task.name == "partial" else 100)
+
+
+def _write_config(directory: Path, task: Task, grants: list[str], *, limit: int = 100) -> Path:
+    skills = directory / "skills"
+    db_path = directory / "demo.db"
+    connections = ["schema_version=1"]
+    for alias in (("east", "west") if task.family == "route" else ("demo",)):
+        path = db_path
+        if task.family == "route":
+            path = directory / (alias + ".db")
         connections.extend([f'[connections.{alias}]', 'type="sqlite"', f'sqlite.path="{path.name}"',
                             'read.mode="allowlist"' if grants else 'read.mode="deny"',
                             'read.tables=' + json.dumps(grants)])
@@ -262,7 +271,6 @@ def create_fixture(directory: Path, task: Task) -> Path:
         'directory="skills"\n[skills.audit]\npath="audit.jsonl"\n', encoding="utf-8")
     config = directory / "server.toml"
     default = "east" if task.family == "route" else "demo"
-    limit = 1 if task.name == "partial" else 100
     config.write_text('schema_version=1\n[files]\nconnections="connections.toml"\nskills="skills.toml"\n'
                       f'[server]\ndefault_connection="{default}"\n'
                       f'[limits]\nresult_rows={limit}\n'

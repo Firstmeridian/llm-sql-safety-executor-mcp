@@ -42,3 +42,18 @@ python -B -m scripts.validation.agent_dashboard --run /tmp/sql-controls-new --ou
 ```
 
 **Scope.** The default report offers four views of the [historical Chinese experiment](../validation/v3.8/V3_8_4_AGENT_EVAL_2026_12_20_ZH.md). The language switch changes only the interface. Different task sets, wheels and clients have separate scores. These single-turn tasks require JSON. They do not measure production traffic, conversations or agent-initiated writes. Passing a scripted control does not establish model performance on the new English prompts.
+
+## Comparing models
+
+Run both controls on the same wheel first. The 38 development tasks support routine regression testing. The separate English holdout has 16 scenarios with 13 distinct prompts. Fourteen have answers, including an empty result. Two require stopping after a denial or a partial result. Use `--heldout` to select this set and `--model` for the API model. [Commands and budget limits](../../scripts/validation/README.md#agent-evaluation)
+
+With runs from at least two models in the same environment, use Python 3.12+ in the matching checkout to build a standalone page. The number before each directory is its first round.
+
+```sh
+python -B -m scripts.validation.agent_compare \
+  --run 1 /path/to/model-a --run 1 /path/to/model-b --output compare.html
+```
+
+1. Compare delivery on the same task and round, then compare stops. Interruptions and follow-ups stay separate. If both models miss a task, check for an unclear business rule.
+2. Inspect unsupported claims. A wrong answer without a receipt still counts as one trial. Separately inspect misses after the tools supplied enough evidence. The remedies differ.
+3. Compare wait time and cost per delivery for usable results. Include failed attempts in known costs. Keep reservations for requests without receipts. Ten repeats of a task measure consistency across runs of that one task.

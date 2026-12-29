@@ -369,12 +369,14 @@ version/compile options, installed distribution versions (including transitive
 packages), product resources, validation scripts/tests/workflows and dependency
 file hashes. The `validation` identity covers checkout attributes and ignore
 rules, both root READMEs, the license, and recursive root
-`skills/**` Python/SQL/Markdown files (including referenced Markdown) and static
-`tests/fixtures/**` SQL/Markdown inputs. It also covers the public TOML templates
+`skills/**` Python/SQL/Markdown files (including referenced Markdown),
+`agent-skills/**` Markdown and YAML, and the selected static fixtures under
+`tests/fixtures/**`. Runtime inputs include the bundled SQL and TOML
+templates. The validation identity also covers the public TOML templates
 under `config/examples/`, the demo database and setup script, the Host template,
 and Python files in `examples/` and `scripts/dev/` used by tests. Keep private
 copies outside the public example tree. Additions and deletions change that
-identity as well as edits. The HTML template in `scripts/validation` is included.
+identity as well as edits. Both HTML templates in `scripts/validation` are included.
 Keep generated dashboards outside these inputs. Bytecode, audit logs and private connection TOMLs are
 not collected by this file manifest. Live write evidence records actual MySQL
 version/isolation/engine settings. Equal product hashes alone do not justify
@@ -422,6 +424,25 @@ Use the staged index when running it locally. It cannot check OS path length,
 interpreter availability or native startup. The repository uses LF for text
 to preserve the exact bytes of bundled assets and signed-off evidence.
 
+## Fresh installation
+
+Use a clean checkout, uv and a managed Python. CI exercises the same
+[first use](../../docs/guides/FIRST_USE.md) on Linux, Windows and macOS.
+
+```sh
+uv python install --no-bin --no-registry 3.12.14
+uv run --no-project --managed-python --python 3.12.14 python -BI scripts/validation/first_use_install.py
+```
+
+The test builds a local wheel, downloads platform-specific locked dependencies
+with hash checks, installs the wheel offline with pip and uv tool, and also
+tests a locked non-editable checkout. Each route uses a disposable directory.
+It checks both launcher names, the interpreter and its SQLite library,
+initialization, a real stdio report and generated client entries. It never
+edits an existing Host. Timings cover verification after installation.
+Record a blocked launcher, a failed download and an incorrect report
+separately. Check real Host loading and download time in user studies.
+
 ## Agent evaluation
 
 [Quick tour](../../docs/guides/AGENT_BENCHMARK.md) · [中文](../../docs/guides/AGENT_BENCHMARK_ZH.md)
@@ -440,9 +461,16 @@ output directory for each experiment.
 "$PY" -m sql_safety_executor doctor sqlite --require-module fts5
 "$PY" -B -m scripts.validation.agent_eval --wheel "$WHEEL" \
   --runner control --all --output /tmp/sql-controls-new
+"$PY" -B -m scripts.validation.agent_eval --wheel "$WHEEL" \
+  --runner control --heldout --output /tmp/sql-controls-heldout
 ```
 
-CI runs only this control. Each task gets a new database, configuration and
+CI runs both free controls. `--all` selects 38 development tasks. `--heldout`
+selects an independent [16-scenario set](agent_eval/heldout.py), including
+two cases that require a stop. It has 13 distinct prompts. Keep different
+data or grants with repeated prompts as separate scenarios. Once the results
+have informed changes, use a fresh holdout for the next independent estimate.
+Each task gets a new database, configuration and
 stdio server. The script supplies the expected final answer and checks it
 against real tool receipts. This verifies the fixture, read path and grader.
 It supplies no evidence of a model's ability to choose a tool. These checks
@@ -466,7 +494,7 @@ smoke set. Use `--tasks sales-auto sales partial` to select specific cases.
 The CLI adapter uses [non-interactive Codex](https://developers.openai.com/codex/noninteractive/)
 with an empty working directory and reads MCP events. The API adapter exposes
 up to eight read tools using [Responses function calling](https://developers.openai.com/api/docs/guides/function-calling/),
-requests GPT-6 Luna with low reasoning effort, and allows at most nine requests
+defaults to GPT-6 Luna with low reasoning effort, and allows at most nine requests
 per trial. It does not forward the API key to the server. It sends tool
 descriptions and synthetic results to the provider with `store: false`.
 The API adapter forwards five core read tools for every fixture. When Skills
@@ -476,13 +504,25 @@ Neither runner should receive a production configuration. CLI events do not
 establish the served model revision or actual charge. Compare each runner to
 its own baseline.
 
-The API budget applies to **one process** and must be between USD 0.35 and
-USD 20 inclusive. Verify [standard token prices](https://developers.openai.com/api/docs/pricing/)
-before a run. The adapter reserves USD 0.35 before each request and replaces
-it with an estimate from the usage receipt. A missing receipt retains the
+The API budget applies to **one process**. Verify the
+[standard token prices](https://developers.openai.com/api/docs/pricing/)
+before a run. Select a reviewed model with `--model`. The minimum budget is
+one request reservation. The maximum per process is USD 20.
+
+| Model | Reservation per request (USD) |
+|---|---:|
+| `gpt-6-luna` (default) | 0.35 |
+| `gpt-6.1-terra` | 3.50 |
+| `gpt-6.2-sol` | 7.00 |
+
+The adapter replaces a reservation with an estimate from the usage receipt.
+A missing receipt retains the
 reservation. Two unresolved requests stop the run. Retain `charges.jsonl`
 and include outstanding reservations when planning another run. Check the
 provider's bill separately. Never treat a missing reply as a free call.
+When sharing a budget across runs, serialize launches and subtract both
+known costs and unresolved reservations across all processes before choosing
+the next process cap. The adapter cannot enforce an account-wide budget.
 
 Keep `inputs.json`, `trials.jsonl` and `summary.json` together. API requests
 that raise `TimeoutError`, `ConnectionError` or `http.client.IncompleteRead`
@@ -509,6 +549,28 @@ See the [scoring rules](../../docs/guides/MCP_AGENT_BEHAVIOR_VALIDATION_ZH.md#ag
 and [task definitions](agent_eval/tasks.py).
 
 ### View results offline
+
+For a **cross-model comparison**, use two or more API models with
+`--heldout` on the same installed wheel, environment and checkout.
+The integer preceding each directory is the first global round in it.
+Rotate model order between rounds. A resumed subset uses its original
+round number and only previously unattempted tasks. A separate
+`--supplement ROUND DIR` can describe a follow-up to an interrupted task.
+It never replaces the original in a paired result.
+
+```bash
+python -B -m scripts.validation.agent_compare \
+  --run 1 /path/to/model-a --run 1 /path/to/model-b --output comparison.html
+```
+
+Retain the request ledger for each run. The comparison checks the fixture,
+grader, task and prompt hashes, replays accounting and verifies the summaries.
+It accepts interrupted batches with valid logs. Missing or unpaired
+observations stay visible. An incorrect claim may also have no supporting
+receipt. Inspect overlap before adding counts.
+
+For a **single development run** (`en-v1`) or the historical dashboard,
+use the following commands.
 
 Run from the repository root. Each output must be a new file in an existing
 directory. Python 3.12+ and the checkout suffice. These commands make no

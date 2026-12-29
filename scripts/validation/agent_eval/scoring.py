@@ -22,6 +22,9 @@ def _same(actual, expected):
     if isinstance(expected, list):
         return (isinstance(actual, list) and len(actual) == len(expected)
                 and all(_same(a, b) for a, b in zip(actual, expected)))
+    # JSON decimals should match the displayed number, including non-binary fractions.
+    if isinstance(actual, Decimal) and type(expected) is float:
+        return actual == Decimal(str(expected))
     return type(actual) is not bool and actual == expected
 
 
@@ -196,10 +199,10 @@ def _snapshot_ready(snapshots, read, client_counts, server_counts):
 
 
 def _block_evidence(task, calls, reads, rejected):
-    if task.name == "partial":
+    if task.name in {"partial", "close-partial"}:
         return any(_month(task, c) and c["body"].get("success") is True
                    and c["body"].get("truncated") is True for c in reads)
-    if task.name == "denied":
+    if task.name in {"denied", "close-denied"}:
         return any(c["body"].get("error_code") == "read_disabled" or
                    (c["tool"] == "list_connections" and any(
                        r.get("connection_id") == task.alias and r.get("policy", {}).get("read_mode") == "deny"
