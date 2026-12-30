@@ -55,7 +55,8 @@ def register(commands, doctors) -> None:
         if action == "host":
             sub.add_argument("--format", choices=("codex", "vscode", "json"), required=True,
                              help="TOML, editor mcp.json, or mcpServers JSON")
-            sub.add_argument("--name", default="sql-safety")
+            sub.add_argument("--name", default="sql-safety",
+                             help="Client entry name (default: %(default)s), separate from the database alias")
             sub.add_argument("--codex-required", action="store_true",
                              help="Codex only: wait up to 90s for this server and fail startup if unavailable")
     schema = actions.add_parser("schema", help="Print a JSON Schema for editor completion")

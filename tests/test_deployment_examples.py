@@ -54,6 +54,7 @@ def test_installed_demo_stops_before_exporting_a_stale_host_entry(filename):
         "sql-safety-executor doctor demo --dir my-demo",
         "sql-safety-executor config host --config my-demo/server.toml --format codex",
     ]
+    assert commands[-1].removesuffix("codex") + "vscode" in text
 
 
 @pytest.mark.parametrize("filename", ["README.md", "README_ZH.md"])

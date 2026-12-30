@@ -62,6 +62,19 @@ def first_use(directory):
         ("2026-01-13", 1, 139.97), ("2026-01-14", 1, 89.99),
     ]
     assert prior == (folder / "demo.db").read_bytes()
+    # Moving a deployment changes the resolved child files even if both
+    # server.toml files still contain the same relative references.
+    other = directory / "candidate 月报"
+    other.mkdir()
+    for name in ("server.toml", "connections.toml", "skills.toml"):
+        shutil.copyfile(folder / name, other / name)
+    (other / "skills").mkdir()
+    plan = json.loads(run("config", "plan", "--baseline", cfg,
+                          "--config", other / "server.toml", "--json"))
+    assert plan["ok"] and plan["restart_for_config_changes"]
+    assert {"files.connections", "files.skills", "connections.demo.sqlite.path",
+            "skills.directory"} <= set(plan["changed_fields"])
+    assert not (other / "demo.db").exists()
     for fmt, key in (("codex", "mcp_servers"), ("vscode", "servers"), ("json", "mcpServers")):
         text = run("config", "host", "--config", cfg, "--format", fmt)
         entry = (tomllib.loads(text) if fmt == "codex" else json.loads(text))[key]["sql-safety"]

@@ -511,7 +511,7 @@ These are caller responsibilities. The server checks the grants for each call.
 - **We recommend starting with GitHub Copilot in VS Code.** GitHub Copilot in VS Code is a mature AI agent tool. Earlier trials used GPT-5 mini. Choose a model within your current account allowance and start with a test database to control risk and cost.
 - **Another benefit of using GitHub Copilot is that it empowers this coding-assistant AI with database access capabilities,** allowing it to understand the target database's structure and data distribution. This leads to better development assistance and suggestions when writing code.
 - **Describe the decision you need to make.** Specify the connection, period and calculation. If a registered report is required, name it and ask for its source. Use an existing complete result to format the answer. If information is missing, check whether the existing grants cover it.
-- **When using GitHub Copilot, explicitly attach the "#sql-safety-executor-mcp" tool so the model is reminded to prioritize it.** 
+- In GitHub Copilot, select tools from the server entry you actually enabled. The generated entry defaults to `sql-safety`. The manual example below uses `sql-safety-executor-mcp`.
 
     ![tools](readme_pic/tools.png)
 
@@ -541,11 +541,11 @@ sql-safety-executor config host --config my-demo/server.toml --format codex
 
 Expect five January orders, 1,709.93 in revenue and an empty February. The last command only prints a snippet. Use `--format vscode` for VS Code. Confirm the report again in your actual client after connecting. [Three installation paths, existing databases and troubleshooting](docs/guides/FIRST_USE.md) · [Optional setup assistant](agent-skills/setup-sql-safety-executor/SKILL.md)
 
-### Explore the three-table example in a checkout
+### Explore the SQLite example in a checkout
 
 Already installed this version? Run `python -m sql_safety_executor doctor sqlite` with the Python you plan to use in the Host. It prints the executable and SQLite version without loading your configuration or opening a database file. Add `--require-module fts5` for full-text reports. **MySQL-only deployments can skip this check.**
 
-This separate checkout example uses `config/examples/sqlite` and `sample_data/demo.db` with Skills disabled. Use matching source. For existing databases, start with `init sqlite` or `init mysql`.
+This separate checkout example uses `config/examples/sqlite` and `sample_data/demo.db` with Skills disabled. `list_tables` shows `orders` and `products`. The allowlist also names `users`, which is absent from this file. Use matching source. For existing databases, start with `init sqlite` or `init mysql`.
 
 For a fresh install or an older system SQLite, install [uv](https://docs.astral.sh/uv/getting-started/installation/) and run the following in the repository root. Use a new `.venv-mcp` directory to keep your current `.venv`. The example uses a managed Python build and runtime dependencies only. The first install downloads Python and packages.
 
@@ -576,7 +576,7 @@ If you update source files at the same version, add `--reinstall-package llm-sql
 
 ### Quickly Call MCP Service using VS Code
 
-**Trying the installed monthly report?** Keep the entry printed by `config host --format vscode`. Follow the [client instructions](docs/guides/FIRST_USE.md#host) and allow `list_skills` and `execute_query_skill`. The manual JSON below points to a separate three-table checkout example. Both use the alias `demo`, but only the installed demo registers the monthly report.
+**Trying the installed monthly report?** Keep the entry printed by `sql-safety-executor config host --config my-demo/server.toml --format vscode`. Follow the [client instructions](docs/guides/FIRST_USE.md#host) and allow `list_skills` and `execute_query_skill`. The manual JSON below points to the separate `config/examples/sqlite` checkout example. Both use the alias `demo`, but only the installed demo registers the monthly report.
 
 GitHub Copilot Chat in VS Code can call this project's SQL tools. For a new Copilot harness setup, use the guided flow below and select a Copilot configuration destination. The manual JSON example covers an editor-managed Local setup. For the interactive Viewer, see the [real-host walkthrough (Chinese)](docs/guides/MCP_APPS_HOST_ACCEPTANCE_ZH.md).
 

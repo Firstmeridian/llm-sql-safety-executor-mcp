@@ -75,6 +75,13 @@ assert main([*sys.argv[3:], '--json']) == 0
 cfg = load_config(Path(sys.argv[2]) / 'server.toml')
 registry = ConnectionRegistry(cfg.connections, 'reporting')
 assert registry.get_config().db_type == 'mysql'
+from sql_safety_executor import create_server
+server = create_server(cfg)
+try:
+    server.gateway_runtime.start()
+finally:
+    server.gateway_runtime.close()
+assert 'sqlite3' not in sys.modules
 """
     demo = tmp_path / "demo"
     dest = tmp_path / "new"
@@ -377,6 +384,36 @@ def test_plan_flags_same_relative_sqlite_paths_pointing_at_different_databases(t
     plan = invoke(capsys, "config", "plan", "--baseline", a, "--config", b)
     assert plan["modified"] == ["demo"] and "connections.demo.sqlite.path" in plan["changed_fields"]
     assert "skills.directory" in plan["changed_fields"]
+
+
+@pytest.mark.parametrize("with_skills", [False, True])
+def test_plan_compares_the_loaded_files_not_just_their_spelling(tmp_path, capsys, monkeypatch, with_skills):
+    # These siblings share every database setting, default logs and Skill directory.
+    # Only the files that the Host will load are different.
+    monkeypatch.setenv("REPORT_DB_PASS", "dummy")
+    old, new = [Path(invoke(capsys, *mysql(tmp_path / name))["config"]) for name in ("old", "new")]
+    expected = ["files.connections"]
+    if with_skills:
+        expected.append("files.skills")
+        for entry in (old, new):
+            entry.write_text(entry.read_text().replace("[server]", 'skills = "skills.toml"\n[server]'))
+            entry.with_name("skills.toml").write_text("schema_version = 1\n")
+    result = invoke(capsys, "config", "plan", "--baseline", old, "--config", new)
+    assert result["changed_fields"] == expected and result["restart_for_config_changes"]
+    assert result["modified"] == [] and result["before"] == result["after"]
+    assert str(tmp_path) not in json.dumps(result)
+    assert main(["config", "explain", "--config", str(new)]) == 0
+    fields = json.loads(capsys.readouterr().out)
+    for field in expected:
+        child = new.with_name(field.split(".")[1] + ".toml")
+        assert fields[field] == {"value": str(child.resolve()), "source": str(new.resolve())}
+    if not with_skills:
+        assert fields["files.skills"]["value"] is None
+    # An alternate spelling for the same targets is not a redeployment.
+    new.write_text(new.read_text().replace('= "connections.toml"', '= "../old/connections.toml"')
+                   .replace('= "skills.toml"', '= "../old/skills.toml"'))
+    same = invoke(capsys, "config", "plan", "--baseline", old, "--config", new)
+    assert not same["changed_fields"] and not same["restart_for_config_changes"]
 
 
 def test_plan_compares_grants_even_when_alias_is_password(tmp_path, capsys, monkeypatch):

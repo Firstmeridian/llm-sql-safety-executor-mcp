@@ -109,10 +109,10 @@ sql-safety-executor config host --config my-demo/server.toml --format codex
 sql-safety-executor config host --config my-demo/server.toml --format vscode
 ```
 
-Pick the line for your client. Each prints a snippet. Review the absolute executable, arguments and configuration path. Merge only the new entry, preserving other services. Choose `--name sql-demo` to avoid an existing name.
+Pick the line for your client. Each prints a snippet. Review the absolute executable, arguments and configuration path. Merge only the new entry, preserving other services. The default client entry is `sql-safety`. Choose `--name sql-demo` to avoid an existing name. This keeps the database alias `demo`.
 
 - [Codex](https://developers.openai.com/codex/mcp/) uses TOML under `mcp_servers`. Add the generated section to `~/.codex/config.toml` or a trusted project's configuration.
-- [VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration) uses `servers` in `mcp.json`. Keep machine-specific paths local. For the monthly report allow `list_skills` and `execute_query_skill`. Keep this demo’s `server.toml`. The three-table example in the checkout also uses the name `demo` and has no registered report.
+- [VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration) uses `servers` in `mcp.json`. Keep machine-specific paths local. For the monthly report allow `list_skills` and `execute_query_skill`. Keep this demo’s `server.toml`. The separate `config/examples/sqlite` checkout example uses the same database alias `demo` and has no registered report.
 - Try `--format json` for a client using `mcpServers`. Supply required environment variables according to its documentation. Keep passwords out of snippets and chat.
 
 **If Codex cannot see tools on the first turn**, check server startup and the executable. For a dedicated trial, print this alternative and compare it with the original entry. The example uses the default name. **Keep your original `--config` path and server name**. If you used `--name sql-demo`, append it here as well. Review the difference and update only that entry.
@@ -168,7 +168,7 @@ The [optional setup Skill](../../agent-skills/setup-sql-safety-executor/SKILL.md
 
 - Use `--json` with `init`, `doctor`, `config check` or `config plan`. Read `format_version`, `ok` and any error fields. Successful initialization includes `next_args`. A failed `doctor sqlite` returns `error` and `hint`. Other structured diagnostics use an `errors` list. For command syntax errors check the exit code and stderr.
 - `config schema server`, `config schema connections` and `config schema skills` print editor schemas. Use `config check` for cross-file constraints.
-- `config plan --baseline old/server.toml --config new/server.toml --json` compares files and resolved paths. It applies nothing and excludes certificate, Skill and database contents and the running process. Verify the client after switching.
+- `config plan --baseline old/server.toml --config new/server.toml --json` compares loaded settings and resolved paths, including the files referenced by `[files]`. When two deployments point to different copies of the same settings, the file fields change even if the connection settings match. The command applies nothing and excludes certificate, Skill and database contents and the running process. Verify the client after switching.
 - `config explain --config my-demo/server.toml` includes local paths and origins. Review internal names and launch arguments before sharing.
 
 | Symptom | First check |

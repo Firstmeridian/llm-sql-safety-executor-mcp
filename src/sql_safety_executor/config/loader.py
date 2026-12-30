@@ -189,6 +189,10 @@ def load_config(path: str | Path) -> AppConfig:
         for field, value in _flatten(model, prefix):
             explanation[field] = value
             sources[field] = str(file) if field in explicit else "builtin_default"
+    # Compare the same targets we loaded. Two server files can spell a
+    # reference identically while pointing at different deployments.
+    explanation["files.connections"] = str(connections_path)
+    explanation["files.skills"] = str(skills_path) if server.files.skills else None
     for alias, connection in connections.connections.items():
         case_sensitive = connection.type == "mysql"
         relations = frozenset(

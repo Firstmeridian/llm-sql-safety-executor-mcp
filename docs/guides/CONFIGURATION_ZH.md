@@ -24,6 +24,8 @@ sql-safety-executor config host --config /new/server.toml --format codex
 
 除 `schema` 外，上述命令均要求 `--config`，使用与启动相同的 `load_config(path) -> AppConfig`，解析所有显式密钥引用和配置的 CA 文件。它们不连接数据库、不导入业务 Skill、不启动服务，也不修改 Host。对 `check` 和 `plan`，省略 `--json` 可查看简报。JSON 结果含 `format_version=1` 和 `ok`，配置错误时查看 `errors` 中的 `field`、`code`、`hint`。策略摘要含别名、表名和 Skill 名，分享前请审阅。
 
+`plan` 对 `files.connections` 和已声明的 `files.skills` 比较加载时解析出的目标。两套同级目录中的 `connections.toml` 即使内容相同，切换到另一份文件也会标出 `files.connections`。连接设置未变时，`modified` 仍为空。不同相对写法解析为同一路径时不会仅因拼写标出变更。`config explain` 在本机显示具体路径，`plan` 只返回变更字段名及策略摘要。
+
 `plan` 不比较数据库、证书、Skill 文件内容或运行中 Host 的环境。两套配置若引用同一个环境变量，比较时读到的都是当前值。`restart_for_config_changes=false` 不能证明旧进程已加载新密钥、证书或代码。切换前请保留旧环境、配置及外置文件，按[实际 Host 的启动配置](#host-stdio)核验和回退。
 
 语义错误保留程序定义的安全错误码，例如 `exactly_one_secret_source_required`（密钥必须恰选一种来源）、`tables_require_allowlist_mode`（填写 tables 时必须使用 allowlist）、`union_requires_explicit_table_scope`（UNION 缺少有效读取范围）、`mrtr_requires_skills_and_mutations`（MRTR 依赖开关未开启）。不会直接输出 Pydantic 原始消息、输入或异常上下文；密钥读取失败仍使用统一错误类别，不泄露内容。
@@ -157,7 +159,7 @@ idle_timeout_seconds = 1200
 
 从 v3.8.3 起，SQLite 后端要求 Host 实际启动 MCP 的 Python 加载 **SQLite 3.53.1 或以上**。Python 最低版本为 3.12。系统 `sqlite3` 命令和服务进程可能使用不同的库。安装服务包前可用候选解释器运行 `python -c "import sys, sqlite3; print(sys.executable, sqlite3.sqlite_version)"`。[Python 运行库版本说明](https://docs.python.org/3/library/sqlite3.html#sqlite3.sqlite_version)
 
-检查发生在 SQLite 别名取得连接时，早于访问数据库文件。低于下限时，受影响的工具结果返回 `sqlite_runtime_unsupported` 并给出实际版本和最低要求，连接诊断按别名报告失败。离线 `config check` 校验配置，混合部署仍可启动、列举连接并查询 MySQL 别名。仅使用 MySQL 时无需满足 SQLite 版本下限，服务启动仍需 Python 能导入标准库模块 `sqlite3`。[CI 验收约定](../../scripts/validation/README.md#sqlite-authorizer-compatibility)
+检查发生在 SQLite 别名取得连接时，早于访问数据库文件。低于下限时，受影响的工具结果返回 `sqlite_runtime_unsupported` 并给出实际版本和最低要求，连接诊断按别名报告失败。离线 `config check` 校验配置，混合部署仍可启动、列举连接并查询 MySQL 别名。仅使用 MySQL 时无需满足 SQLite 版本下限，从 v3.9.0a1 起，SQLite 适配器按需加载。模拟缺少 `_sqlite3` 扩展时，纯 MySQL 配置可加载，服务运行环境可启停。仍需在实际部署中验证客户端接入和业务查询。[CI 验收约定](../../scripts/validation/README.md#sqlite-authorizer-compatibility)
 
 ### 选用独立解释器
 

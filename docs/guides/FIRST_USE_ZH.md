@@ -109,10 +109,10 @@ sql-safety-executor config host --config my-demo/server.toml --format codex
 sql-safety-executor config host --config my-demo/server.toml --format vscode
 ```
 
-**只选适合客户端的一条。** 命令只打印片段。检查绝对解释器路径、参数和配置路径，将新服务合入已有配置，保留其他条目。如有同名服务，用 `--name sql-demo` 换名。
+**只选适合客户端的一条。** 命令只打印片段。检查绝对解释器路径、参数和配置路径，将新服务合入已有配置，保留其他条目。服务名默认为 `sql-safety`。如有同名服务，用 `--name sql-demo` 换名。数据库别名仍为 `demo`。
 
 - [Codex](https://developers.openai.com/codex/mcp/) 使用 TOML 的 `mcp_servers`。将对应小节加入用户的 `~/.codex/config.toml` 或受信任的项目配置。
-- [VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration) 在对应的 `mcp.json` 中合入 `servers` 下的条目。包含个人路径的配置留在本地。验证月报时允许 `list_skills` 和 `execute_query_skill`。保留当前演示的 `server.toml`，同名的源码三表示例没有注册月报。
+- [VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration) 在对应的 `mcp.json` 中合入 `servers` 下的条目。包含个人路径的配置留在本地。验证月报时允许 `list_skills` 和 `execute_query_skill`。保留当前演示的 `server.toml`，源码中的 `config/examples/sqlite` 也使用别名 `demo`，但没有注册月报。
 - 支持 `mcpServers` 的其他客户端可试用 `--format json`。按客户端文档提供所需的环境变量。不要把密码写进片段或聊天。
 
 **Codex 首轮没有发现工具时**，先检查该服务的启动状态和实际解释器。只在专门验证此服务的会话里，可以用以下命令重新生成**同一个条目**，把它与原片段对照。下面示例使用默认名称。**保留上一步的 `--config` 路径和自定义服务名**，例如首次使用了 `--name sql-demo`，重试时也要加上它。核对差异后只更新原条目。
@@ -168,7 +168,7 @@ SQLite 路径必须指向已有文件。MySQL 请使用只读账号。`--tls-ca`
 
 - 给 `init`、`doctor`、`config check`、`config plan` 添加 `--json`，读取 `format_version`、`ok`，按错误字段定位下一步。初始化成功后有 `next_args`。`doctor sqlite` 失败时返回 `error` 与 `hint`，其他结构化诊断用 `errors` 列表。命令行用法错误请读取退出码和 stderr。
 - `config schema server`、`config schema connections`、`config schema skills` 输出编辑器可用的 JSON Schema。跨文件约束仍由 `config check` 核对。
-- `config plan --baseline old/server.toml --config new/server.toml --json` 比较两份磁盘配置和解析后的路径。它不会应用变更，也不会比较证书、Skill、数据库内容或驻留进程。切换后仍要在客户端复查。
+- `config plan --baseline old/server.toml --config new/server.toml --json` 比较两份磁盘配置和解析后的路径，包括 `[files]` 引用的文件。即使连接设置相同，指向不同副本也会列出文件字段的变化。它不会应用变更，也不会比较证书、Skill、数据库内容或驻留进程。切换后仍要在客户端复查。
 - `config explain --config my-demo/server.toml` 可查看本地路径与来源。配置摘要和启动参数可能含内部名称，分享前先检查。
 
 | 遇到了什么 | 先做什么 |

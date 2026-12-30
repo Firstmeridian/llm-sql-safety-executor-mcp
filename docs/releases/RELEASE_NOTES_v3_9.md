@@ -11,9 +11,11 @@
 - `query` advertises an MCP output schema. Preserve error, typed value, NULL and truncation handling. Read results retain fewer normalized copies while preserving exact total row counts. Full driver retrieval still takes place. The response limits do not bound database work.
 - Development tools include a [setup Skill](../../agent-skills/setup-sql-safety-executor/SKILL.md), [local report draft checks](../guides/QUERY_SKILL_DRAFT.md) and an [offline multi-model comparison](../guides/AGENT_BENCHMARK.md). The setup instructions and evaluation tools live in the checkout. No API key is required for normal use or the scripted controls.
 
-For a dedicated Codex trial, `config host --format codex --codex-required` requests up to 90 seconds of startup time and requires that server. A startup failure can block that client session. Keep the optional default for everyday work. On Unix, `doctor demo` checks local event loop signalling before starting the temporary server.
+For a dedicated Codex trial, `sql-safety-executor config host --config my-demo/server.toml --format codex --codex-required` requests up to 90 seconds of startup time and requires that server. A startup failure can block that client session. Keep the optional default for everyday work. On Unix, `doctor demo` checks local event loop signalling before starting the temporary server.
 
 The [source distribution](../../scripts/validation/README.md#fresh-installation) keeps the tests, offline dashboard inputs and templates. To reproduce older reviews with their original attachments, use a full checkout of the corresponding commit.
+
+When comparing deployments, `config plan` reports changes to the resolved paths of `files.connections` and `files.skills`. Even identical settings can come from different files. Check `config explain` locally for full paths.
 
 ### Upgrade and rollback
 
@@ -33,9 +35,11 @@ The [source distribution](../../scripts/validation/README.md#fresh-installation)
 - `query` 增加 MCP 输出契约。结果整理阶段少保留一份超出返回范围的数据，保留精确总行数、类型标签、错误与截断语义。驱动仍全量取数，返回上限不限制数据库扫描量。
 - 开发工具另有[安装辅助 Skill](../../agent-skills/setup-sql-safety-executor/SKILL.md)、[本地报表草稿检查](../guides/QUERY_SKILL_DRAFT_ZH.md)和[离线多模型比较](../guides/AGENT_BENCHMARK_ZH.md)。这些工具位于源码检出。日常使用和固定任务验收不需要模型密钥。
 
-专用 Codex 试验可用 `config host --format codex --codex-required` 要求该服务启动就绪，启动超时为 90 秒。失败可能阻断该客户端会话。日常建议保留默认可选模式。类 Unix 系统上的 `doctor demo` 会先检查事件循环使用的本地通知，再启动临时服务。
+专用 Codex 试验可用 `sql-safety-executor config host --config my-demo/server.toml --format codex --codex-required` 要求该服务启动就绪，启动超时为 90 秒。失败可能阻断该客户端会话。日常建议保留默认可选模式。类 Unix 系统上的 `doctor demo` 会先检查事件循环使用的本地通知，再启动临时服务。
 
 [源码包](../../scripts/validation/README.md#fresh-installation)保留测试、离线看板输入和模板。复验历史评审及其原始附件时，请检出当时的完整 Git 提交。
+
+`config plan` 会标出 `files.connections` 和 `files.skills` 实际目标的变化。两套配置即使设置相同，也可能指向不同的文件。需要具体路径时在本机运行 `config explain`。
 
 ### 升级与回退
 

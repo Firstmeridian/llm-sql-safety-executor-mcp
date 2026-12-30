@@ -2,7 +2,7 @@
 
 English | [中文](REFACTORING_LOG_ZH.md)
 
-Created December 2, 2025. Updated December 30, 2026.
+Created December 2, 2025. Updated December 31, 2026.
 
 ## Overview
 
@@ -12,7 +12,7 @@ Commit `d26c439` records the v3.8.2 sqlparse retirement and release-input finger
 
 The project is not formally released. Prefer a simpler supported design over hypothetical historical callers, and propose material compatibility changes for the maintainer's decision. The present Legacy protocol path is a measured workaround for the actual Host, not an old-package/SDK compatibility promise. Both language editions should track current decisions without overwriting sealed evidence.
 
-## v3.9.0a1 from installation to report delivery (December 30, 2026)
+## v3.9.0a1 from installation to report delivery (December 30–31, 2026)
 
 - Build on v3.8.4 at `99ab243`. [First use](docs/guides/FIRST_USE.md) covers pip or uv with a local wheel and a locked uv checkout. A new read-only folder supplies the demo, data and monthly Skill. Temporary stdio checks daily amounts and an empty month. Check actual client use separately.
 - Use the same loader for machine-readable checks, configuration comparisons and client entries. The demo disables both publication kinds. Omission retains legacy behavior. [MySQL endpoints](docs/validation/v3.9/MYSQL_ENDPOINT_ZH.md) accept a port and verified TLS. Completed probes include worker time only on request to preserve the earlier response shape.
@@ -23,9 +23,11 @@ A first CI run exposed equivalent paths with different spellings under macOS and
 
 After a successful initialization, the next commands use the current environment's absolute interpreter. Stop on a failed initialization to avoid exporting an old database entry. MySQL-only users also check the version and leave the checkout before skipping the demo.
 
-Two fresh agents waited for a temporary stdio check on a machine where Unix socket notifications were denied. Diagnose that condition before starting the session. For dedicated Codex trials, `config host --format codex --codex-required` prints an optional alternative that waits for this service. Everyday entries remain optional.
+Two fresh agents waited for a temporary stdio check on a machine where Unix socket notifications were denied. Diagnose that condition before starting the session. For dedicated Codex trials, `sql-safety-executor config host --config my-demo/server.toml --format codex --codex-required` prints an optional alternative that waits for this service. Everyday entries remain optional.
 
 Limit the sdist to build, documentation and validation inputs. Use the corresponding Git checkout for historical attachments. CI [checks](scripts/validation/distribution.py) source membership and bytes along with the complete runtime inventory in the wheel.
+
+`config plan` now compares the actual paths loaded for `files.connections` and `files.skills`. Identical references in sibling installations had hidden the change of files. Tests check both directions, including two spellings of the same path. Only `config explain` shows the paths. The checkout example exposes two existing tables, while `init demo` registers a monthly report. Keep the generated service name and configuration path together.
 
 ## v3.8.4 benchmark review and product plan (December 29, 2026)
 

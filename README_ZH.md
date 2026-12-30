@@ -497,7 +497,7 @@ Agent **既是决策者又是执行者**，安全保障依赖于：
 - **推荐首先接入VS Code的GitHub Copilot进行试用。** VS Code中的GitHub Copilot是一个成熟的AI Agent工具，你可以按当前账户可用模型和额度，在测试数据库中进行使用，并控制额外请求费用。
 - **在GitHub Copilot中使用的另一个好处是：可以赋予Copilot这种辅助编码AI进入数据库的能力，** 使其了解目标数据库的结构和数据分布。这在编写程序时可以提供更好的开发辅助和建议。
 - **明确要回答的业务问题。** 给出连接、期间和统计口径。必须使用某份已注册报表时，请点名该报表并要求注明来源。已取得完整结果时直接整理答复。仍有缺项时，先确认是否能在现有权限下补齐。
-- **（以GitHub Copilot为例）在使用时显式的附加“#sql-safety-executor-mcp”工具，这样可以提醒AI优先使用该工具。** 
+- 在 GitHub Copilot 中选择已启用服务下的工具。生成片段的服务名默认为 `sql-safety`，下文手写示例用 `sql-safety-executor-mcp`。
 
     ![tools](readme_pic/tools.png)
 - **（以GitHub Copilot为例）善用Agent提供的“todo”工具**，这样可以让AI帮助计划查询步骤，提升性能和效率。
@@ -525,11 +525,11 @@ sql-safety-executor config host --config my-demo/server.toml --format codex
 
 临时客户端应取得一月 5 笔订单、总收入 1,709.93 和二月空集。最后一条只打印配置。VS Code 改用 `--format vscode`。接入后在实际客户端重新核对月报。[三种安装路径、接入已有库及常见错误](docs/guides/FIRST_USE_ZH.md) · [可选安装助手](agent-skills/setup-sql-safety-executor/SKILL.md)
 
-### 从源码检出演示三张表
+### 试用源码中的 SQLite 示例
 
 已安装本版时，用准备交给 Host 的 Python 运行 `python -m sql_safety_executor doctor sqlite`。它显示解释器路径和 SQLite 版本，不加载配置，也不打开数据库文件。全文报表可加 `--require-module fts5`。**仅使用 MySQL 时可跳过这项检查。**
 
-下面是独立的仓库示例，使用 `config/examples/sqlite` 与 `sample_data/demo.db`，关闭了 Skills。使用同版本源码。已有库可用 `init sqlite` 或 `init mysql` 生成配置。
+下面是独立的仓库示例，使用 `config/examples/sqlite` 与 `sample_data/demo.db`，关闭了 Skills。`list_tables` 只列出 `orders` 和 `products`。允许名单还列了 `users`，这个文件里没有该表。请使用同版本源码。已有库可用 `init sqlite` 或 `init mysql` 生成配置。
 
 首次安装或系统 SQLite 过旧时，请先安装 [uv](https://docs.astral.sh/uv/getting-started/installation/)，从项目根目录执行下方命令。用新的 `.venv-mcp` 目录保留现有 `.venv`。首次联网下载受管 Python 和运行依赖，无需开发工具。
 
@@ -560,7 +560,7 @@ uv sync --frozen --managed-python --python 3.12.14 --no-dev --no-editable
 
 ### 使用 VS Code 快速调用 MCP 服务
 
-**已生成月报的用户**请保留 `config host --format vscode` 打印的条目，按[客户端接入步骤](docs/guides/FIRST_USE_ZH.md#host)允许发现和调用报表（`list_skills`、`execute_query_skill`）。下方手写 JSON 指向另一份三表示例。两处连接名都叫 `demo`，三表示例没有注册月报。
+**已生成月报的用户**请保留 `sql-safety-executor config host --config my-demo/server.toml --format vscode` 打印的条目，按[客户端接入步骤](docs/guides/FIRST_USE_ZH.md#host)允许发现和调用报表（`list_skills`、`execute_query_skill`）。下方手写 JSON 指向源码中的 `config/examples/sqlite`。两处连接名都叫 `demo`，只有 `init demo` 生成的示例注册了月报。
 
 VS Code 中的 GitHub Copilot Chat 可以调用本项目的 SQL 工具。首次配置 Copilot harness 时，使用下方图形向导并选择 Copilot 配置位置。手写 JSON 示例适用于编辑器管理的 Local 会话。交互 Viewer 的验证步骤见 [MCP Apps 真实宿主验收](docs/guides/MCP_APPS_HOST_ACCEPTANCE_ZH.md)。
 
