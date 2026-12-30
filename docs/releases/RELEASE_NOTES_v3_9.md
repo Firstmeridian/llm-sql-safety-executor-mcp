@@ -2,6 +2,8 @@
 
 ## 3.9.0a1 · First local report
 
+[First-use study in Chinese](../validation/v3.9/V3_9_0A1_ZH.md) · [Replay the three-model comparison](../guides/AGENT_BENCHMARK.md#compare-three-models-offline)
+
 **Preview for local stdio trials.** Use a pinned checkout or a verified wheel. This is not a PyPI release or a change to an existing Host. Python ≥ 3.12 and SQLite ≥ 3.53.1 for SQLite connections are unchanged.
 
 - [Install and verify](../guides/FIRST_USE.md) with pip in a venv, uv tool or a locked checkout. Either `sql-safety-executor` or the distribution name runs the CLI. `init demo` creates a standalone folder including the synthetic SQLite file and one monthly Query Skill. `doctor demo` checks a temporary MCP session. Verify the actual client separately.
@@ -25,6 +27,8 @@ When comparing deployments, `config plan` reports changes to the resolved paths 
 4. To roll back, restore the old client entry and matching environment and reconnect. Older versions may reject the new fields. Preserve the old files rather than feeding new configuration to an older install. A restart discards process-local proposals. Reconcile uncertain writes before deciding what to do next.
 
 ## 3.9.0a1 · 第一份本地报表
+
+[图文报告](../validation/v3.9/V3_9_0A1_ZH.html) · [完整验收与限制](../validation/v3.9/V3_9_0A1_ZH.md) · [三模型离线复核](../guides/AGENT_BENCHMARK_ZH.md#直接看三个模型的记录)
 
 **这是本地 stdio 试用版，尚未正式上传 PyPI。** 现有 Host 不会自动切换。仍需 Python ≥ 3.12。使用 SQLite 连接时，Python 实际加载的 SQLite 须 ≥ 3.53.1。
 

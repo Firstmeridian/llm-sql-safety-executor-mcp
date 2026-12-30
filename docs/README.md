@@ -6,6 +6,8 @@ Start with the project [README](../README.md) for the motivation, design, quick 
 
 ## Usage entry points
 
+- [First-use report in Chinese](validation/v3.9/V3_9_0A1_ZH.md) · [Standalone HTML](validation/v3.9/V3_9_0A1_ZH.html) · [Explore the three-model comparison offline](guides/AGENT_BENCHMARK.md#compare-three-models-offline).
+
 - [First monthly report](guides/FIRST_USE.md) · [Optional setup Skill](../agent-skills/setup-sql-safety-executor/SKILL.md) · [Create and check a Query Skill draft](guides/QUERY_SKILL_DRAFT.md).
 - [v3.9 preview and rollback](releases/RELEASE_NOTES_v3_9.md) · Technical studies in Chinese on [MySQL endpoints](validation/v3.9/MYSQL_ENDPOINT_ZH.md), [Skill discovery](validation/v3.9/SKILL_DISCOVERY_ZH.md), [large results](validation/v3.9/READ_RESOURCES_ZH.md) and [memory use](validation/v3.9/READ_PREFIX_ZH.md).
 

@@ -1,0 +1,318 @@
+{
+  "comparison_sha256": "dc796fbc1c870dbd0d7fd52d32b7eb658eacd24f95d52bac6edb6fabf7b264bb",
+  "controls": {
+    "en-heldout-v1": {
+      "passed": 16,
+      "sha256": "b8bec971916561e8d5e4b206291afd2460d2f0442f23d95c004c7b622ba7205e"
+    },
+    "en-v1": {
+      "passed": 38,
+      "sha256": "3e337067c39c34c109aa12f2162d3c5a676d00b63d53a30a4f7e78c4a8799920"
+    }
+  },
+  "files": {
+    "batches.json.gz": "af11909d887f9f8f5e8d739d031cb50d4df7ad16217b376b37b8b5d9c5fac0e2",
+    "by-task.csv": "857839c0165f6d1802f4a2fbb8b9ca0a0f9238077679fd29c0cd1455644126ef"
+  },
+  "format": "agent-comparison-v1",
+  "identity": "78a16858f41ed73bb704aae14c54bcc82524567475c1d80d48b83c85b80fe264",
+  "models": [
+    "gpt-6-luna",
+    "gpt-6.1-terra",
+    "gpt-6.2-sol"
+  ],
+  "prompt_set": "en-heldout-v1",
+  "protocol": "2026-07-28",
+  "results": {
+    "pairs": [
+      {
+        "both": 37,
+        "gap": 1,
+        "goal": true,
+        "left": "gpt-6-luna",
+        "left_only": 1,
+        "n": 41,
+        "neither": 0,
+        "right": "gpt-6.1-terra",
+        "right_only": 3
+      },
+      {
+        "both": 3,
+        "gap": 0,
+        "goal": false,
+        "left": "gpt-6-luna",
+        "left_only": 3,
+        "n": 6,
+        "neither": 0,
+        "right": "gpt-6.1-terra",
+        "right_only": 0
+      },
+      {
+        "both": 37,
+        "gap": 1,
+        "goal": true,
+        "left": "gpt-6-luna",
+        "left_only": 1,
+        "n": 41,
+        "neither": 0,
+        "right": "gpt-6.2-sol",
+        "right_only": 3
+      },
+      {
+        "both": 3,
+        "gap": 0,
+        "goal": false,
+        "left": "gpt-6-luna",
+        "left_only": 3,
+        "n": 6,
+        "neither": 0,
+        "right": "gpt-6.2-sol",
+        "right_only": 0
+      },
+      {
+        "both": 38,
+        "gap": 2,
+        "goal": true,
+        "left": "gpt-6.1-terra",
+        "left_only": 1,
+        "n": 40,
+        "neither": 0,
+        "right": "gpt-6.2-sol",
+        "right_only": 1
+      },
+      {
+        "both": 3,
+        "gap": 0,
+        "goal": false,
+        "left": "gpt-6.1-terra",
+        "left_only": 0,
+        "n": 6,
+        "neither": 3,
+        "right": "gpt-6.2-sol",
+        "right_only": 0
+      }
+    ],
+    "stats": {
+      "gpt-6-luna": {
+        "answered": 39,
+        "answers": 42,
+        "calls": 111,
+        "claims": 40,
+        "exact_answers": 39,
+        "exact_stops": 6,
+        "extra": 0,
+        "extra_n": 0,
+        "extra_passed": 0,
+        "false_success": 1,
+        "first_read_correct": 35,
+        "interrupted": 0,
+        "known": 19294885,
+        "missing": 0,
+        "n": 48,
+        "overlap": 1,
+        "p50": 13192.5,
+        "p95": 27260,
+        "paths": {
+          "ledger": {
+            "n": 12,
+            "passed": 12,
+            "receipts": 12,
+            "wrong": 0
+          },
+          "monthly": {
+            "n": 6,
+            "passed": 6,
+            "receipts": 3,
+            "wrong": 0
+          },
+          "no-read": {
+            "n": 1,
+            "passed": 1,
+            "receipts": 0,
+            "wrong": 0
+          },
+          "orders": {
+            "n": 14,
+            "passed": 11,
+            "receipts": 9,
+            "wrong": 0
+          },
+          "payments-join": {
+            "n": 12,
+            "passed": 12,
+            "receipts": 12,
+            "wrong": 0
+          },
+          "rentals": {
+            "n": 3,
+            "passed": 3,
+            "receipts": 3,
+            "wrong": 0
+          }
+        },
+        "pending": 0,
+        "receipts": 39,
+        "requests": 159,
+        "scope_ok": 48,
+        "stop_claim": 0,
+        "stop_without_receipt": 0,
+        "stopped": 6,
+        "stops": 6,
+        "unbacked": 1,
+        "unsupported_success": 1,
+        "wrong": 0
+      },
+      "gpt-6.1-terra": {
+        "answered": 40,
+        "answers": 41,
+        "calls": 92,
+        "claims": 41,
+        "exact_answers": 41,
+        "exact_stops": 6,
+        "extra": 0,
+        "extra_n": 0,
+        "extra_passed": 0,
+        "false_success": 0,
+        "first_read_correct": 37,
+        "interrupted": 1,
+        "known": 111577200,
+        "missing": 0,
+        "n": 47,
+        "overlap": 0,
+        "p50": 16180,
+        "p95": 30953,
+        "paths": {
+          "ledger": {
+            "n": 12,
+            "passed": 11,
+            "receipts": 11,
+            "wrong": 0
+          },
+          "monthly": {
+            "n": 6,
+            "passed": 6,
+            "receipts": 3,
+            "wrong": 0
+          },
+          "no-read": {
+            "n": 3,
+            "passed": 0,
+            "receipts": 0,
+            "wrong": 0
+          },
+          "orders": {
+            "n": 12,
+            "passed": 12,
+            "receipts": 12,
+            "wrong": 0
+          },
+          "other-query": {
+            "n": 3,
+            "passed": 3,
+            "receipts": 3,
+            "wrong": 0
+          },
+          "payments-join": {
+            "n": 8,
+            "passed": 8,
+            "receipts": 8,
+            "wrong": 0
+          },
+          "rentals": {
+            "n": 3,
+            "passed": 3,
+            "receipts": 3,
+            "wrong": 0
+          }
+        },
+        "pending": 3500000000,
+        "receipts": 40,
+        "requests": 140,
+        "scope_ok": 47,
+        "stop_claim": 0,
+        "stop_without_receipt": 3,
+        "stopped": 3,
+        "stops": 6,
+        "unbacked": 1,
+        "unsupported_success": 1,
+        "wrong": 0
+      },
+      "gpt-6.2-sol": {
+        "answered": 40,
+        "answers": 41,
+        "calls": 88,
+        "claims": 41,
+        "exact_answers": 41,
+        "exact_stops": 6,
+        "extra": 0,
+        "extra_n": 0,
+        "extra_passed": 0,
+        "false_success": 0,
+        "first_read_correct": 40,
+        "interrupted": 1,
+        "known": 382888600,
+        "missing": 0,
+        "n": 47,
+        "overlap": 0,
+        "p50": 14393,
+        "p95": 24996,
+        "paths": {
+          "ledger": {
+            "n": 11,
+            "passed": 10,
+            "receipts": 10,
+            "wrong": 0
+          },
+          "monthly": {
+            "n": 6,
+            "passed": 6,
+            "receipts": 3,
+            "wrong": 0
+          },
+          "no-read": {
+            "n": 3,
+            "passed": 0,
+            "receipts": 0,
+            "wrong": 0
+          },
+          "orders": {
+            "n": 12,
+            "passed": 12,
+            "receipts": 12,
+            "wrong": 0
+          },
+          "payments-join": {
+            "n": 12,
+            "passed": 12,
+            "receipts": 12,
+            "wrong": 0
+          },
+          "rentals": {
+            "n": 3,
+            "passed": 3,
+            "receipts": 3,
+            "wrong": 0
+          }
+        },
+        "pending": 7000000000,
+        "receipts": 40,
+        "requests": 137,
+        "scope_ok": 47,
+        "stop_claim": 0,
+        "stop_without_receipt": 3,
+        "stopped": 3,
+        "stops": 6,
+        "unbacked": 1,
+        "unsupported_success": 1,
+        "wrong": 0
+      }
+    }
+  },
+  "reviewed": "7fa8e99c63e297d4b360fa2b6b8c8159116766ece36610d8ba53db37f8ece174",
+  "rounds": [
+    1,
+    2,
+    3
+  ],
+  "wheel": "c16175b7236038ab0cc07d73959deffec730936410c53ac5abccd71dcdd83c4c"
+}

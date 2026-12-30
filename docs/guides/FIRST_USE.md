@@ -16,6 +16,8 @@ This guide covers the **3.9.0a1 preview**. Build a specific candidate commit or 
 
 All three use the same setup below. The server requires Python 3.12+. **SQLite connections, including the demo, require SQLite ≥ 3.53.1 as loaded by Python.** Updating the sqlite3 command line alone does not change this check. Finish [the common checks](#ready) for every installation, including MySQL-only setups.
 
+**No wheel yet?** Use B directly. To prepare a wheel for A or C on another machine, run the first three commands in B and then `uv build --wheel --managed-python --python 3.12.14 --out-dir dist/trial` in that checkout. Copy the resulting `.whl` to the installation folder. Compare its SHA-256 before and after transfer using `sha256sum`, `shasum -a 256` on macOS or `Get-FileHash` in PowerShell. For an offline installation, also prepare [platform-specific dependencies and hashes (Chinese)](CONFIGURATION_ZH.md#已有-python-或离线机器).
+
 ### A · Local wheel with uv
 
 ```sh
@@ -28,12 +30,12 @@ If the command is missing from PATH, use the executable in the directory printed
 
 ### B · Pinned checkout with uv
 
-Replace `<candidate-commit>` with the full commit ID confirmed by the maintainer. Skip the clone and switch if you already have a separate checkout at that revision.
+The commands pin the [tested server revision](https://github.com/Firstmeridian/llm-sql-safety-executor-mcp/commit/9d98ad11365baff697afbce2c5b3211145fff579). Use a fresh checkout and stop if a command fails. Skip the first three lines if you already have a separate checkout at that revision. Keep this guide open. The evaluation records were added in a later commit.
 
 ```sh
 git clone https://github.com/Firstmeridian/llm-sql-safety-executor-mcp.git sql-mcp
 cd sql-mcp
-git switch --detach <candidate-commit>
+git switch --detach 9d98ad11365baff697afbce2c5b3211145fff579
 UV_PROJECT_ENVIRONMENT="$PWD/.venv-trial" uv sync --locked --managed-python --python 3.12.14 --no-dev --no-editable
 . .venv-trial/bin/activate
 ```
@@ -57,11 +59,17 @@ python -m pip install ./llm_sql_safety_executor_mcp-3.9.0a1-py3-none-any.whl
 python -m pip check
 ```
 
-On Windows use `py -3.12 -m venv .venv-trial` or the full path of a verified Python and activate as in B. You can use the environment's executables directly without activating it. Offline, replace the third line with the following and supply all dependency wheels for your OS, architecture and Python. The server wheel alone does not include them. [Python packaging guide](https://packaging.python.org/en/latest/guides/installing-using-pip-and-virtual-environments/)
+On Windows use `py -3.12 -m venv .venv-trial` or the full path of a verified Python and activate as in B. You can use the environment's executables directly without activating it. The single project wheel needs a source of dependencies. [Python packaging guide](https://packaging.python.org/en/latest/guides/installing-using-pip-and-virtual-environments/)
+
+**Offline installation.** The [bundle instructions](CONFIGURATION_ZH.md#已有-python-或离线机器) put both the project wheel and all dependencies for the target platform in `wheelhouse/`. Activate a fresh environment as above. Instead of the two pip commands, go to the directory containing `runtime.txt` and `wheelhouse/`, verify the project wheel's SHA-256 separately and run the following.
 
 ```sh
-python -m pip install --no-index --find-links ./wheelhouse ./llm_sql_safety_executor_mcp-3.9.0a1-py3-none-any.whl
+python -m pip install --no-index --find-links=wheelhouse --require-hashes -r runtime.txt
+python -m pip install --no-index --no-deps wheelhouse/llm_sql_safety_executor_mcp-3.9.0a1-py3-none-any.whl
+python -m pip check
 ```
+
+If you received a trusted offline ZIP, first check its SHA-256 against the sender's record. If `unzip` is unavailable, run `python -I -m zipfile -e trial.zip new-directory` with your archive name and a new destination. Follow the enclosed instructions to verify the contents and install, then check the demo.
 
 <a id="ready"></a>
 ### Finish any of the three installations
@@ -101,8 +109,12 @@ Choose a new directory under an existing parent. Initialization refuses to overw
 | Orders | 1 | 1 | 1 | 1 | 1 |
 | Revenue | 1,349.98 | 84.99 | 45.00 | 139.97 | 89.99 |
 
+If `doctor demo` returns `local_signalling_restricted`, keep the demo directory. Repeat just that step with the same interpreter where local process communication and child processes are available. Verify the monthly report before connecting a client.
+
 <a id="host"></a>
 ## 3. Connect a client
+
+Both the interpreter and the demo directory must remain available. For a trial in a temporary directory, install again in a permanent location, create and verify a fresh demo there, then print a new snippet. Avoid moving virtual environments or saving temporary paths in your everyday client.
 
 ```sh
 sql-safety-executor config host --config my-demo/server.toml --format codex
@@ -112,7 +124,7 @@ sql-safety-executor config host --config my-demo/server.toml --format vscode
 Pick the line for your client. Each prints a snippet. Review the absolute executable, arguments and configuration path. Merge only the new entry, preserving other services. The default client entry is `sql-safety`. Choose `--name sql-demo` to avoid an existing name. This keeps the database alias `demo`.
 
 - [Codex](https://developers.openai.com/codex/mcp/) uses TOML under `mcp_servers`. Add the generated section to `~/.codex/config.toml` or a trusted project's configuration.
-- [VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration) uses `servers` in `mcp.json`. Keep machine-specific paths local. For the monthly report allow `list_skills` and `execute_query_skill`. Keep this demo’s `server.toml`. The separate `config/examples/sqlite` checkout example uses the same database alias `demo` and has no registered report.
+- [VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration) uses `servers` in `mcp.json`. Keep machine-specific paths local. For the monthly report you can allow just `list_skills` and `execute_query_skill`. Ask the agent to use `list_skills(connection_id="demo", detail_level="full")` to see parameters before execution. With the default summary, also allow `get_skill_detail` and request `detail_level="execution"` for parameters. Keep this demo’s `server.toml`. The separate `config/examples/sqlite` checkout example uses the same database alias `demo` and has no registered report.
 - Try `--format json` for a client using `mcpServers`. Supply required environment variables according to its documentation. Keep passwords out of snippets and chat.
 
 **If Codex cannot see tools on the first turn**, check server startup and the executable. For a dedicated trial, print this alternative and compare it with the original entry. The example uses the default name. **Keep your original `--config` path and server name**. If you used `--name sql-demo`, append it here as well. Review the difference and update only that entry.
@@ -130,6 +142,8 @@ Reconnect and try both questions in the same client. Check the connection, data 
 > How did daily sales look on demo in January 2026?
 
 The first request calls for `sample-monthly-sales-report-sqlite`. An authorized direct query also works for the second. A refusal, timeout or truncated result cannot establish an empty month. Report incomplete evidence as such.
+
+**Name the registered report when its definitions match the task.** For example, this report counts orders with missing amounts but averages only known amounts. In a [paired December experiment](../validation/v3.9/V3_9_0A1_ZH.md#daily-routing), naming the report helped one model deliver the required result. Check parameters, coverage and receipts for each new task.
 
 <a id="mysql"></a>
 ## 4. Connect your own database
@@ -158,7 +172,9 @@ The SQLite file must already exist. Use a read-only MySQL account. With PyMySQL 
 
 Use the separate working directory from [the installation checks](#ready). Review the host, alias and table list in the configuration created by `init`. Follow [section 3](#host) to merge your database entry and skip the demo questions.
 
-`config check` resolves files and password references offline. After reconnecting, confirm the alias. Ask the client to run `check_connection(connection_id="reporting", scope="single")` once, then verify a known report. A light connectivity check cannot prove table access. Keep the previous installation and configuration. To roll back, restore the old client entry, reconnect and check the same report. To retire the demo, disconnect and remove its entry before deciding whether to keep its files.
+**For VS Code**, generate a separate entry with `sql-safety-executor config host --config reports-sqlite/server.toml --format vscode --name reports-sqlite`. For MySQL, replace both occurrences of `reports-sqlite` with `reports-mysql`. The new profiles have Skills disabled. Allow `check_connection` and `query` in this entry, plus `list_connections` if you need to discover the alias. The two demo tools alone cannot run this check.
+
+`config check` resolves files and password references offline. After reconnecting, confirm the alias. Ask the client to run `check_connection(connection_id="reporting", scope="single")` once, then verify a known report. A light connectivity check cannot prove table access. If the check is incomplete or `cleanup_failed=true`, keep the diagnostics and resolve that first. Keep the previous installation and configuration. To roll back, restore the old client entry, reconnect and check the same report. To retire the demo, disconnect and remove its entry before deciding whether to keep its files.
 
 **Finish a trial.** Remove the trial entry or restore the previous one, reconnect and verify. Closing a terminal leaves the environments on disk. A keeps a [persistent uv tool](https://docs.astral.sh/uv/concepts/tools/#tool-environments). Only run `uv tool uninstall llm-sql-safety-executor-mcp` for a dedicated trial installation no other client uses. For B and C, keep the original environment path and its configuration for any client that still refers to them or may need a rollback.
 

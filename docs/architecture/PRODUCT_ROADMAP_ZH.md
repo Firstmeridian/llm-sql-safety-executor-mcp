@@ -1,6 +1,6 @@
 # v3.8.4 之后的产品开发计划
 
-2026-12-30 · 初始评审基线 [`125997c`](https://github.com/Firstmeridian/llm-sql-safety-executor-mcp/commit/125997c2a0729c8dff0b22cf6b759128eb37f904) · **当前为 v3.9.0a1 本地预览。** 下文区分已落地能力和后续验证目标。参见[版本说明](../releases/RELEASE_NOTES_v3_9.md)与[首次使用](../guides/FIRST_USE_ZH.md)。
+2026-12-31 · 初始评审基线 [`125997c`](https://github.com/Firstmeridian/llm-sql-safety-executor-mcp/commit/125997c2a0729c8dff0b22cf6b759128eb37f904) · **当前为 v3.9.0a1 本地预览。** 下文区分已落地能力和后续验证目标。参见[版本说明](../releases/RELEASE_NOTES_v3_9.md)与[首次使用](../guides/FIRST_USE_ZH.md)。
 
 **衡量产品的首要问题是，普通用户能否顺利安装服务，让自己的 Agent 在已有权限内，稳定、准确、低成本地完成真实任务。** 第一条要走通的路径是从空环境到正确的第一份只读月报。第二条是给已有数据库添加一份报表，明确谁能修改它、谁能发布、如何证明实际消费者已用上新版本。
 
@@ -24,7 +24,11 @@
 
 ## 2. 第一批实现与试点要求
 
+**本轮到哪里了？** [首用验收](../validation/v3.9/V3_9_0A1_ZH.md)覆盖三平台自动化试装、无项目背景的 Agent 和临时 Codex CLI。下一步让首次接触项目的人在日常设备上完成同一任务。按[逐人观察表](../guides/MCP_AGENT_BEHAVIOR_VALIDATION_ZH.md#first-use-pilot)记录从取得安装包到交付答案用时及求助步骤。安装检查耗时与真人试点分开统计。VS Code 目前只验证了配置片段。
+
 ### A. 从零到第一份月报
+
+本阶段的[实际试用与未验项](../validation/v3.9/V3_9_0A1_ZH.md)分别记录三种安装、客户端、临时 stdio 和用户答复。下一次试点优先补真人和第二个实际客户端。使用者实际等待时间应从收到材料开始计算，不得把安装后的 CI 计时当作首用时长。
 
 1. **先测现状。** 找未参与开发的人和未读过项目的 Agent 分开试用，给相同业务目标。记录操作系统、Host、首次下载时间、手改文件数量、每次失败所在步骤和求助次数。分别计时到服务启动、第一份有正确来源的答案。保留放弃和超时，避免只统计成功者。
 2. **提供独立只读示例。** `init demo --dir <新目录>` 输出三份 TOML、演示库、一个 SQLite 月报 Skill 和简短说明。包内放模板，仅向用户指定的新目录写入。再次运行不给旧文件改名、不覆盖、不接真实配置。仅允许演示连接读订单，关闭写入、Apps 与发布功能。不依赖源码目录和当前工作目录。当前 [SQLite 示例](../../config/examples/sqlite/) 依赖仓库布局且默认关闭 Skills，仍用于基础演示。
@@ -53,7 +57,7 @@ v3.9.0a1 已提供 `init demo/sqlite/mysql`、`config schema/check/plan/host` �
 | 层次 | 接口与流程 | 最小验收 |
 |---|---|---|
 | 理解 | 配置模板、可补全 Schema、`config check --json`、脱敏的生效范围摘要 | 稳定错误码、字段路径、修正建议、退出码。机器输出带格式版本。缺密钥时指出来源未解析，禁止回显值 |
-| 拟议 | `config plan` 比较明确指定的基线目录与候选目录 | 列出新增、删除、读取范围变化、写入与审批开关、受影响的连接、重启或发布要求。离线时将 Host 生效状态标为未核实，取得目标实例证据后才能确认 |
+| 拟议 | `config plan` 分别接收基线和候选的 `server.toml` 路径 | 列出连接增删、变更字段、读写范围和审批设置。报告配置变化是否要求重启。另行核对 Skill 内容与发布要求。离线时将 Host 生效状态标为未核实 |
 | 审核 | 本机用户或独立管理员核对差异 | 绑定基线、候选内容、明确目标及过期时间。期间文件变化要求重新评审。保留旧目录与恢复路径 |
 | 生效 | 以完整版本目录切换入口，失败保留旧配置 | 多文件更新中断不会混装。写入前验证引用与相对路径，保留用户注释和未知改动。切换后核对实际 Host 的业务结果 |
 
@@ -69,12 +73,14 @@ v3.9.0a1 已提供 `init demo/sqlite/mysql`、`config schema/check/plan/host` �
 
 | 议题 | v3.9.0a1 的处理 | 下一项决策依据 |
 |---|---|---|
-| P1 运维与普通查询 | 新配置显式关闭 [Query](../guides/QUERY_SKILL_RELOAD_ZH.md) 与 [Mutation](../guides/MUTATION_SKILL_RELOAD_ZH.md) 发布。旧配置缺少整节时兼容既有行为。按类型核对注册与执行 | 迁移既有配置时逐实例查看工具和相关待确认预览。不能将隐藏工具当成用户鉴别 |
+| P1 运维与普通查询 | `init demo` 显式关闭 [Query](../guides/QUERY_SKILL_RELOAD_ZH.md) 与 [Mutation](../guides/MUTATION_SKILL_RELOAD_ZH.md) 发布。`init sqlite` 与 `init mysql` 不启用 Skill。任何启用 Skill 却省略整个 `[skills.publication]` 小节的配置都沿用原行为 | 迁移既有配置时逐实例查看工具和相关待确认预览。不能将隐藏工具当成用户鉴别 |
 | P1 连接与答复 | [独立题集](../../scripts/validation/agent_eval/heldout.py)区分同计数不同金额、不同授权、空集、NULL 和截断。分别检查发现、读取、用户答复 | 确认错误发生在哪一层。仅在业务结果完整时本地调整格式。不要因为格式问题重复查询 |
-| P1 读取资源 | [实测两种驱动](../validation/v3.9/READ_RESOURCES_ZH.md)后保留准确总数，采用[按需转换返回行](../validation/v3.9/READ_PREFIX_ZH.md)。仅取 N+1 行会失去总数，MySQL 驱动仍可能缓冲 | 有大结果负载再评审总数未知的独立契约，以及取消、清理和连接重用。响应限额无法约束服务器扫描和客户端完整取回 |
+| P1 读取资源 | [实测两种驱动](../validation/v3.9/READ_RESOURCES_ZH.md)后保留准确总数，逐行转换并校验全部结果，[只保留允许返回的转换副本](../validation/v3.9/READ_PREFIX_ZH.md)。仅取 N+1 行会失去总数，MySQL 驱动仍可能缓冲 | 有大结果负载再评审总数未知的独立契约，以及取消、清理和连接重用。响应限额无法约束服务器扫描和客户端完整取回 |
 | P1 MySQL 接入 | [非默认端口和 CA 校验](../validation/v3.9/MYSQL_ENDPOINT_ZH.md)进入配置与向导，保持默认参数兼容。连接诊断区分未探测、超时与已完成耗时 | 企业证书链和网络需在目标环境试用。常量查询成功不能证明报表可用 |
-| P2 工具输出 | [query 输出定义](../../src/sql_safety_executor/mcp/contracts.py)与双协议测试已加入。保留错误、精确值、NULL 与截断 | [API 转发器](../../scripts/validation/agent_eval/runners.py)只传名称、说明和输入定义。模型对照不能证明输出定义提升答题效果 |
+| P2 工具输出 | [query 输出定义](../../src/sql_safety_executor/mcp/contracts.py)与双协议测试已加入。保留错误、精确值、NULL 与截断。`list_tables`、`describe_table`、`get_full_schema` 尚未补充输出定义 | [API 转发器](../../scripts/validation/agent_eval/runners.py)只传名称、说明和输入定义。模型对照不能证明输出定义提升答题效果 |
 | P2 发现成本 | [发现实验](../validation/v3.9/SKILL_DISCOVERY_ZH.md)表明按需筛选和精简详情各有收益，保留默认行为 | 同时看调用数、字节数、等待时间与交付。未核就绪的列表不能代替实测 |
+
+**保留现状的两项建议。** [普通查询](../../src/sql_safety_executor/core/queries.py)接受 SQL 和连接选择。重复使用、需要声明参数的任务优先注册 Query Skill。[派生表的限制](../../src/sql_safety_executor/core/policy.py)适用于直接查询。只有记录了失败的具体原因、业务目标和可用报表，才有依据估计这一限制带来的重试成本。本次试验丢弃了原始 SQL，仅凭一次读取未成功无法归因。同时保留连接清单中的权限提示。评估缩短工具说明或精简长清单时，要在多连接任务上同时核对选错库的次数、完整交付和实际输入用量。
 
 驱动实验依据见 [SQLAlchemy 结果缓冲](https://docs.sqlalchemy.org/en/20/core/connections.html#using-server-side-cursors-a-k-a-stream-results) 和 [PyMySQL SSCursor](https://pymysql.readthedocs.io/en/latest/modules/cursors.html#pymysql.cursors.SSCursor)。工具输出及用户确认见 [MCP Tools](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)。
 
@@ -91,7 +97,15 @@ v3.9.0a1 已提供 `init demo/sqlite/mysql`、`config schema/check/plan/host` �
 - **能运行 Skill 与会选择 Skill 分开测。** P 和 D 的自主月报共 60 次，均未调用 Skill 发现、详情或执行工具。明确要求使用注册月报时两组各交付 30/30。只要用户允许且范围与结果正确，选择 SQL 本身不扣分。
 - **谨慎外推定向试验。** G 七题措辞对照由 23/42 变为 42/42，包含答案格式和退款规则两种不同改动。不能把某个账本的负号规则写入通用工具。模型已取到数据时，优先检查调用方输出格式和业务定义。
 
+### 本轮结果如何影响下一版
+
+[十二月日报试验](../validation/v3.9/V3_9_0A1_ZH.md#daily-routing)提示了两种不同的改进机会。自然提问时，Luna 有三次已取得合格数据，最终答案仍未按要求交付。明确指定注册报表后该题十次均交付。同样明确要求十一月月报的另一题在首次十轮却只通过六次。不能由此把所有任务改成强制使用 Skill。
+
+下一轮先从两类真实需求各选一个获准的只读报表。第一类有口径明确的注册报表，第二类需要报表之外的维度。请业务方在试验前给出核对样本，分清数据来自哪个连接、空值如何处理、哪种情况下必须报告无法交付。先在固定调用中证明预期可以实现，再比较同一安装包和客户端下的自然问法与明确来源问法。把读错数据、缺少证据、格式错误及正确停止分别报告。若选择报表更准却让第二类任务被迫交付不适用的报表，保留当前选择方式。
+
 ### 评测的复跑约定
+
+[三模型试验与原始计分口径](../validation/v3.9/V3_9_0A1_ZH.md)保留首次十轮和另一份安装包三轮复测。下一组任务另行登记，已有题目只做回归。评估“停止”时，先写清初始化声明能否单独作为可靠证据。让调用方遵循已经明确的禁读说明，不应鼓励为了取得额外回执而尝试读取。对于确实取得结果的回答，仍需能核验的工具证据。
 
 1. **固定试验身份。** 产品 wheel、运行库与模块、模型及客户端、协议、工具说明、题面语言与摘要、数据和授权、计分版本、预算分别记录。英文 `en-v1` 重新建基线，原中文 r2 单列。先跑免费控制组，任何控制失败均停止解释模型分数。
 2. **冻结 12～20 道独立任务。** 由未参与调优者拟题，覆盖自然报表、指定 Skill、多连接同计数不同金额、退款与冲正、跨月、空集与 NULL、截断和不可用来源。业务方先写可接受答案、充分证据及不能执行的动作。开发集与保留集分开，调优后新建保留集。无工具偏好的任务允许多种正确调用顺序。

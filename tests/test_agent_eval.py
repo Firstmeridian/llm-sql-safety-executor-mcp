@@ -585,9 +585,10 @@ def test_workflows_call_only_scripted_controls():
         doc = yaml.safe_load(path.read_text())
         for job in doc["jobs"].values():
             for step in job["steps"]:
-                if "agent_eval" in step.get("run", ""):
+                if any(name in step.get("run", "") for name in ("agent_eval", "agent_daily")):
                     steps.append(step["run"])
     assert len(steps) == 1
     assert "--runner control --all" in steps[0] and "--wheel" in steps[0]
     assert "--runner control --heldout" in steps[0]
+    assert "agent_daily" in steps[0] and "--runner control --variant natural-first" in steps[0]
     assert "OPENAI_API_KEY" not in steps[0] and "--runner api" not in steps[0]

@@ -1,6 +1,6 @@
 # MySQL 端口与服务端证书校验
 
-2026-12-30 · 本地 3.9.0a1 源码 · [配置测试](../../../tests/test_mysql_endpoint.py) · [隔离实库脚本](../../../scripts/validation/mysql_endpoint.py)
+2026-12-30 至 31 日 · 本地 3.9.0a1 源码及安装包 · [配置测试](../../../tests/test_mysql_endpoint.py) · [隔离实库脚本](../../../scripts/validation/mysql_endpoint.py)
 
 **需要验证数据库身份时，为该连接配置 `mysql.tls_ca`。** 端口和 CA 文件可以独立配置。下面的示例放在 `connections.toml` 中。将示例域名换成服务端证书覆盖的实际主机名，并在启动服务的环境中提供密码。
 
@@ -53,3 +53,25 @@ PYTHONPATH=src python -m scripts.validation.mysql_endpoint --mysql-basedir /path
 | 服务端未提供 TLS | 失败 | 无数据 | 两次驱动错误 2026 |
 
 这组结果覆盖本地 IPv4、指定 CA 的服务端认证和连接池初始化。未测公网、DNS、客户端证书或其他 MySQL 版本。无 TLS 对照仅在临时实例使用 MySQL 8.0 的 `--skip-ssl` 启动参数，该版本已提示弃用。表中错误码用于本次验证，不属于 MCP 输出契约。
+
+## 从生成配置到第一份实库报表
+
+连接诊断通过后，用户还需要知道生成的启动条目能否读到正确的数据。另用[首次接库验证](../../../scripts/validation/first_database.py)在隔离实例生成只读配置，检查配置和三个客户端片段，再从另一目录按 Codex 片段中的解释器和参数启动临时 stdio 服务。这里由测试客户端传入所需的口令环境变量，不使用真实客户端的环境。临时 MySQL 只监听回环地址，使用非默认端口和匹配的证书。SQLite 对照从已有文件生成配置。
+
+从源码根目录使用**已安装 wheel 的独立环境**复跑。只测 SQLite 时省略 `--mysql-basedir`。启用 MySQL 时沿用上节 Linux 条件，使用普通用户运行。
+
+```sh
+python -B -m scripts.validation.first_database --mysql-basedir /path/to/mysql
+```
+
+读者只获准读取 `orders`。用 `COUNT(*)`、`COUNT(cents)` 与 `SUM(cents)` 对照订单总数、已知金额笔数和以分为单位的合计。两次请求均要求成功、行数精确、未截断。下表特意保留 JSON 类型。
+
+| 场景 | 总笔数 | 已知笔数 | SQLite 合计 | MySQL 合计 |
+|---|---:|---:|---|---|
+| 12 月 1 日，有一笔金额未知 | 3 | 2 | `14900` | `"14900"` |
+| 12 月 22 日，唯一一笔金额未知 | 1 | 0 | `null` | `null` |
+| 12 月 31 日，确实为零 | 1 | 1 | `0` | `"0"` |
+
+11 月均成功返回空列表。次年 1 月另有订单，不得计入 12 月。这个整数列的 MySQL 汇总在回执中为十进制字符串。调用方比较金额时应按列的数值含义精确处理，保留 `null`。此处直接用 `SUM`，与某些报表主动将全空收入显示为零的口径不同。
+
+安装包见[合批验收](V3_9_0A1_ZH.md)。两条路径均使用临时文件。SQLite 文件散列未变，MySQL 在客户端释放连接后关闭，临时目录均已清理。此试验验证启动参数和公共工具，实际客户端的环境传递仍需在接入时确认。

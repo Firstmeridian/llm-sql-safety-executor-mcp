@@ -54,6 +54,7 @@ include = [
   "/docs/validation/v3.9/evidence/*/batches.json.gz",
   "/docs/validation/v3.9/evidence/*/by-task.csv",
   "/docs/validation/v3.9/evidence/*/manifest.json",
+  "/docs/validation/v3.9/evidence/daily-20261231/pairs.csv",
 ]
 exclude = [
   "/frontend/node_modules/**",

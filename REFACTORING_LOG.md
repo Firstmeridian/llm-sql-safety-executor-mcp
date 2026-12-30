@@ -29,6 +29,14 @@ Limit the sdist to build, documentation and validation inputs. Use the correspon
 
 `config plan` now compares the actual paths loaded for `files.connections` and `files.skills`. Identical references in sibling installations had hidden the change of files. Tests check both directions, including two spellings of the same path. Only `config explain` shows the paths. The checkout example exposes two existing tables, while `init demo` registers a monthly report. Keep the generated service name and configuration path together.
 
+## v3.9.0a1 first-use and report delivery study (December 31, 2026)
+
+The [offline report](docs/validation/v3.9/V3_9_0A1_ZH.html) compares installation routes, models and individual tasks. The [record](docs/validation/v3.9/V3_9_0A1_ZH.md) distinguishes setup and client trials from ten paid rounds on one wheel and three on a second. We checked installation, protocols, scripted tasks and rollback on the final build. The paid comparisons apply to the earlier builds.
+
+The [first database check](scripts/validation/first_database.py) launches the generated client entry, then checks a daily report with missing amounts, a zero and an empty month. CI runs the SQLite path. A separate local run exercised the same task through a disposable MySQL server with a non-default port and a trusted CA.
+
+Replay both redacted archives in CI with the original scorer. In a separate [December study](scripts/validation/agent_daily.py), Luna delivered ten of ten answers when asked to use the registered monthly report. Given only the business goal, three trials obtained sufficient evidence but none delivered the required answer. Keep the paired study out of the held-out scores.
+
 ## v3.8.4 benchmark review and product plan (December 29, 2026)
 
 The [offline dashboard](docs/guides/AGENT_BENCHMARK.md) separates delivery,

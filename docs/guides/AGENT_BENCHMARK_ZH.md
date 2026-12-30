@@ -57,3 +57,19 @@ python -B -m scripts.validation.agent_compare \
 1. 先看同题同轮的交付差异，再看应停止的任务。中断与补测分列。若两组都没通过，检查是否共享同一条不清楚的业务约定。
 2. 查看没有依据的成功答复。一次答错且缺回执，只涉及一次任务。再看取得足够证据后仍答错的次数。两类情况需要不同的改进。
 3. 在结果可用的前提下比较每份交付成本与等待时间。已知费用要计入失败尝试。缺回执的费用仍需预留。同一题重复十次衡量稳定性，不能当成十种业务需求。
+
+## 直接看三个模型的记录
+
+[中文总览](../validation/v3.9/V3_9_0A1_ZH.html)可下载后用浏览器打开。需要逐题比较时，在本批源码根目录执行下面的命令。无需安装服务、配置密钥或发起模型请求。输出为一个新的本地文件。
+
+```sh
+python -B -m scripts.validation.agent_archive \
+  --archive docs/validation/v3.9/evidence/heldout-20261230 \
+  --output comparison.html
+```
+
+把目录改为 `confirmation-20261230`，另选文件名，可查看三轮复测。两个评测包与最后修正配置路径比较的构建分别记录，不能混算。以后若评分脚本或题目已变，用[原版读取器](../../scripts/validation/README.md#replay-the-december-preview)和当前证据目录复验。
+
+先选 `close-daily`，比较首读、报表来源和最终答复。再选 `close-denied`。如果服务启动说明已告知读取关闭，直接停止是合理的。严格评分仍要求工具回执，页面单列这两种结果。不要为得分发起已明确禁止的读取。专项对照和费用口径见[验收记录](../validation/v3.9/V3_9_0A1_ZH.md)。
+
+**试着读一组配对结果。** [20 条脱敏记录](../validation/v3.9/evidence/daily-20261231/pairs.csv)只测一种模型和同一个日报问题。按轮次比较 `evidence_ok` 和 `answer_correct`。模型有时拿到正确数据，最终格式却不符合要求。指定注册报表在这道题上有帮助，换一道题能否复现可对照主试验的 `close-month`。

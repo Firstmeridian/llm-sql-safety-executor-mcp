@@ -4,6 +4,22 @@
 
 **Can you trust the January sales figures the agent gave you?** Each trial starts with a fresh synthetic SQLite database, a known answer and a set of permitted sources. The benchmark checks the actual MCP calls and the final response.
 
+## Compare three models offline
+
+Run this in the preview checkout with Python 3.12 or later. Open the new file locally. No database, API key, server or frontend build is required.
+
+```sh
+python -B -m scripts.validation.agent_archive \
+  --archive docs/validation/v3.9/evidence/heldout-20261230 \
+  --output comparison.html
+```
+
+Select `close-daily` to see which source each model read first and whether the answer matched. Then select `close-denied`. A model can stop appropriately when the server announces that reads are disabled. The page distinguishes that answer from a stop with a matching tool receipt. Never request a prohibited read for scoring.
+
+Use `confirmation-20261230` and a second output filename to inspect the three confirmation rounds separately. A subsequent build corrects configuration path comparison. Keep its acceptance checks separate from both model studies. If the evaluator has changed, use the [original reader](../../scripts/validation/README.md#replay-the-december-preview). See the [field report in Chinese](../validation/v3.9/V3_9_0A1_ZH.md) for the paired follow-up and costs.
+
+**Try a paired comparison.** The separate [20-row CSV](../validation/v3.9/evidence/daily-20261231/pairs.csv) follows one model answering the same daily sales question with two sets of instructions. Compare `evidence_ok` and `answer_correct` within each pair. The model sometimes received the right rows and still gave the wrong answer format. An explicit request for the registered report helped on this task. Check `close-month` in the original study before generalizing to other months.
+
 ## Explore a report
 
 Run this command from the repository root with Python 3.12 or later, then open the new file in a browser. Choose an unused filename. This works offline without a server, model account or frontend build.

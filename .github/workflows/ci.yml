@@ -148,12 +148,16 @@ jobs:
           uv pip sync --python /tmp/sql-safety-wheel/bin/python /tmp/server-requirements.txt
           uv pip install --python /tmp/sql-safety-wheel/bin/python --no-deps dist/*.whl
           /tmp/sql-safety-wheel/bin/python scripts/verify_installed.py
+      - name: Start the emitted client entry and read a pre-existing SQLite fixture
+        run: /tmp/sql-safety-wheel/bin/python -B -m scripts.validation.first_database
       - name: Exercise synthetic read tasks without a model or API credentials
         run: |
           /tmp/sql-safety-wheel/bin/python -B -m scripts.validation.agent_eval \
             --runner control --all --wheel dist/*.whl --output "$RUNNER_TEMP/agent-controls"
           /tmp/sql-safety-wheel/bin/python -B -m scripts.validation.agent_eval \
             --runner control --heldout --wheel dist/*.whl --output "$RUNNER_TEMP/agent-heldout-controls"
+          /tmp/sql-safety-wheel/bin/python -B -m scripts.validation.agent_daily \
+            --runner control --variant natural-first --wheel dist/*.whl --output "$RUNNER_TEMP/daily-control"
       - name: Check offline benchmark reports in Chromium
         run: |
           /tmp/sql-safety-wheel/bin/python -B -m scripts.validation.agent_dashboard \
@@ -163,3 +167,22 @@ jobs:
           node frontend/tests/agent-dashboard.mjs "$RUNNER_TEMP/archive.html" "$RUNNER_TEMP/control.html"
           .venv/bin/python -B -m tests.test_agent_compare "$RUNNER_TEMP/comparison.html"
           node frontend/tests/agent-comparison.mjs "$RUNNER_TEMP/comparison.html" synthetic
+      - name: Select the original reader, prompts and grading rules for the December comparison
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: 81ee13b2fabbcc4465b98f95093c6e0f9da2c06d
+          path: .report-reader
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/validation
+            skills/sample-monthly-sales-report-sqlite
+      - name: Replay v3.9 preview evidence and verify the first-use report offline
+        run: |
+          root="$PWD/docs/validation/v3.9"
+          for sample in heldout-20261230 confirmation-20261230; do
+            (cd .report-reader && /tmp/sql-safety-wheel/bin/python -B -m scripts.validation.agent_archive \
+              --archive "$root/evidence/$sample" --output "$RUNNER_TEMP/$sample.html")
+            node frontend/tests/agent-comparison.mjs "$RUNNER_TEMP/$sample.html"
+          done
+          node frontend/tests/first-use-report.mjs "$root/V3_9_0A1_ZH.html" \
+            "$root/evidence/heldout-20261230" "$root/evidence/confirmation-20261230"

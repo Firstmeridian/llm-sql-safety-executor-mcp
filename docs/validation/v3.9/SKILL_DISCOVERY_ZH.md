@@ -47,11 +47,13 @@ FastMCP 4.0.10 内存传输，Python 3.12.14，SQLite 3.53.1。顺序调用真�
 
 默认检查下，两种故障都会令筛选后的可用列表为空。回执同时给出目录匹配两项和未就绪两项，`schema_check_available` 分别为 true、false。客户端在发现阶段停止。另行点名执行也被阻止，未进入业务读取。关闭检查后目录会给出可执行标记，直到读取才发现失败。健康库关闭检查时，两条路径的就绪次数都降到零，两种协议均未观测到稳定的耗时改善。
 
-16 次单连接探测都有[工作线程耗时](../../../src/sql_safety_executor/database/diagnostics.py)。例如默认检查下，2026-07-28 的 missing 探测在工作线程中用时 3.213 ms，客户端收到回执共用 22.353 ms。该字段含新建与释放，不含排队，也不能代替目录就绪耗时。没有观测到超时、未检查或清理失败，不把这些状态并入连接失败。
+首次测量的 16 次单连接探测都有[工作线程耗时](../../../src/sql_safety_executor/database/diagnostics.py)。例如默认检查下，2026-07-28 的 missing 探测在工作线程中用时 3.213 ms，客户端收到回执共用 22.353 ms。该字段含新建与释放，不含排队，也不能代替目录就绪耗时。没有观测到超时、未检查或清理失败，不把这些状态并入连接失败。
 
 **慢目录模拟单列。** 在每次读取目录前固定增加 25 ms 延迟，其余步骤仍读真实夹具。默认列表 + execution 的中位数为 130.5 / 193.4 ms，搜索 + full 列表为 76.8 / 114.6 ms，协议顺序同上。两条路径分别增加四次和两次等待。未模拟真实网络、阻塞超时、并发或 MySQL。
 
 ## 复验
+
+原始计时使用 [64959d2 的脚本](https://github.com/Firstmeridian/llm-sql-safety-executor-mcp/blob/64959d2d761fac35f17eb387d0ad93bc5ee04497/scripts/validation/skill_discovery.py)。从 `a9246bc` 起，`check_connection` 默认不附带 `elapsed_ms`。[当前脚本](../../../scripts/validation/skill_discovery.py)（SHA-256 前缀 `73609046bac4`）显式请求 `include_timing=true`。下面的命令复验现有行为，重新测得的时间应单列。
 
 ```bash
 PYTHONPATH=src python -m pytest -q tests/test_skill_discovery_study.py tests/test_skills_disclosure.py

@@ -6,6 +6,8 @@
 
 ## 使用入口
 
+- [本次工作与验收](validation/v3.9/V3_9_0A1_ZH.md) · [下载后打开图文报告](validation/v3.9/V3_9_0A1_ZH.html) · [离线查看三模型逐题对照](guides/AGENT_BENCHMARK_ZH.md#直接看三个模型的记录)。
+
 - [第一份月报](guides/FIRST_USE_ZH.md) · [本地安装助手](../agent-skills/setup-sql-safety-executor/SKILL.md) · [新建和检查 Query Skill 草稿](guides/QUERY_SKILL_DRAFT_ZH.md)。
 - [v3.9 试用版说明与回退](releases/RELEASE_NOTES_v3_9.md) · [MySQL 端口和证书](validation/v3.9/MYSQL_ENDPOINT_ZH.md) · [发现成本](validation/v3.9/SKILL_DISCOVERY_ZH.md) · [大结果实验](validation/v3.9/READ_RESOURCES_ZH.md)与[结果整理](validation/v3.9/READ_PREFIX_ZH.md)。
 

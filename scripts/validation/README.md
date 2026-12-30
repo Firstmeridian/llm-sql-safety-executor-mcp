@@ -461,6 +461,35 @@ edits an existing Host. Timings cover verification after installation.
 Record a blocked launcher, a failed download and an incorrect report
 separately. Check real Host loading and download time in user studies.
 
+### First report from an existing database
+
+Run from the checkout with the Python from a **non-editable wheel install**.
+The [database trial](first_database.py) creates a populated SQLite file before
+calling `init sqlite`. It checks the resulting configuration, compares all
+three client entry formats, then launches the generated command from another
+directory. CI runs this path without model credentials. It does not edit or
+restart a user's client.
+
+```sh
+python -B -m scripts.validation.first_database
+```
+
+On Linux, add `--mysql-basedir /path/to/mysql` to also test `init mysql` on a
+temporary local MySQL 8.0 server. Use an unprivileged account, OpenSSL and
+a trusted installation with `sbin/mysqld`. This reuses the
+[loopback fixture](mysql_endpoint.py) with an ephemeral port, certificate
+and read-only account. The only inputs are the local installation and the
+synthetic orders. The separate [TLS checks](../../docs/validation/v3.9/MYSQL_ENDPOINT_ZH.md)
+cover certificate and transport errors.
+
+The single-connection probe must complete, connect and release its resources.
+A connected result with a cleanup error fails this check.
+Both backends must count three orders when only two amounts are known.
+Check a day with all amounts unknown, an actual zero and a month with no
+orders independently. For this integer column, the MySQL sum is a decimal
+string in the receipt and the SQLite sum is an integer. Compare each to its
+own expected type as well as the business value.
+
 ## Agent evaluation
 
 [Quick tour](../../docs/guides/AGENT_BENCHMARK.md) · [中文](../../docs/guides/AGENT_BENCHMARK_ZH.md)
@@ -641,6 +670,65 @@ The cross-model page uses synthetic data created by
 environment. Exercise it with
 `node frontend/tests/agent-comparison.mjs comparison.html synthetic`.
 It expects the full 38-task, one-round English control.
+
+### Replay the December preview
+
+The two paid comparisons in the [v3.9.0a1 report](../../docs/validation/v3.9/V3_9_0A1_ZH.md)
+used distinct wheels. The final configuration fix was verified on a third
+build. Replay the paid comparisons separately with the exact reader, task and
+Skill definitions from `81ee13b2fabbcc4465b98f95093c6e0f9da2c06d`.
+The following offline commands need this commit in the local Git history.
+The current checkout supplies the evidence. The old checkout supplies only
+the validation code and the monthly Skill. Neither launches a server.
+
+```sh
+root="$PWD/docs/validation/v3.9/evidence"
+reader="$(mktemp -d)"
+git archive 81ee13b2fabbcc4465b98f95093c6e0f9da2c06d -- \
+  scripts/validation skills/sample-monthly-sales-report-sqlite | tar -xf - -C "$reader"
+for sample in heldout-20261230 confirmation-20261230; do
+  (cd "$reader" && python -B -m scripts.validation.agent_archive \
+    --archive "$root/$sample" --output "$sample.html") || break
+done
+echo "$reader"
+```
+
+In the unchanged preview checkout, or in its source distribution, use the
+[single-command version](../../docs/guides/AGENT_BENCHMARK.md#compare-three-models-offline).
+CI verifies both manifests and summaries. It also checks the HTML values,
+links, responsive layout and print views in offline Chromium. Keep the
+reader pinned when changing the development tasks. Use a new archive and
+prompt identity for a new study.
+
+### Compare two requests for the same daily report
+
+This follow-up uses the December closing data. The natural request accepts
+either a direct query or the registered report. The second request asks for
+the registered route. The desired values and connection stay fixed. The
+two scripted controls exercise the registered template with different
+instructions. Independent tests compare the direct query with the template
+and distinguish NULL, zero and no orders.
+
+```sh
+"$PY" -B -m scripts.validation.agent_daily --variant natural-first \
+  --runner control --wheel "$WHEEL" --output /tmp/daily-control-new
+```
+
+For a metered follow-up, alternate `natural-first` and `registered-first`
+between pairs and record a unique output directory per pair. Specify
+`--runner api`, the model and the per-run budget explicitly. Compare
+the tools used, receipt and final answer within each pair. Do not merge
+caller variants with the original comparison. The follow-up question
+was chosen after looking at the first results.
+
+The [December pairs](../../docs/validation/v3.9/evidence/daily-20261231/pairs.csv)
+contain two trials per round, in execution order. Group by `mode` to sum
+`calls`, `api_requests` and `cost_nanos`. Divide the last total by one
+billion for USD. `read_status` records the sequence of read outcomes without
+retaining SQL or model text. The offline [report test](../../frontend/tests/first-use-report.mjs)
+checks the counts against the displayed table. This small CSV supports
+recounting the trials. It cannot explain an individual SQL error or prove
+the effect of the wording on other tasks.
 
 ### Compare English caller wording
 

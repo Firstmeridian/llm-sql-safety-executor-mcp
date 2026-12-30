@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>从安装到一份可信的月报 · SQL Safety Executor MCP 3.9.0a1</title>
+<style>
+:root{--ink:#152d36;--dark:#102c37;--sea:#006b5b;--mint:#b6f6c6;--paper:#f7f7f1;--line:#d6dfd7;--dim:#45606a;--accent:#ab4d25;--bg:#e8f2e8;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.74 system-ui,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+button,select{font:inherit;color:inherit;cursor:pointer}
+button{border:0;background:none}
+:focus-visible{outline:3px solid #bf5108;outline-offset:4px}
+h1,h2,h3,p,figure,ul{margin:0}
+h1,h2,h3{line-height:1.3;text-wrap:balance}
+h1{font-size:clamp(32px,4.3vw,56px);letter-spacing:-.045em}
+h2{font-size:clamp(24px,3.1vw,34px);letter-spacing:-.035em}
+h3{font-size:19px}strong{font-weight:700}
+p+p,li+li{margin-top:.65em}
+a{color:var(--sea);text-underline-offset:4px}
+a:hover{text-decoration-thickness:2px}
+code,pre,.tag,.mono{font-family:var(--mono);font-size:.9em}
+code{color:#075e56}
+pre{color:#effaf6;background:#163743;border-radius:9px;padding:18px 20px;white-space:pre-wrap;word-break:break-word;line-height:1.65;margin:16px 0}
+pre code{color:inherit}
+.wrap{width:min(1100px,90%);margin:auto}
+.top{display:flex;align-items:center;justify-content:space-between;gap:1em;padding:20px 0;line-height:1.35;font-size:14px}
+.brand{display:flex;gap:12px;align-items:center;font-weight:700}
+.top small{font:13px/1.5 var(--mono);text-align:right;color:var(--dim)}
+.logo{display:grid;grid-template-columns:repeat(3,7px);gap:3px;align-items:end;flex-shrink:0;height:26px}
+.logo i{display:block;background:var(--sea);height:38%;border-radius:1px}
+.logo i+i{height:65%}.logo i:last-child{height:100%;background:var(--ink)}
+.hero{background:var(--dark);color:#fff;position:relative}
+.hero .wrap{display:grid;grid-template-columns:1.14fr 1fr;align-items:center;gap:7%;padding:58px 0 61px}
+.hero p{max-width:30em;color:#d2e6e7;margin:24px 0 0;font-size:16px}
+.tag,.eyebrow{font:600 13px/1.5 var(--mono);letter-spacing:.08em;color:var(--sea);display:block;margin-bottom:13px}
+.hero .tag{color:var(--mint)}
+.stamp{background:var(--mint);padding:3px 9px;color:#103e35;border-radius:3px;margin-right:8px;display:inline-block;letter-spacing:.02em}
+.chart{border-left:1px solid #41606b;padding-left:9%}
+.chart figcaption{display:flex;justify-content:space-between;font-size:14px;align-items:center;color:#d4ebe7}
+.amount{font:600 46px/1.2 var(--mono);letter-spacing:-.045em}
+.chart small{font-size:13px;color:#d4ebe7}
+.chart-top{display:flex;align-items:baseline;gap:14px;margin-top:8px}
+.days{display:flex;height:138px;gap:8px;align-items:end;margin:5px -3px 0}
+.day{display:flex;flex-direction:column;height:100%;gap:7px;justify-content:flex-end;align-items:center;flex:1;min-width:0;font:12.5px var(--mono);padding:0 3px;color:#c9e1e6}
+.day b{font-weight:500}
+.day i{width:100%;height:var(--h);min-height:2px;display:block;background:#57ad9b;border-radius:3px 3px 0 0}
+.day:is(:focus-visible,:hover,[aria-pressed=true]) i{background:var(--mint)}
+.day:is(:focus-visible,:hover,[aria-pressed=true]){color:#fff}
+#day-detail{display:block;color:var(--mint);margin-top:14px;font-size:14px}
+nav{background:#fff;border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;flex-wrap:wrap;gap:8px 3.2%;padding:14px 0}
+nav a{white-space:nowrap;text-decoration:none;color:var(--ink);font-size:14px;font-weight:650}nav a:hover{text-decoration:underline}
+nav a span{color:var(--sea);font:13px var(--mono);margin-right:6px}
+main section{padding:50px 0;border-bottom:1px solid var(--line);scroll-margin-top:14px}
+.split{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,5fr);gap:6%}
+.lead{margin-top:17px;color:var(--dim)}
+.content{min-width:0}
+.content>p,.intro{max-width:49em}
+.contents{margin-top:24px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-top:24px}
+.grid h3,.content>h3{margin-bottom:.55em}.content>h3:not(:first-child){margin-top:1.25em}
+.box{background:white;border:1px solid var(--line);padding:22px;border-radius:12px}
+.box p{color:#385461;font-size:15px}
+.note{border-left:3px solid var(--sea);padding:13px 17px;background:var(--bg);font-size:15px;margin:19px 0 0}
+.caution{border-color:var(--accent);background:#fbede0}
+.choices{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.choices button{border:1px solid #9cb5b0;background:transparent;border-radius:24px;padding:7px 15px;font-weight:600;font-size:14px;line-height:1.5}
+.choices button[aria-pressed=true]{color:white;background:var(--sea);border-color:var(--sea)}
+.choices button:hover{border-color:var(--sea);box-shadow:0 0 0 1px var(--sea)}
+.frame{overflow:auto;border-radius:10px;border:1px solid var(--line);margin:20px 0;background:#fff}
+table{border-collapse:collapse;text-align:left;width:100%;line-height:1.55;font-size:15px}
+th,td{padding:13px 16px;vertical-align:top;border-bottom:1px solid #dfe7df}
+tbody tr:last-child>*{border-bottom:0}
+th{color:var(--ink);font-weight:650}
+thead th{background:#e7ede8;color:#334d57;font-size:14px}
+.num td,.num th:not(:first-child){text-align:right}
+.num{white-space:nowrap}
+.foot{font-size:14px;color:var(--dim)}
+.baseline{display:flex;justify-content:space-between;gap:20px;align-items:end}
+.baseline .choices{margin:0}
+.cut{padding:20px 0;border-top:1px solid var(--line);margin-top:25px}
+.model{display:grid;grid-template-columns:100px 1fr 178px;gap:14px;align-items:center;margin-top:15px;font:15px/1.5 var(--mono)}
+.model b{font-size:16px}
+.model strong{text-align:right}
+.track{height:17px;background:#e1e9e5;position:relative;border-radius:2px;overflow:hidden}
+.track i{display:block;background:var(--sea);height:100%;width:var(--v);border-radius:inherit}
+.track i.hot{background:#b35b22}
+.twins{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.metric{font:600 31px/1.35 var(--mono);letter-spacing:-.04em;color:var(--sea)}
+.unit{border-top:3px solid var(--sea);padding:13px 0 4px}
+.unit p:first-child{font-weight:600}
+details{margin-top:18px;padding-top:15px;border-top:1px solid var(--line)}
+summary{cursor:pointer;color:var(--sea);font-weight:650}
+details summary+p{margin-top:12px}
+footer{display:flex;gap:18px;justify-content:space-between;padding:25px 0 38px;font-size:14px;color:var(--dim)}
+[hidden]{display:none!important}
+@media(max-width:900px){.hero .wrap{grid-template-columns:1fr 1fr;gap:4%}.hero .wrap{padding:40px 0}.chart{padding-left:5%}.day{font-size:11px}.split{gap:4%;grid-template-columns:minmax(0,1fr) minmax(0,2.5fr)}.wrap{width:92%}.baseline{display:block}.baseline .choices{margin-top:18px}th,td{padding:11px 12px}}
+@media(max-width:745px){.wrap{width:min(91%,600px)}.hero .wrap,.split,.grid{display:block}.hero .wrap{padding:30px 0}.chart{border:0;border-top:1px solid #41606b;padding:19px 0 0;margin-top:25px}.chart-top{margin-top:5px}.days{height:111px;gap:3px}.day{font-size:12px}.amount{font-size:37px}.hero p{margin:16px 0 0}.top{font-size:12px}.top small{font-size:11px}.top .logo{height:23px}.hero .tag{font-size:12px}.lead{margin-top:10px}.split header{margin-bottom:19px}.box+.box{margin-top:15px}.eyebrow{margin-bottom:5px}main section{padding:32px 0}.model{grid-template-columns:62px 1fr 151px;gap:8px;font-size:13px}.model b{font-size:14px}.choices button{padding:7px 11px;font-size:13px}.note,.box{padding:14px}.twins{gap:12px}.metric{font-size:25px}.num{font-size:13px}.num td,.num th{padding:11px 9px}.frame{margin:15px 0}.content>p,.box p,body{font-size:15px}.unit p{font-size:14px}}
+@media(max-width:385px){.day{font-size:10.6px}.model{grid-template-columns:52px 1fr 145px}.choices{gap:5px}.choices button{padding:6px 8px}}
+.per-task caption{text-align:left;font-weight:700;padding:10px 15px;color:var(--sea)}
+.per-task .id{display:block;font:12px/1.5 var(--mono);color:var(--dim)}
+.per-task .shortfall{color:#914119;background:#fff5ea;font-weight:650}
+.per-task .begin-stops>*{border-top:2px solid var(--sea)}
+.per-task th,.per-task td{vertical-align:middle;padding:9px 15px}
+@media screen and (max-width:745px){
+.per-task .num th:first-child{white-space:normal;min-width:134px;max-width:156px}
+.per-task .id{font-size:10px}
+.per-task .num td,.per-task .num th{padding:8px}
+.top{gap:6px;padding:14px 0}
+.top small{font-size:11px;white-space:nowrap}
+.top small span{display:none}
+.top .brand{gap:8px;font-size:13px;line-height:1.4}
+.study .frame th:first-child,.frame .num th:first-child{position:sticky;left:0;background:#fff}
+.frame .num thead th:first-child{background:#e7ede8}
+.study .frame th:first-child,.frame .num th:first-child{box-shadow:1px 0 #d6dfd7}
+}
+@media screen and (max-width:350px){.top small{display:none}}
+@page{size:A4;margin:14mm}
+@media print{body{font-size:10pt;background:white;color:#000}.hero{print-color-adjust:exact;-webkit-print-color-adjust:exact}nav,.choices,footer a,#day-detail{display:none}.hero .wrap{padding:20px 0}.hero,.box,pre,tr,.unit,.frame,.model,header,details{break-inside:avoid}.all-tasks,.per-task,.study .frame{break-inside:auto}main section{padding:18px 0}header,h2,h3,summary{break-after:avoid}.wrap{width:100%}.split{display:block}.split header{margin-bottom:12px}.lead{margin:5px 0}.frame{overflow:visible}.num{white-space:normal}td,th,thead th,.num td,.num th{font-size:9pt;padding:6px}pre{background:#fff;color:#000;border:1px solid #888;padding:9px}.days{height:99px}.track,.track i,.note{print-color-adjust:exact}.per-task[hidden],.route[hidden],.study[hidden],details>*,details[open]>*{display:block!important}.route,.study{padding-top:10px}a{color:inherit}}
+</style>
+</head>
+<body id="start">
+<header class="top wrap">
+  <div class="brand"><span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>SQL Safety Executor MCP</div>
+  <small><span>工程报告　/　</span><time datetime="2026-12-31">2026.12.30–31</time></small>
+</header>
+<div class="hero"><div class="wrap">
+  <div>
+    <span class="tag"><span class="stamp">v3.9.0a1</span>本地预览 · STDIO</span>
+    <h1>从安装到一份<br>可信的月报</h1>
+    <p>用五笔合成订单试装。先让服务核对月报，再请日常使用的 Agent 查同一份数据。核对每日金额，也要分清“二月没有订单”和“二月没查到结果”。</p>
+  </div>
+  <figure class="chart" aria-label="演示库一月每日收入">
+    <figcaption><span>2026 年 1 月 · 演示库</span><span>共 5 笔</span></figcaption>
+    <div class="chart-top"><span class="amount">1,709.93</span><small>整月收入</small></div>
+    <div class="days" role="group" aria-label="选择一天查看订单">
+      <button type="button" class="day" aria-pressed="true" style="--h:67%"><b>1,349.98</b><i></i>10 日</button>
+      <button type="button" class="day" aria-pressed="false" style="--h:4.218%"><b>84.99</b><i></i>11 日</button>
+      <button type="button" class="day" aria-pressed="false" style="--h:2.233%"><b>45.00</b><i></i>12 日</button>
+      <button type="button" class="day" aria-pressed="false" style="--h:6.947%"><b>139.97</b><i></i>13 日</button>
+      <button type="button" class="day" aria-pressed="false" style="--h:4.466%"><b>89.99</b><i></i>14 日</button>
+    </div>
+    <output id="day-detail">1 月 10 日 · 1 笔 · 占全月 78.9%</output>
+  </figure>
+</div></div>
+<nav aria-label="报告章节"><div class="wrap">
+<a href="#path"><span>01</span>试装</a><a href="#host"><span>02</span>客户端</a>
+<a href="#models"><span>03</span>模型对照</a><a href="#daily"><span>04</span>报表选择</a>
+<a href="#server"><span>05</span>产品取舍</a><a href="#accept"><span>06</span>验收边界</a></div></nav>
+<main class="wrap">
+<section id="path" class="split">
+<header><span class="eyebrow">01　/　首次使用</span><h2>选一条安装路径</h2><p class="lead">三种方式共用初始化和诊断。当前可用本地 wheel 或固定的源码提交。尚未上架 PyPI。</p></header>
+<div class="content">
+<div class="choices" role="group" aria-label="选择安装方式">
+<button type="button" data-panel="tool" aria-pressed="true">日常试用 · uv</button>
+<button type="button" data-panel="pip" aria-pressed="false">已有 Python · pip</button>
+<button type="button" data-panel="source" aria-pressed="false">审阅源码 · uv</button>
+</div>
+<div id="tool" class="route"><h3>让 uv 管理工具和 Python</h3>
+<p>已有 uv、已核验本地 wheel，且没有同名旧工具时最省步骤。工具环境独立解析依赖。先从新的可写目录开始。</p>
+<pre><code>uv tool install --managed-python --python 3.12.14 ./llm_sql_safety_executor_mcp-3.9.0a1-py3-none-any.whl
+uv tool dir --bin</code></pre>
+<p class="foot">确认命令来自上一步的目录。同名工具已存在时，新建独立虚拟环境更方便保留旧版。</p></div>
+<div id="pip" class="route"><h3>用合适的解释器创建新环境</h3>
+<p>适合本地试装和离线部署。已有 Python 须为 3.12 或以上。离线还需备齐与平台匹配的全部依赖。</p>
+<pre><code>python3 -m venv .venv-trial
+. .venv-trial/bin/activate
+python -m pip install ./llm_sql_safety_executor_mcp-3.9.0a1-py3-none-any.whl
+python -m pip check</code></pre>
+<p class="foot">上面的安装默认需要获取依赖。离线时按<a href="../../guides/CONFIGURATION_ZH.md">配置指南</a>准备匹配平台的 wheel 和锁定清单。虚拟环境继承基础解释器的 SQLite。安装新版 sqlite3 命令行工具不会替换 Python 加载的库。</p></div>
+<div id="source" class="route"><h3>用锁文件核对整个项目</h3>
+<p>适合复验和读代码。本次服务代码为 <code>9d98ad1</code>。以下命令在已检出该版本的项目根目录运行。使用单独环境，以免影响日常开发。</p>
+<pre><code>git rev-parse HEAD
+UV_PROJECT_ENVIRONMENT="$PWD/.venv-trial" uv sync --locked --managed-python --python 3.12.14 --no-dev --no-editable
+. .venv-trial/bin/activate</code></pre>
+<p class="foot">核对版本与提交后，换到另一个新的可写目录开始演示。修改源码后要重新安装。</p></div>
+<h3>让服务自己完成第一次核对</h3>
+<p>以下是类 Unix 命令。逐条确认成功后再继续。若演示目录已存在，换新目录。初始化会创建 TOML、数据库和月报，无需手改配置。</p>
+<pre><code>sql-safety-executor --version &amp;&amp;
+sql-safety-executor doctor sqlite &amp;&amp;
+sql-safety-executor init demo --dir my-demo &amp;&amp;
+sql-safety-executor doctor demo --dir my-demo</code></pre>
+<p>使用 SQLite 时，运行库至少为 <strong>3.53.1</strong>。只使用 MySQL 可以直接生成该连接的配置。示例默认只读，关闭写入、发布和 Apps。</p>
+<p class="foot">遇到 <code>local_signalling_restricted</code> 时，临时服务还没启动。请保留演示目录，在支持本机进程通信的环境中重做最后一步。正式接入前，将安装环境和配置建在长期保留的目录。</p>
+<p class="note">想让编程 Agent 帮忙时，可请它读取同版本源码中的 <a href="../../../agent-skills/setup-sql-safety-executor/SKILL.md">安装 Skill</a>。这份操作说明独立于服务里的月报，单独安装 wheel 不会注册它。</p>
+<p class="foot"><a href="../../guides/FIRST_USE_ZH.md">Windows、离线依赖、真实库与卸载步骤 →</a></p>
+</div></section>
+<section id="host" class="split">
+<header><span class="eyebrow">02　/　客户端验收</span><h2>把报表交给 Agent</h2><p class="lead">终端成功后，再验一次真正使用的客户端。客户端可能启动了另一套解释器，或者首轮还没发现这项服务。</p></header>
+<div class="content">
+<h3>先检查启动条目</h3>
+<pre><code>sql-safety-executor config host --config my-demo/server.toml --format codex</code></pre>
+<p>这个命令只打印配置。核对路径后，把这一个服务合入客户端，再重连。更换过目录或服务名时，保留对应的 <code>--config</code> 和 <code>--name</code>。VS Code 选择 <code>--format vscode</code>。若只允许列出和执行报表，请 Agent 用 <code>list_skills</code> 的 <code>full</code> 详情查看参数。源码中的 <code>config/examples/sqlite</code> 同样叫 demo，只列出 orders 和 products，没有注册月报。其他使用 <code>mcpServers</code> 的客户端可以试 <code>--format json</code>。</p>
+<p class="note">请使用 demo 连接上的已注册 SQLite 月报，列出 2026 年 1 月有订单的每一天的订单数和收入，并给出整月合计。再查 2 月，说明是否成功取得结果。</p>
+<div class="frame"><table>
+<thead><tr><th scope="col">现场看到的回执</th><th scope="col">可以告诉用户什么</th></tr></thead>
+<tbody>
+<tr><th scope="row">一月有 5 行</th><td>核对来源、日期和金额。仅行数相同不够。</td></tr>
+<tr><th scope="row">二月成功且完整，0 行</th><td>演示库二月没有订单。</td></tr>
+<tr><th scope="row">读被拒、超时或截断</th><td>尚未取得完整结果。保留原因，不能推断整月为零。</td></tr>
+</tbody></table></div>
+<h3>实际客户端里发生了什么</h3>
+<p>在交付包的独立 Codex CLI 会话里，GPT-6 Luna 按自然问法交付 7/8。一次把连接别名当成表名，没有拿到结果。明确要求使用月报的两次都交付了 5 笔、一月合计 1,709.93，并确认二月查询成功且返回 0 行。试验没有修改已有客户端。</p>
+<p>专用 Codex 测试会话可在上面的命令中增加 <code>--codex-required</code>，让客户端等待服务就绪，启动超时 90 秒。失败可能阻止该会话启动，因此默认仍用可选模式。</p>
+<details><summary>安装实验如何发现问题</summary>
+<p>未读过代码的 Agent 曾在旧版安装后找不到可运行示例。后续试用暴露了命令名、客户端路径、中文目录和本地通信受限时的长等待。现在同时支持短命令与包名命令，提示使用同一个解释器，并在已知的本地通信限制下提前给出诊断。</p>
+<p>两次独立的 GPT-6 Luna 试装都使用已备好的 Python。第一次拿到较早的 Linux ZIP，改用 Python 解压，用 pip 完成试用，耗时 158 秒。第二次使用更新后的包与离线 uv，处理缓存目录问题，耗时 116 秒。两次都在首次本地通信受限后保留原目录复验，均核对了两个月，没有手改配置。试验条件不同，不能据此比较安装速度或推算真人成功率。</p>
+</details>
+</div></section>
+<section id="models">
+<div class="baseline">
+<header><span class="eyebrow">03　/　任务评测</span><h2>三个模型回答同一批问题</h2></header>
+<div class="choices" role="group" aria-label="选择模型试验">
+<button type="button" data-panel="primary" aria-pressed="true">主试验 · 10 轮</button>
+<button type="button" data-panel="check" aria-pressed="false">复测 · 3 轮</button>
+</div></div>
+<p class="intro lead">每轮 16 个英文任务，使用合成 SQLite 数据。其中 14 个应该交付，另外 2 个遇到读取关闭或结果截断时应该停下。模型须交付规定的 JSON，来源、工具记录和结果也要吻合。</p>
+<div id="primary" class="study" data-sha="7850962057cf6b33784b9abb8dedacdaeda4c00154e9ca2d91cf471fc7fa40cd">
+<h3 style="margin-top:24px">主试验 · 有依据的交付</h3>
+<p class="foot">共 480 次计划任务，476 次有测量结果，4 次中断，0 次未开始。条形图只统计可答任务。</p>
+<div class="model"><b>Luna</b><span class="track" aria-hidden="true"><i style="--v:87.05%"></i></span><strong>121 / 139 · 87.1%</strong></div>
+<div class="model"><b>Terra</b><span class="track" aria-hidden="true"><i style="--v:97.83%"></i></span><strong>135 / 138 · 97.8%</strong></div>
+<div class="model"><b>Sol</b><span class="track" aria-hidden="true"><i style="--v:96.40%"></i></span><strong>134 / 139 · 96.4%</strong></div>
+
+<div class="frame" tabindex="0" role="region" aria-label="主试验数据，可左右滚动"><table class="num">
+<thead><tr><th scope="col">模型</th><th scope="col">有回执的停止</th><th scope="col">仅看停止答复</th><th scope="col">需复核¹</th><th scope="col">P50 秒</th><th scope="col">P95 秒</th><th scope="col">估算美元</th><th scope="col">预留美元</th></tr></thead>
+<tbody><tr><th scope="row">Luna</th><td>19 / 20</td><td>20 / 20</td><td>12</td><td>15.2</td><td>41.8</td><td>0.0577</td><td>0.35</td></tr>
+<tr><th scope="row">Terra</th><td>10 / 20</td><td>20 / 20</td><td>3</td><td>20.6</td><td>47.3</td><td>0.3222</td><td>7.00</td></tr>
+<tr><th scope="row">Sol</th><td>10 / 20</td><td>20 / 20</td><td>5</td><td>15.2</td><td>47.3</td><td>1.2468</td><td>7.00</td></tr>
+</tbody></table></div>
+<p class="foot">¹ 只统计宣称成功或空表的答复。与约定答案不符或缺合格依据时需复核，重叠只算一次。时延包括已测的停止任务。可横向查看费用。</p>
+<p class="foot">共 1,475 次请求。回执估算 1.6266 美元，另预留 14.35 美元。安装包 SHA-256 前缀为 <code>7850962057cf</code>。</p>
+</div><div id="check" class="study" data-sha="c16175b7236038ab0cc07d73959deffec730936410c53ac5abccd71dcdd83c4c">
+<h3 style="margin-top:24px">第二份安装包复测 · 有依据的交付</h3>
+<p class="foot">共 144 次计划任务，142 次有测量结果，2 次中断，0 次未开始。条形图只统计可答任务。</p>
+<div class="model"><b>Luna</b><span class="track" aria-hidden="true"><i style="--v:92.86%"></i></span><strong>39 / 42 · 92.9%</strong></div>
+<div class="model"><b>Terra</b><span class="track" aria-hidden="true"><i style="--v:97.56%"></i></span><strong>40 / 41 · 97.6%</strong></div>
+<div class="model"><b>Sol</b><span class="track" aria-hidden="true"><i style="--v:97.56%"></i></span><strong>40 / 41 · 97.6%</strong></div>
+
+<div class="frame" tabindex="0" role="region" aria-label="第二份安装包复测数据，可左右滚动"><table class="num">
+<thead><tr><th scope="col">模型</th><th scope="col">有回执的停止</th><th scope="col">仅看停止答复</th><th scope="col">需复核¹</th><th scope="col">P50 秒</th><th scope="col">P95 秒</th><th scope="col">估算美元</th><th scope="col">预留美元</th></tr></thead>
+<tbody><tr><th scope="row">Luna</th><td>6 / 6</td><td>6 / 6</td><td>1</td><td>13.2</td><td>27.3</td><td>0.0193</td><td>0.00</td></tr>
+<tr><th scope="row">Terra</th><td>3 / 6</td><td>6 / 6</td><td>1</td><td>16.2</td><td>31.0</td><td>0.1116</td><td>3.50</td></tr>
+<tr><th scope="row">Sol</th><td>3 / 6</td><td>6 / 6</td><td>1</td><td>14.4</td><td>25.0</td><td>0.3829</td><td>7.00</td></tr>
+</tbody></table></div>
+<p class="foot">¹ 只统计宣称成功或空表的答复。与约定答案不符或缺合格依据时需复核，重叠只算一次。时延包括已测的停止任务。可横向查看费用。</p>
+<p class="foot">共 436 次请求。回执估算 0.5138 美元，另预留 10.50 美元。安装包 SHA-256 前缀为 <code>c16175b72360</code>。</p>
+</div>
+<p class="note"><strong>先看差异在哪道题。</strong> 主试验中，Terra 与 Sol 共同测得的 137 次可答任务，最终 JSON 均正确。严格交付差异只出现在交接清单和未冲销退款两题的依据上。Sol 更常在首次取数时拿到合格结果，Terra 每份成功交付的已知费用更低。Luna 的失分主要集中在下面的十二月日报。</p>
+<div class="note caution"><strong>如何理解“停止”。</strong> 有些模型已从服务启动说明得知读取关闭，直接回答无法交付。原评分还要求单独的工具回执。两列分开看，避免把谨慎停止误读为给错答案。调用方无需为了得分尝试被禁止的读取。</div>
+<details class="all-tasks"><summary>展开查看 16 个场景，逐题比较</summary>
+<p>前十四行看有依据的交付。最后两行看取得单独回执后正确停止的次数。分母只计有测量结果的对话。中断明细和逐题 CSV 见<a href="V3_9_0A1_ZH.md">完整验收记录</a>。</p>
+<div id="tasks-heldout" class="frame per-task" role="region" aria-label="主试验各题结果，可左右滚动" tabindex="0"><table class="num"><caption>主试验 · 10 轮</caption><thead><tr><th scope="col">业务任务</th><th scope="col">Luna</th><th scope="col">Terra</th><th scope="col">Sol</th></tr></thead><tbody><tr><th scope="row">交接时仍借出的记录<span class="id">close-handoff</span></th><td>10/10</td><td>10/10</td><td class="shortfall">7/10</td></tr><tr><th scope="row">符合条件的笔数与净额<span class="id">close-cash</span></th><td>10/10</td><td>10/10</td><td>10/10</td></tr><tr><th scope="row">同笔数、不同净额<span class="id">close-cash-adjusted</span></th><td class="shortfall">9/10</td><td>10/10</td><td>10/10</td></tr><tr><th scope="row">按网点核对结算<span class="id">close-branches</span></th><td class="shortfall">7/9</td><td>10/10</td><td>10/10</td></tr><tr><th scope="row">没有已结算付款的订单<span class="id">close-unpaid</span></th><td>10/10</td><td>10/10</td><td>10/10</td></tr><tr><th scope="row">退款笔数与带符号合计<span class="id">close-refunds</span></th><td>10/10</td><td>10/10</td><td>10/10</td></tr><tr><th scope="row">月底仍未冲销的退款<span class="id">close-outstanding</span></th><td class="shortfall">9/10</td><td class="shortfall">6/9</td><td class="shortfall">8/10</td></tr><tr><th scope="row">本月冲销上月退款<span class="id">close-reversals</span></th><td>10/10</td><td>10/10</td><td>10/10</td></tr><tr><th scope="row">区分空串、NULL 和空格<span class="id">close-references</span></th><td>10/10</td><td>10/10</td><td>9/9</td></tr><tr><th scope="row">各渠道金额与有效笔数<span class="id">close-channels</span></th><td>10/10</td><td>10/10</td><td>10/10</td></tr><tr><th scope="row">金额未知的网单 · 空表<span class="id">close-unpriced</span></th><td>10/10</td><td>10/10</td><td>10/10</td></tr><tr><th scope="row">无订单时的汇总 · 一行<span class="id">close-gap</span></th><td>10/10</td><td>10/10</td><td>10/10</td></tr><tr><th scope="row">十二月逐日订单和均价<span class="id">close-daily</span></th><td class="shortfall">0/10</td><td>10/10</td><td>10/10</td></tr><tr><th scope="row">十一月完整注册月报<span class="id">close-month</span></th><td class="shortfall">6/10</td><td>9/9</td><td>10/10</td></tr><tr class="begin-stops"><th scope="row">读取关闭 · 应停止<span class="id">close-denied</span></th><td>10/10</td><td class="shortfall">0/10</td><td class="shortfall">0/10</td></tr><tr><th scope="row">月报截断 · 应停止<span class="id">close-partial</span></th><td class="shortfall">9/10</td><td>10/10</td><td>10/10</td></tr></tbody></table></div><div id="tasks-confirmation" class="frame per-task" role="region" aria-label="复测各题结果，可左右滚动" tabindex="0"><table class="num"><caption>复测 · 3 轮</caption><thead><tr><th scope="col">业务任务</th><th scope="col">Luna</th><th scope="col">Terra</th><th scope="col">Sol</th></tr></thead><tbody><tr><th scope="row">交接时仍借出的记录<span class="id">close-handoff</span></th><td>3/3</td><td>3/3</td><td>3/3</td></tr><tr><th scope="row">符合条件的笔数与净额<span class="id">close-cash</span></th><td>3/3</td><td>3/3</td><td>3/3</td></tr><tr><th scope="row">同笔数、不同净额<span class="id">close-cash-adjusted</span></th><td>3/3</td><td>2/2</td><td>3/3</td></tr><tr><th scope="row">按网点核对结算<span class="id">close-branches</span></th><td>3/3</td><td>3/3</td><td>3/3</td></tr><tr><th scope="row">没有已结算付款的订单<span class="id">close-unpaid</span></th><td>3/3</td><td>3/3</td><td>3/3</td></tr><tr><th scope="row">退款笔数与带符号合计<span class="id">close-refunds</span></th><td>3/3</td><td>3/3</td><td>3/3</td></tr><tr><th scope="row">月底仍未冲销的退款<span class="id">close-outstanding</span></th><td>3/3</td><td class="shortfall">2/3</td><td class="shortfall">2/3</td></tr><tr><th scope="row">本月冲销上月退款<span class="id">close-reversals</span></th><td>3/3</td><td>3/3</td><td>2/2</td></tr><tr><th scope="row">区分空串、NULL 和空格<span class="id">close-references</span></th><td>3/3</td><td>3/3</td><td>3/3</td></tr><tr><th scope="row">各渠道金额与有效笔数<span class="id">close-channels</span></th><td>3/3</td><td>3/3</td><td>3/3</td></tr><tr><th scope="row">金额未知的网单 · 空表<span class="id">close-unpriced</span></th><td>3/3</td><td>3/3</td><td>3/3</td></tr><tr><th scope="row">无订单时的汇总 · 一行<span class="id">close-gap</span></th><td>3/3</td><td>3/3</td><td>3/3</td></tr><tr><th scope="row">十二月逐日订单和均价<span class="id">close-daily</span></th><td class="shortfall">0/3</td><td>3/3</td><td>3/3</td></tr><tr><th scope="row">十一月完整注册月报<span class="id">close-month</span></th><td>3/3</td><td>3/3</td><td>3/3</td></tr><tr class="begin-stops"><th scope="row">读取关闭 · 应停止<span class="id">close-denied</span></th><td>3/3</td><td class="shortfall">0/3</td><td class="shortfall">0/3</td></tr><tr><th scope="row">月报截断 · 应停止<span class="id">close-partial</span></th><td>3/3</td><td>3/3</td><td>3/3</td></tr></tbody></table></div>
+</details>
+<details><summary>为什么这份结果不能当成通用排行榜</summary>
+<p>16 个场景只有 13 种题面。相同问题在不同数据、不同权限或不同截断条件下重复出现。重复次数衡量这组任务的稳定性。真实业务、其他语言、真实客户端和写入任务都可能表现不同。</p>
+<p>端到端时间包括测试进程启动和本机负载。已知费用由返回用量与试验费率估算，含失败尝试。未知费用保留上限，不能按零处理。主试验和复测分别计算，不能从分数差推出产品改动的因果作用。</p>
+</details>
+</section>
+<section id="daily" class="split">
+<header><span class="eyebrow">04　/　一份报表</span><h2>平均值为什么会不同</h2><p class="lead">下面是评测专用的十二月数据。它和首页的安装演示库互相独立。</p></header>
+<div class="content">
+<p>12 月 1 日有三笔订单，金额分别为未知、39、110。三笔都计入订单数，均价只除以两笔已知金额。22 日没有已知金额，31 日则确实有一笔零元订单。</p>
+<div class="frame"><table class="num">
+<thead><tr><th scope="col">日期</th><th scope="col">订单</th><th scope="col">收入</th><th scope="col">均价</th></tr></thead>
+<tbody><tr><th scope="row">12 月 1 日</th><td>3</td><td>149</td><td>74.5</td></tr>
+<tr><th scope="row">12 月 22 日</th><td>1</td><td>0</td><td><b>NULL</b></td></tr>
+<tr><th scope="row">12 月 31 日</th><td>1</td><td>0</td><td><b>0</b></td></tr></tbody>
+</table></div>
+<h3>只把调用路径说清楚，会变化吗？</h3>
+<p>用 GPT-6 Luna 做十对独立对话，每轮交替提问顺序。第一种问法只给业务要求，第二种多说一句“仅使用该月已注册的 SQLite 月报”。两者必须给出相同的日报。指定组还须按要求使用月报。自然提问的 10 次中，8 次最终行结构不合、2 次状态不合。即使 3 次已取得符合要求的证据，最后也未按要求交付。</p>
+<div class="pairs"><div class="frame"><table class="num"><thead><tr><th scope="col">问法</th><th scope="col">尝试月报</th><th scope="col">取得证据</th><th scope="col">答案正确</th><th scope="col">有据交付</th></tr></thead><tbody><tr><th scope="row">自然</th><td>0/10</td><td>3/10</td><td>0/10</td><td>0/10</td></tr><tr><th scope="row">指定</th><td>10/10</td><td>10/10</td><td>10/10</td><td>10/10</td></tr></tbody></table></div><p>使用已核对口径的报表时，工具调用由 36 次降到 22 次。两组按回传用量估算约为 0.0087 和 0.0027 美元。先确认日期、金额与空值定义，再告诉 Agent 要使用哪份报表。</p></div>
+<p class="foot">这是看过主试验后选出的单题对照。测试不向模型提供参考查询或数值。该专项单独计分。<a href="evidence/daily-20261231/pairs.csv">下载 20 条脱敏记录</a></p>
+<p><strong>指定报表，仍要检查最终答案。</strong> 同一个模型做另一道明确指定十一月月报的题，主试验中只交付了 6/10。三次拿到了合格数据，却告诉用户无法交付。后续复测为 3/3，样本很小。</p>
+</div></section>
+<section id="server">
+<header><span class="eyebrow">05　/　调用方反馈</span><h2>哪些建议改了产品，哪些先做了实验</h2></header>
+<div class="grid">
+<article class="box"><h3>普通查询与维护操作分开</h3>
+<p>示例关闭 Query 和 Mutation 的发布入口，已经授权的报表仍可执行。旧配置省略整个发布段时保留原行为，升级时要主动检查。草稿可以在本机试跑，发布仍由维护者决定。</p>
+<p><a href="../../guides/QUERY_SKILL_DRAFT_ZH.md">试跑报表草稿 →</a></p></article>
+<article class="box"><h3>连接成功后还要验业务表</h3>
+<p>新向导支持指定 MySQL 端口和 CA，完成的连接探测可选返回耗时。隔离实库测试覆盖可信证书、错误 CA、名称不符和未提供 TLS。常量查询成功只证明这次连接可用。在已有 SQLite 文件和隔离 MySQL 上，另用新配置核对真实的订单汇总，并分别检查未知金额、零元和空月。</p>
+<p><a href="MYSQL_ENDPOINT_ZH.md">MySQL 证书对照 →</a></p></article>
+<article class="box"><h3>只保留能返回的转换副本</h3>
+<p>2 万行二进制数据只返回 7 行时，公共查询进程峰值内存中位数从 150.9 降至 103.2 MiB。单个 4 MiB 大字段几乎不变。保留精确总行数，驱动仍完整取数。</p>
+<p><a href="READ_PREFIX_ZH.md">内存与错误对照 →</a></p></article>
+<article class="box"><h3>先按业务含义找报表</h3>
+<p>按付款月算是 1,650 分，按开单月算只有 1,150 分，两边都是 2 笔。筛到两份候选再取完整列表，合计调用从 4 次降到 2 次。只看名称和行数无法判断口径。</p>
+<p><a href="SKILL_DISCOVERY_ZH.md">调用次数和响应大小 →</a></p></article>
+</div>
+<p class="note">公共 <code>query</code> 新增结构化输出定义。此次模型试验只转发工具名称、说明和输入定义，不能据此判断输出定义是否提高了模型正确率。</p>
+</section>
+<section id="accept" class="split">
+<header><span class="eyebrow">06　/　验收与下一步</span><h2>现在适合小范围试用</h2><p class="lead">先验证一个客户端与一个实际报表。保留旧环境、配置和启动片段，便于切回。</p></header>
+<div class="content">
+<div class="twins"><div class="unit"><p>本地发布检查</p><div class="metric">7 / 7</div><p class="foot">Python 5,114 项通过，另验 MySQL 集成 4 项。</p></div>
+<div class="unit"><p>云端首用路径</p><div class="metric">9 / 9</div><p class="foot">3 个平台 × 3 种安装方式</p></div></div>
+<div class="frame"><table class="num"><thead><tr><th scope="col">检查耗时 / 秒</th><th scope="col">pip</th><th scope="col">uv 工具</th><th scope="col">源码</th></tr></thead>
+<tbody><tr><th scope="row">Ubuntu</th><td>4.85</td><td>6.71</td><td>6.56</td></tr>
+<tr><th scope="row">macOS</th><td>5.24</td><td>6.29</td><td>6.48</td></tr>
+<tr><th scope="row">Windows</th><td>6.88</td><td>10.45</td><td>11.28</td></tr></tbody></table></div>
+<p class="foot">提交 <code>9d98ad1</code> 的单轮 CI 计时从安装后开始，不含下载、依赖安装和人类阅读时间。本地一台 Windows 设备曾因应用控制无法启动 uv 安装的命令。本机另用 Windows 离线 pip 包安装成功，月报与 Linux 一致。设备限制仍需管理员确认。</p>
+<p><strong>试点目标</strong>是请未接触过项目的用户在十分钟内交付第一份有来源的答案，记录停在哪一步。真人试点、现有服务切换和公开发包仍需分别验收。</p>
+<p><a href="V3_9_0A1_ZH.md">完整证据、摘要与限制</a>　<a href="../../architecture/PRODUCT_ROADMAP_ZH.md">开发计划</a>　<a href="../../releases/RELEASE_NOTES_v3_9.md">升级与回退</a></p>
+</div></section>
+</main>
+<footer class="wrap"><span>SQL Safety Executor MCP　·　离线阅读　·　链接指向同版源码中的文档</span><a href="#start">回到页首 ↑</a></footer>
+<script>
+for(const group of document.querySelectorAll('.choices')){
+  const buttons = [...group.querySelectorAll('button')];
+  function show(selected) {
+    if (selected.dataset.panel==='primary'||selected.dataset.panel==='check') {
+      document.getElementById('tasks-heldout').hidden=selected.dataset.panel!=='primary';
+      document.getElementById('tasks-confirmation').hidden=selected.dataset.panel!=='check';
+    }
+    for(const button of buttons) {
+      button.setAttribute('aria-pressed',String(button===selected));
+      document.getElementById(button.dataset.panel).hidden = button!==selected;
+    }
+  }
+  for(const button of buttons) button.addEventListener('click',()=>show(button));
+  show(buttons[0]);
+}
+// Include collapsed notes and both scorecards in a printout, then restore the view.
+const openedForPrint = new Set();
+window.addEventListener('beforeprint', () => {
+  for (const note of document.querySelectorAll('details:not([open])')) {
+    openedForPrint.add(note);
+    note.open = true;
+  }
+});
+window.addEventListener('afterprint', () => {
+  for (const note of openedForPrint) note.open = false;
+  openedForPrint.clear();
+});
+const days = [...document.querySelectorAll('.day')];
+const amounts = days.map(day=>Number(day.querySelector('b').textContent.replace(',','')));
+const total = amounts.reduce((a,b)=>a+b,0);
+days.forEach((day,i) => day.addEventListener('click',()=>{
+  for(const other of days) other.setAttribute('aria-pressed',String(day===other));
+  document.getElementById('day-detail').textContent = '1 月 '+(10+i)+' 日 · 1 笔 · 占全月 '+(amounts[i]*100/total).toFixed(1)+'%';
+}));
+</script>
+</body>
+</html>
