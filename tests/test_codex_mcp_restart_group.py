@@ -2,6 +2,7 @@
 
 import os
 from pathlib import Path
+import select
 import socket
 import subprocess
 import sys
@@ -162,14 +163,22 @@ def test_default_restart_still_rejects_multiple_loaded_threads(tmp_path):
 @pytest.mark.parametrize("case", ["ok", "drift", "count", "alias", "alias_drift", "configuration", "partial_replacement"])
 def test_group_pidfds_bind_only_owned_exact_children(tmp_path, monkeypatch, case):
     if not hasattr(os, "pidfd_open"): pytest.skip("Linux pidfd required")
-    args = ["-c", "import time; time.sleep(35)"]
+    # Popen can return before a new child has a stable /proc command line.
+    # Exercise an already-running third consumer, not a concurrent startup.
+    args = ["-c", "import time; print('ready', flush=True); time.sleep(35)"]
     owned = []
+
     def spawn(target=True):
-        p = subprocess.Popen([sys.executable, *(args if target else ["-c", "import time; time.sleep(36)"])], cwd=tmp_path)
+        command = [sys.executable, *args]
+        if not target:
+            command.append("unrelated")
+        p = subprocess.Popen(command, cwd=tmp_path, stdout=subprocess.PIPE)
         owned.append(p)
+        with p.stdout as output:
+            assert select.select([output], [], [], 10)[0], "child failed to become ready"
+            assert output.readline() == b"ready\n"
         return p
-    targets = [spawn(), spawn()]
-    unrelated = spawn(False)
+
     config = {"sql": {"command": sys.executable, "args": args, "cwd": str(tmp_path)}}
     if case == "alias": config["different-server"] = dict(config["sql"])
     class Fake:
@@ -180,6 +189,8 @@ def test_group_pidfds_bind_only_owned_exact_children(tmp_path, monkeypatch, case
     monkeypatch.setattr(helper, "socket_owner", lambda path: os.getpid())
     guard = None
     try:
+        targets = [spawn(), spawn()]
+        unrelated = spawn(False)
         if case in {"count", "alias"}:
             reason = "target_process_count_mismatch" if case == "count" else "ambiguous_server_launch_configuration"
             with pytest.raises(helper.ControlError, match=reason):
