@@ -4,11 +4,32 @@ from __future__ import annotations
 import asyncio
 from decimal import Decimal
 from pathlib import Path
+import re
 import socket
 import sys
 
 from ..config import ConfigError
-from .setup import DEMO_SKILL, MONTHLY, ORDERS, demo_files, require_sqlite
+from ..database.errors import MINIMUM_SQLITE_VERSION, SQLITE_RUNTIME_UNSUPPORTED
+from .setup import DEMO_SKILL, MINIMUM_SQLITE, MONTHLY, ORDERS, SQLiteRuntimeError, demo_files, require_sqlite
+
+_VERSION = r"[0-9]{1,3}(?:\.[0-9]{1,4}){2,3}"
+
+
+def _check_runtime_failure(tool: str, body: dict) -> None:
+    """Keep the typed failure even if a future server changes its message."""
+    if (body.get("success") is not False or body.get("error_code") != SQLITE_RUNTIME_UNSUPPORTED
+            or body.get("connection_id") != "demo" or body.get("db_type") != "sqlite"):
+        return
+    # This receipt only exposes versions inside the fixed DatabaseQueryError
+    # message. Never forward arbitrary text or classify failures by wording.
+    message = body.get("error")
+    match = re.fullmatch(
+        rf"SQLite runtime ({_VERSION}) is unsupported\. "
+        rf"SQLite {re.escape(MINIMUM_SQLITE)} or newer is required\.",
+        message if isinstance(message, str) else "",
+    )
+    version = match[1] if match and tuple(map(int, match[1].split("."))) < MINIMUM_SQLITE_VERSION else None
+    raise SQLiteRuntimeError(tool, temporary=True, version=version)
 
 
 def _check_files(root: Path) -> None:
@@ -66,6 +87,8 @@ def verify_demo(directory: Path) -> dict:
 
 
 async def _report(root: Path) -> dict:
+    import sqlite3
+
     from ..mcp.bootstrap import prepare_framework
     prepare_framework()
     from fastmcp import Client
@@ -88,14 +111,21 @@ async def _report(root: Path) -> dict:
         async def call(tool: str, **params) -> dict:
             response = await client.call_tool(tool, {"connection_id": "demo", **params}, raise_on_error=False)
             body = response.structured_content or {}
-            require(not response.is_error and body.get("connection_id") == "demo" and body.get("success") is True,
-                    tool)
+            require(not response.is_error and isinstance(body, dict), tool)
+            _check_runtime_failure(tool, body)
+            require(body.get("connection_id") == "demo" and body.get("success") is True, tool)
             return body
 
         listing = await call("list_skills")
         require([s["name"] for s in listing["skills"]] == [MONTHLY], "list_skills")
-        count = await call("query", sql="SELECT COUNT(*) AS n FROM orders")
-        require(count["data"] == [{"n": len(ORDERS)}] and count["truncated"] is False, "query")
+        count = await call("query", sql="SELECT sqlite_version() AS runtime, COUNT(*) AS n FROM orders")
+        rows = count.get("data")
+        require(isinstance(rows, list) and len(rows) == 1 and isinstance(rows[0], dict)
+                and count.get("truncated") is False, "query")
+        runtime = count["data"][0].get("runtime")
+        require(isinstance(runtime, str) and re.fullmatch(_VERSION, runtime) is not None
+                and tuple(map(int, runtime.split("."))) >= MINIMUM_SQLITE_VERSION
+                and rows == [{"n": len(ORDERS), "runtime": runtime}], "query")
         expected = [{"date": date[:10], "order_count": 1, "revenue": amount, "avg_order_value": amount}
                     for _, date, amount in ORDERS]
         reports = {}
@@ -108,4 +138,5 @@ async def _report(root: Path) -> dict:
     january = reports[1]
     return {"connection": "demo", "skill": MONTHLY, "orders": count["data"][0]["n"],
             "january": january, "january_revenue": str(sum(Decimal(str(r["revenue"])) for r in january)),
-            "february": reports[2], "transport": "stdio", "running_host": "unverified"}
+            "february": reports[2], "transport": "stdio", "running_host": "unverified",
+            "cli_sqlite": sqlite3.sqlite_version, "temporary_mcp_sqlite": runtime, "minimum": MINIMUM_SQLITE}

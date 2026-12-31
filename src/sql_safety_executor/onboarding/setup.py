@@ -9,7 +9,9 @@ import re
 import sys
 
 from ..config import ConfigError, load_config
-from ..database.errors import MINIMUM_SQLITE_VERSION
+from ..database.errors import MINIMUM_SQLITE_VERSION, SQLITE_RUNTIME_UNSUPPORTED
+
+MINIMUM_SQLITE = ".".join(map(str, MINIMUM_SQLITE_VERSION))
 
 MONTHLY = "sample-monthly-sales-report-sqlite"
 DEMO_SKILL = f"skills/{MONTHLY}"
@@ -57,13 +59,26 @@ def demo_files() -> dict[str, str]:
     }
 
 
+class SQLiteRuntimeError(ConfigError):
+    """Report which process failed without forwarding raw tool or driver text."""
+
+    def __init__(self, field: str, *, temporary: bool = False, version: str | None = None):
+        import sqlite3
+
+        super().__init__(f"{field}: {SQLITE_RUNTIME_UNSUPPORTED}", issues=((field, SQLITE_RUNTIME_UNSUPPORTED),))
+        self.details = {"process": "temporary_mcp" if temporary else "cli",
+                        "cli_sqlite": sqlite3.sqlite_version, "minimum": MINIMUM_SQLITE}
+        if temporary and version:
+            self.details["temporary_mcp_sqlite"] = version
+
+
 def require_sqlite() -> None:
     try:
         import sqlite3
     except ImportError:
         raise ConfigError.at(Path("init"), "sqlite", "sqlite_import_failed") from None
     if sqlite3.sqlite_version_info < MINIMUM_SQLITE_VERSION:
-        raise ConfigError.at(Path("init"), "sqlite", "sqlite_runtime_unsupported")
+        raise SQLiteRuntimeError("sqlite")
 
 
 def _deployment(args) -> dict[str, str]:

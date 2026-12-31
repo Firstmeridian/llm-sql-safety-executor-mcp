@@ -1,5 +1,11 @@
 # v3.9 release notes · 版本说明
 
+## Unreleased · 未发布
+
+`doctor demo` now distinguishes the CLI SQLite runtime from the temporary MCP runtime. A typed `sqlite_runtime_unsupported` survives the check. Verify the actual client separately.
+
+`doctor demo` 现在区分当前命令和临时 MCP 的 SQLite 版本，并保留 `sqlite_runtime_unsupported`。真实客户端仍需单独核对。
+
 ## 3.9.0a1 · First local report
 
 [First-use study in Chinese](../validation/v3.9/V3_9_0A1_ZH.md) · [Replay the three-model comparison](../guides/AGENT_BENCHMARK.md#compare-three-models-offline)

@@ -109,7 +109,9 @@ sql-safety-executor doctor demo --dir my-demo
 | 订单数 | 1 | 1 | 1 | 1 | 1 |
 | 收入 | 1,349.98 | 84.99 | 45.00 | 139.97 | 89.99 |
 
-如果 `doctor demo` 返回 `local_signalling_restricted`，先保留已创建的目录。在允许本地进程通信和子进程的环境中，用同一解释器重跑这一步，取得正确月报再接入客户端。
+**当前命令、临时服务和实际客户端要分别确认。** `doctor sqlite` 检查当前命令行进程。在同一个终端运行 `sql-safety-executor doctor demo --dir my-demo --json`，成功时可对照 `cli_sqlite` 和 `temporary_mcp_sqlite`。临时服务通过演示库查询报告自己加载的版本。两边都要达到最低版本，版本号可以不同。此时 `running_host` 仍是 `unverified`，第 3 步还要在客户端核对。
+
+临时设置的 `LD_LIBRARY_PATH` 可能只影响当前命令，子进程使用相同的 Python 路径仍可能加载旧库。优先选用自身带有合格 SQLite 的受管 Python，重新安装后保留原演示目录，用新解释器重跑两项检查。若 `doctor demo` 返回 `local_signalling_restricted`，保留该目录，在允许本地进程通信和子进程的环境中重做这一步。
 
 <a id="host"></a>
 ## 3. 把启动信息交给客户端
@@ -190,7 +192,7 @@ SQLite 路径必须指向已有文件。MySQL 请使用只读账号。`--tls-ca`
 | 遇到了什么 | 先做什么 |
 |---|---|
 | `sqlite_import_failed` | Python 缺少可用的 sqlite3 扩展。用完整的 Python 发行版重新建环境。只需 MySQL 时可单独验证 MySQL 配置 |
-| `sqlite_runtime_unsupported` | 查看 `doctor sqlite --json` 的解释器与库版本，换已验证的 Python 新建环境，再更新 Host 片段 |
+| `sqlite_runtime_unsupported` | `doctor sqlite --json` 显示当前解释器与运行库。初始化或演示诊断失败时，查看 `errors[0].process` 中的 `cli` 或 `temporary_mcp` 以及 `minimum`。如有 `temporary_mcp_sqlite`，它是服务报告的版本。两项检查通过后重新生成 Host 片段 |
 | `destination_exists` 或 `demo_changed` | 保留原目录，另选新目录。演示检查只接受原始配置和报表 |
 | `local_signalling_restricted` | 类 Unix 系统拒绝了本地协程通知检查，尚未启动临时 MCP。保留演示目录，在允许本地通信和子进程的环境中重做 `doctor demo` |
 | `demo_session_failed` | 临时会话失败。核对子进程权限、机器负载与所装依赖。保留演示目录 |

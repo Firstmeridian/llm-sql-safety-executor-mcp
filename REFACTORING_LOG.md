@@ -2,7 +2,7 @@
 
 English | [中文](REFACTORING_LOG_ZH.md)
 
-Created December 2, 2025. Updated December 31, 2026.
+Created December 2, 2025. Updated January 1, 2027.
 
 ## Overview
 
@@ -11,6 +11,10 @@ This log records refactoring, design decisions, trade-offs and validation from t
 Commit `d26c439` records the v3.8.2 sqlparse retirement and release-input fingerprints. Commit `631e0a5` records the v3.8.3 Apps work. Subsequent commits through `d259cf0` record the SQLite aggregate fixes and runtime floor. Version 3.8.4 groups the FTS5 work tested in successive v3.8.3 development builds. Each validation result belongs to the build and runtime named in its report.
 
 The project is not formally released. Prefer a simpler supported design over hypothetical historical callers, and propose material compatibility changes for the maintainer's decision. The present Legacy protocol path is a measured workaround for the actual Host, not an old-package/SDK compatibility promise. Both language editions should track current decisions without overwriting sealed evidence.
+
+## Unreleased · Verify the SQLite runtime used for the demo (January 1, 2027)
+
+A shell can select a different SQLite library from the child started by the MCP client. [First use](docs/guides/FIRST_USE.md) now distinguishes the CLI and temporary server. The demo preserves a typed runtime error even if the message no longer yields a version. It leaves the real Host unverified. The extra version check shares the existing count query and requires no broader environment inheritance.
 
 ## v3.9.0a1 from installation to report delivery (December 30–31, 2026)
 

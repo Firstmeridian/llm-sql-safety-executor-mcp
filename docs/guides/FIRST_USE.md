@@ -109,7 +109,9 @@ Choose a new directory under an existing parent. Initialization refuses to overw
 | Orders | 1 | 1 | 1 | 1 | 1 |
 | Revenue | 1,349.98 | 84.99 | 45.00 | 139.97 | 89.99 |
 
-If `doctor demo` returns `local_signalling_restricted`, keep the demo directory. Repeat just that step with the same interpreter where local process communication and child processes are available. Verify the monthly report before connecting a client.
+**Check the CLI, the temporary server and your own client separately.** `doctor sqlite` inspects the current CLI process. Run `sql-safety-executor doctor demo --dir my-demo --json` in the same terminal. On success, compare `cli_sqlite` with `temporary_mcp_sqlite`. The server reports its own runtime through a query on the demo database. Both must meet the minimum but may differ. The result still says `running_host: unverified`. Check your client in step 3.
+
+A temporary `LD_LIBRARY_PATH` setting can affect only the CLI. A child using the same Python path may still load an older library. Prefer a managed Python distribution that includes a suitable SQLite runtime. Keep the demo directory, install the tool with that Python and repeat both checks. If `doctor demo` returns `local_signalling_restricted`, keep the directory and retry where local process communication and child processes are available.
 
 <a id="host"></a>
 ## 3. Connect a client
@@ -190,7 +192,7 @@ The [optional setup Skill](../../agent-skills/setup-sql-safety-executor/SKILL.md
 | Symptom | First check |
 |---|---|
 | `sqlite_import_failed` | Use a Python build with a working sqlite3 module for the demo. MySQL-only users can check their own configuration separately |
-| `sqlite_runtime_unsupported` | Read `doctor sqlite --json`. Recreate the environment with a verified Python and regenerate the Host entry |
+| `sqlite_runtime_unsupported` | `doctor sqlite --json` identifies the current interpreter and runtime. For setup or demo failures, check `errors[0].process` (`cli` or `temporary_mcp`) and `minimum`. When available, `temporary_mcp_sqlite` gives the server's version. Regenerate the Host entry once both checks pass |
 | `destination_exists` or `demo_changed` | Keep the current folder. Use a fresh directory for the original demo configuration and report |
 | `local_signalling_restricted` | The Unix event loop signalling check was denied before starting MCP. Keep the demo and repeat `doctor demo` where local IPC and subprocesses are permitted |
 | `demo_session_failed` | The temporary session failed. Check subprocess permissions, load and dependencies. Keep the demo |

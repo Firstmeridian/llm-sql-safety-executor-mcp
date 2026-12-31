@@ -169,6 +169,77 @@ def test_standalone_read_only_demo(tmp_path, capsys, monkeypatch):
         assert "env" not in entry and "env_vars" not in entry
 
 
+@pytest.mark.parametrize("old_child", [False, True])
+def test_demo_checks_the_child_runtime_in_a_real_stdio_session(tmp_path, capsys, monkeypatch, old_child):
+    from fastmcp.client import transports
+    from mcp.client.stdio import get_default_environment
+
+    folder = tmp_path / "demo"
+    invoke(capsys, "init", "demo", "--dir", folder)
+    before = (folder / "demo.db").read_bytes()
+    monkeypatch.setenv("DEMO_PARENT_ONLY", "must not be forwarded")
+    # A supported CLI may itself depend on a dynamic library search path that
+    # the SDK omits. Verify this interpreter in the SDK environment separately.
+    child_version = "3.45.1" if old_child else subprocess.check_output(
+        [sys.executable, "-BI", "-c", "import sqlite3; print(sqlite3.sqlite_version)"],
+        env=get_default_environment(), cwd=folder, timeout=30, text=True,
+    ).strip()
+    supported = tuple(map(int, child_version.split("."))) >= (3, 53, 1)
+    transport = transports.StdioTransport
+
+    def launch(*, command, args, **kwargs):
+        # Keep the real MCP transport and tool responses. Change only the
+        # child's observed version, even on builds with statically linked SQLite.
+        assert args[:3] == ["-I", "-m", "sql_safety_executor"]
+        code = (
+            "import os, runpy, sqlite3, sys\n"
+            "assert 'DEMO_PARENT_ONLY' not in os.environ\n"
+            f"sys.path.insert(0, {str(Path(verify.__file__).resolve().parents[2])!r})\n"
+        )
+        if old_child:
+            code += "sqlite3.sqlite_version_info=(3,45,1)\nsqlite3.sqlite_version='3.45.1'\n"
+        return transport(command, ["-BI", "-c", code + "runpy.run_module('sql_safety_executor', run_name='__main__')",
+                                   *args[3:]], log_file=tmp_path / "server.log", **kwargs)
+
+    monkeypatch.setattr(transports, "StdioTransport", launch)
+    doc = invoke(capsys, "doctor", "demo", "--dir", folder, ok=supported)
+    assert doc["running_host"] == "unverified"
+    assert (folder / "demo.db").read_bytes() == before
+    if supported:
+        assert doc["orders"] == 5 and doc["january_revenue"] == "1709.93" and doc["february"] == []
+        runtime = doc
+    else:
+        runtime, = doc["errors"]
+        assert runtime["code"] == "sqlite_runtime_unsupported"
+        assert runtime["field"] == "list_skills" and runtime["process"] == "temporary_mcp"
+        assert child_version in runtime["hint"] and "3.53.1" in runtime["hint"]
+    assert runtime["temporary_mcp_sqlite"] == child_version
+    assert runtime["cli_sqlite"] == sqlite3.sqlite_version and runtime["minimum"] == "3.53.1"
+
+
+def test_demo_runtime_failure_needs_a_matching_error_receipt(tmp_path, capsys, monkeypatch):
+    body = {"success": False, "connection_id": "demo", "db_type": "sqlite",
+            "error_code": "sqlite_runtime_unsupported",
+            "error": "SQLite runtime 3.45.1 is unsupported. SQLite 3.53.1 or newer is required."}
+    for change in [{"success": True}, {"connection_id": "other"}, {"db_type": "mysql"},
+                   {"error_code": "database_query_failed"}]:
+        verify._check_runtime_failure("query", {**body, **change})
+
+    async def changed_message(_):
+        verify._check_runtime_failure("query", {**body, "error": body["error"] + " private data"})
+
+    folder = tmp_path / "demo"
+    invoke(capsys, "init", "demo", "--dir", folder)
+    monkeypatch.setattr(verify, "_report", changed_message)
+    result = invoke(capsys, "doctor", "demo", "--dir", folder, ok=False)
+    problem, = result["errors"]
+    assert problem["code"] == "sqlite_runtime_unsupported" and problem["process"] == "temporary_mcp"
+    assert "temporary_mcp_sqlite" not in problem and "private" not in json.dumps(result)
+    assert main(["doctor", "demo", "--dir", str(folder)]) == 2
+    hint = capsys.readouterr().err
+    assert "Temporary MCP" in hint and "private" not in hint
+
+
 @pytest.mark.parametrize("backend", ["demo", "mysql"])
 def test_codex_required_is_opt_in_scoped_to_this_entry(tmp_path, capsys, monkeypatch, backend):
     monkeypatch.setenv("REPORT_DB_PASS", "example-local-password")
@@ -320,6 +391,7 @@ def test_sqlite_init_does_not_open_existing_or_create_missing_files(tmp_path, ca
 
 def test_mysql_only_does_not_require_a_supported_sqlite(tmp_path, capsys, monkeypatch):
     monkeypatch.setattr(sqlite3, "sqlite_version_info", (3, 45, 1))
+    monkeypatch.setattr(sqlite3, "sqlite_version", "3.45.1")
     monkeypatch.setenv("REPORT_DB_PASS", "NEVER_EXPORT")
     cfg = invoke(capsys, *mysql(tmp_path / "mysql"))["config"]
     info = invoke(capsys, "config", "check", "--config", cfg)
@@ -340,6 +412,9 @@ def test_mysql_only_does_not_require_a_supported_sqlite(tmp_path, capsys, monkey
             assert "env" not in json.loads(out)["mcpServers"]["sql-safety"]
     rejected = invoke(capsys, "init", "demo", "--dir", tmp_path / "demo", ok=False)
     assert rejected["errors"][0]["code"] == "sqlite_runtime_unsupported"
+    assert rejected["errors"][0]["process"] == "cli"
+    assert rejected["errors"][0]["cli_sqlite"] == "3.45.1"
+    assert "temporary_mcp_sqlite" not in rejected["errors"][0]
     assert not (tmp_path / "demo").exists()
 
 
