@@ -479,6 +479,7 @@ def test_dependency_and_source_changes_trigger_explicit_live_workflow(event):
             'scripts/verify_installed.py', '.gitignore', '.gitattributes', 'README.md', 'README_ZH.md',
             'config/examples/**', 'examples/**', 'scripts/dev/**', 'sample_data/demo.db',
             'scripts/setup_sqlite_demo.py', 'mcp_config.json',
+            'docs/validation/v3.9/evidence/**', 'docs/validation/v3.9/reader/**',
             'LICENSE'} <= set(workflow['on'][event]['paths'])
     steps = workflow['jobs']['release-contracts']['steps']
     assert any('--profile release --mysql-env' in step.get('run', '') for step in steps)
