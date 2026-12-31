@@ -4,6 +4,12 @@
 
 **Can you trust the January sales figures the agent gave you?** Each trial starts with a fresh synthetic SQLite database, a known answer and a set of permitted sources. The benchmark checks the actual MCP calls and the final response.
 
+## Inspect a real answer
+
+Open [the reader](../validation/v3.9/reader/index.html) locally with its two sibling pages. Select a task, a score and a run. For **F**, compare the Codex CLI result with the API attempts. Only a positive-sales report was available. The CLI stopped after reading it. A direct query was permitted and completed the task in the API study. For **T**, stopping after a truncated required report was correct.
+
+Use **A–E** to compare tool instructions. The separate follow-up changed only a temporary report description after seeing the first results. It does not replace the original trials. The switch changes the interface language. Tasks and recorded answers retain their original language. Historical API grades have no verbatim answers. [Methods and limits in Chinese](../validation/v3.9/DELIVERY_METRICS_ZH.md)
+
 ## Compare three models offline
 
 Run this in the preview checkout with Python 3.12 or later. Open the new file locally. No database, API key, server or frontend build is required.

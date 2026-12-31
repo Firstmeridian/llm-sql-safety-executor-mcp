@@ -6,6 +6,10 @@
 
 `doctor demo` 现在区分当前命令和临时 MCP 的 SQLite 版本，并保留 `sqlite_runtime_unsupported`。真实客户端仍需单独核对。
 
+The [offline study](../validation/v3.9/reader/index.html) adds bilingual trial inspection, scripted controls and a separate wording comparison. The results are tied to the original installations.
+
+[报表交付研究](../validation/v3.9/AGENT_DELIVERY_2027_01_01_ZH.md)新增双语逐次答复、固定调用和独立文案对照。成绩仍按原受测包归属。
+
 ## 3.9.0a1 · First local report
 
 [First-use study in Chinese](../validation/v3.9/V3_9_0A1_ZH.md) · [Replay the three-model comparison](../guides/AGENT_BENCHMARK.md#compare-three-models-offline)

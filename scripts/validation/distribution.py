@@ -28,7 +28,8 @@ def required_sources(root: Path, tracked: set[str]) -> set[str]:
         "adjacent_audit", "boundary_context_audit", "impact_matrix", "header_scan_matrix",
     ))
     required.add(f"{ARCHIVE}/manifest.json")
-    for folder in (root / ARCHIVE, root / "docs/validation/v3.9/evidence"):
+    for folder in (root / ARCHIVE, root / "docs/validation/v3.9/evidence",
+                   root / "docs/validation/v3.9/reader"):
         prefix = folder.relative_to(root).as_posix() + "/"
         required.update(p for p in tracked if p.startswith(prefix))
     return required

@@ -6,6 +6,8 @@
 
 ## 使用入口
 
+- [报表交付研究](validation/v3.9/AGENT_DELIVERY_2027_01_01_ZH.md) · [双语看板与逐次答复](validation/v3.9/reader/index.html) · [投入与暂缓的依据](architecture/DELIVERY_DECISIONS_ZH.md)。下载整个 `reader/` 目录后离线打开。
+
 - [本次工作与验收](validation/v3.9/V3_9_0A1_ZH.md) · [下载后打开图文报告](validation/v3.9/V3_9_0A1_ZH.html) · [离线查看三模型逐题对照](guides/AGENT_BENCHMARK_ZH.md#直接看三个模型的记录)。
 
 - [第一份月报](guides/FIRST_USE_ZH.md) · [本地安装助手](../agent-skills/setup-sql-safety-executor/SKILL.md) · [新建和检查 Query Skill 草稿](guides/QUERY_SKILL_DRAFT_ZH.md)。

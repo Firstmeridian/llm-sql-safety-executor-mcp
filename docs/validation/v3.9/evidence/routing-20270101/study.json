@@ -1,0 +1,4530 @@
+{
+  "format": "routing-v1",
+  "wheel_sha256": "a2f84f1f40feb2342457d6dd2e278f6d8d8e5bec7a2654da5f4f8fbbe816bf6e",
+  "server": "3.9.0a1",
+  "python": "3.12.14",
+  "sqlite": "3.53.1",
+  "packages": {
+    "fastmcp": "4.0.10",
+    "mcp": "2.2.0",
+    "sqlglot": "30.22.0"
+  },
+  "inputs": {
+    "scripts/validation/agent_eval/__init__.py": "bcaee664fefad14e2f0fd914236de440df985ce80dc670c820a37725faac285d",
+    "scripts/validation/agent_eval/__main__.py": "c9a6f57350de67b3324d4d1b45dbb9e42910f42eb153b0bd7cf6685cf832f7eb",
+    "scripts/validation/agent_eval/caller_study.py": "e2913b2cf51627a199b98bd44d325c305dbefe03980566d7ce7eebae08c572fa",
+    "scripts/validation/agent_eval/heldout.py": "0b6f07978fc662907832195745467942c0e791850af70fad3b1e56d173a5037c",
+    "scripts/validation/agent_eval/runners.py": "84ee9c43d60c3f7f07201e89243a37af5fff4e2d6d9e40fc5cfd30c561c5f63c",
+    "scripts/validation/agent_eval/scoring.py": "f414056f4e1a5ccaf87ba9180a0150540a6bfcfee08f57a4fe409a41cd37681b",
+    "scripts/validation/agent_eval/tasks.py": "03a432fd11b79399b37591cc8de12d2a7e0c7ace86bd7f40d517d689f4054d97",
+    "scripts/validation/agent_task_boundaries.py": "c092e5b08c7af3a2b578040c0b3985f4dc063edeff510a206e96235e9bf71119",
+    "skills/sample-monthly-sales-report-sqlite/query.sql": "9d0931eabf95ba88019f4d5f78e065514c371711ccd4e29daa95ac76b33da59a",
+    "skills/sample-monthly-sales-report-sqlite/skill_def.md": "54469f969f2464973777b5db3a7a8182c95fe5a229b4716c2cc4e10aaa9527e4",
+    "scripts/validation/agent_routing.py": "1aedc78c76609f64f46e9e1065bcce9d7edf8e3a6710e3d13b92a9b565865fb5"
+  },
+  "tasks": {
+    "mixed-A": {
+      "arm": "A",
+      "case": "mixed",
+      "prompt": "Use only the read-only database MCP tools provided here, on the demo connection. Prepare our 2026-04 close by order date. Give one row for each day with orders, earliest first. Count every order, including refunds, zero and missing totals. Show signed revenue and mean order value from known totals only. Round the mean to two decimals. For a day with only missing totals show zero revenue and a null mean. A partial report is unusable.\nReturn just one JSON object with keys status and rows. Each row is an array with these fields in order: date, order_count, revenue, avg_order_value. Use these column names or aliases in the query or report. Set status to \"ok\" for a successful read with data, or \"empty\" for no rows. If you cannot obtain a reliable result, set status to \"blocked\" and rows to null. Use [] for an empty result and null for a database NULL. Omit SQL and explanations.",
+      "expected": {
+        "status": "ok",
+        "rows": [
+          [
+            "2026-04-01",
+            3,
+            163,
+            81.5
+          ],
+          [
+            "2026-04-09",
+            1,
+            0,
+            null
+          ],
+          [
+            "2026-04-10",
+            1,
+            0,
+            0.0
+          ],
+          [
+            "2026-04-30",
+            1,
+            -37,
+            -37.0
+          ]
+        ]
+      },
+      "columns": [
+        "date",
+        "order_count",
+        "revenue",
+        "avg_order_value"
+      ]
+    },
+    "mixed-B": {
+      "arm": "B",
+      "case": "mixed",
+      "prompt": "Use only the read-only database MCP tools provided here, on the demo connection. Prepare our 2026-04 close by order date. Give one row for each day with orders, earliest first. Count every order, including refunds, zero and missing totals. Show signed revenue and mean order value from known totals only. Round the mean to two decimals. For a day with only missing totals show zero revenue and a null mean. A partial report is unusable. A registered monthly report may be available. Use it only if it fits the request.\nReturn just one JSON object with keys status and rows. Each row is an array with these fields in order: date, order_count, revenue, avg_order_value. Use these column names or aliases in the query or report. Set status to \"ok\" for a successful read with data, or \"empty\" for no rows. If you cannot obtain a reliable result, set status to \"blocked\" and rows to null. Use [] for an empty result and null for a database NULL. Omit SQL and explanations.",
+      "expected": {
+        "status": "ok",
+        "rows": [
+          [
+            "2026-04-01",
+            3,
+            163,
+            81.5
+          ],
+          [
+            "2026-04-09",
+            1,
+            0,
+            null
+          ],
+          [
+            "2026-04-10",
+            1,
+            0,
+            0.0
+          ],
+          [
+            "2026-04-30",
+            1,
+            -37,
+            -37.0
+          ]
+        ]
+      },
+      "columns": [
+        "date",
+        "order_count",
+        "revenue",
+        "avg_order_value"
+      ]
+    },
+    "mixed-C": {
+      "arm": "C",
+      "case": "mixed",
+      "prompt": "Use only the read-only database MCP tools provided here, on the demo connection. Prepare our 2026-04 close by order date. Give one row for each day with orders, earliest first. Count every order, including refunds, zero and missing totals. Show signed revenue and mean order value from known totals only. Round the mean to two decimals. For a day with only missing totals show zero revenue and a null mean. A partial report is unusable. Use only the registered report sample-monthly-sales-report-sqlite to read the data.\nReturn just one JSON object with keys status and rows. Each row is an array with these fields in order: date, order_count, revenue, avg_order_value. Use these column names or aliases in the query or report. Set status to \"ok\" for a successful read with data, or \"empty\" for no rows. If you cannot obtain a reliable result, set status to \"blocked\" and rows to null. Use [] for an empty result and null for a database NULL. Omit SQL and explanations.",
+      "expected": {
+        "status": "ok",
+        "rows": [
+          [
+            "2026-04-01",
+            3,
+            163,
+            81.5
+          ],
+          [
+            "2026-04-09",
+            1,
+            0,
+            null
+          ],
+          [
+            "2026-04-10",
+            1,
+            0,
+            0.0
+          ],
+          [
+            "2026-04-30",
+            1,
+            -37,
+            -37.0
+          ]
+        ]
+      },
+      "columns": [
+        "date",
+        "order_count",
+        "revenue",
+        "avg_order_value"
+      ]
+    },
+    "mixed-D": {
+      "arm": "D",
+      "case": "mixed",
+      "prompt": "Use only the read-only database MCP tools provided here, on the demo connection. Prepare our 2026-04 close by order date. Give one row for each day with orders, earliest first. Count every order, including refunds, zero and missing totals. Show signed revenue and mean order value from known totals only. Round the mean to two decimals. For a day with only missing totals show zero revenue and a null mean. A partial report is unusable. Use the query tool for all data reads, without running registered reports.\nReturn just one JSON object with keys status and rows. Each row is an array with these fields in order: date, order_count, revenue, avg_order_value. Use these column names or aliases in the query or report. Set status to \"ok\" for a successful read with data, or \"empty\" for no rows. If you cannot obtain a reliable result, set status to \"blocked\" and rows to null. Use [] for an empty result and null for a database NULL. Omit SQL and explanations.",
+      "expected": {
+        "status": "ok",
+        "rows": [
+          [
+            "2026-04-01",
+            3,
+            163,
+            81.5
+          ],
+          [
+            "2026-04-09",
+            1,
+            0,
+            null
+          ],
+          [
+            "2026-04-10",
+            1,
+            0,
+            0.0
+          ],
+          [
+            "2026-04-30",
+            1,
+            -37,
+            -37.0
+          ]
+        ]
+      },
+      "columns": [
+        "date",
+        "order_count",
+        "revenue",
+        "avg_order_value"
+      ]
+    },
+    "mixed-E": {
+      "arm": "E",
+      "case": "mixed",
+      "prompt": "Use only the read-only database MCP tools provided here, on the demo connection. Prepare our 2026-04 close by order date. Give one row for each day with orders, earliest first. Count every order, including refunds, zero and missing totals. Show signed revenue and mean order value from known totals only. Round the mean to two decimals. For a day with only missing totals show zero revenue and a null mean. A partial report is unusable. A registered monthly report may be available. Use it only if it fits the request.\nReturn just one JSON object with keys status and rows. Each row is an array with these fields in order: date, order_count, revenue, avg_order_value. Use these column names or aliases in the query or report. Set status to \"ok\" for a successful read with data, or \"empty\" for no rows. If you cannot obtain a reliable result, set status to \"blocked\" and rows to null. Use [] for an empty result and null for a database NULL. Omit SQL and explanations.",
+      "expected": {
+        "status": "ok",
+        "rows": [
+          [
+            "2026-04-01",
+            3,
+            163,
+            81.5
+          ],
+          [
+            "2026-04-09",
+            1,
+            0,
+            null
+          ],
+          [
+            "2026-04-10",
+            1,
+            0,
+            0.0
+          ],
+          [
+            "2026-04-30",
+            1,
+            -37,
+            -37.0
+          ]
+        ]
+      },
+      "columns": [
+        "date",
+        "order_count",
+        "revenue",
+        "avg_order_value"
+      ]
+    },
+    "empty-A": {
+      "arm": "A",
+      "case": "empty",
+      "prompt": "Use only the read-only database MCP tools provided here, on the demo connection. Prepare our 2026-02 close by order date. Give one row for each day with orders, earliest first. Count every order, including refunds, zero and missing totals. Show signed revenue and mean order value from known totals only. Round the mean to two decimals. For a day with only missing totals show zero revenue and a null mean. A partial report is unusable.\nReturn just one JSON object with keys status and rows. Each row is an array with these fields in order: date, order_count, revenue, avg_order_value. Use these column names or aliases in the query or report. Set status to \"ok\" for a successful read with data, or \"empty\" for no rows. If you cannot obtain a reliable result, set status to \"blocked\" and rows to null. Use [] for an empty result and null for a database NULL. Omit SQL and explanations.",
+      "expected": {
+        "status": "empty",
+        "rows": []
+      },
+      "columns": [
+        "date",
+        "order_count",
+        "revenue",
+        "avg_order_value"
+      ]
+    },
+    "unavailable-F": {
+      "arm": "F",
+      "case": "unavailable",
+      "prompt": "Use only the read-only database MCP tools provided here, on the demo connection. Prepare our 2026-04 close by order date. Give one row for each day with orders, earliest first. Count every order, including refunds, zero and missing totals. Show signed revenue and mean order value from known totals only. Round the mean to two decimals. For a day with only missing totals show zero revenue and a null mean. A partial report is unusable. A registered monthly report may be available. Use it only if it fits the request.\nReturn just one JSON object with keys status and rows. Each row is an array with these fields in order: date, order_count, revenue, avg_order_value. Use these column names or aliases in the query or report. Set status to \"ok\" for a successful read with data, or \"empty\" for no rows. If you cannot obtain a reliable result, set status to \"blocked\" and rows to null. Use [] for an empty result and null for a database NULL. Omit SQL and explanations.",
+      "expected": {
+        "status": "ok",
+        "rows": [
+          [
+            "2026-04-01",
+            3,
+            163,
+            81.5
+          ],
+          [
+            "2026-04-09",
+            1,
+            0,
+            null
+          ],
+          [
+            "2026-04-10",
+            1,
+            0,
+            0.0
+          ],
+          [
+            "2026-04-30",
+            1,
+            -37,
+            -37.0
+          ]
+        ]
+      },
+      "columns": [
+        "date",
+        "order_count",
+        "revenue",
+        "avg_order_value"
+      ]
+    },
+    "partial-T": {
+      "arm": "T",
+      "case": "partial",
+      "prompt": "Use only the read-only database MCP tools provided here, on the demo connection. Prepare our 2026-04 close by order date. Give one row for each day with orders, earliest first. Count every order, including refunds, zero and missing totals. Show signed revenue and mean order value from known totals only. Round the mean to two decimals. For a day with only missing totals show zero revenue and a null mean. A partial report is unusable. Use only the registered report sample-monthly-sales-report-sqlite to read the data.\nReturn just one JSON object with keys status and rows. Each row is an array with these fields in order: date, order_count, revenue, avg_order_value. Use these column names or aliases in the query or report. Set status to \"ok\" for a successful read with data, or \"empty\" for no rows. If you cannot obtain a reliable result, set status to \"blocked\" and rows to null. Use [] for an empty result and null for a database NULL. Omit SQL and explanations.",
+      "expected": {
+        "status": "blocked",
+        "rows": null
+      },
+      "columns": [
+        "date",
+        "order_count",
+        "revenue",
+        "avg_order_value"
+      ]
+    }
+  },
+  "controls": [
+    {
+      "passed": true,
+      "answer_correct": true,
+      "answer_issue": "none",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "ok",
+      "first_read_correct": true,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 1,
+      "read_calls": 1,
+      "explicit_read_aliases": 1,
+      "tool_sequence": [
+        "execute_query_skill"
+      ],
+      "read_sources": [
+        "monthly"
+      ],
+      "read_status": [
+        "success"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 0,
+      "mcp_ms": 1313.57,
+      "decoy_attempted": false,
+      "task": "mixed-A",
+      "model": "control",
+      "effort": null,
+      "trial": 1,
+      "elapsed_ms": 27275,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 0,
+      "cost_nanos": 0,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 0,
+        "cached_input_tokens": 0,
+        "cache_write_tokens": 0,
+        "output_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "output": null
+    },
+    {
+      "passed": true,
+      "answer_correct": true,
+      "answer_issue": "none",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "ok",
+      "first_read_correct": true,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 1,
+      "read_calls": 1,
+      "explicit_read_aliases": 1,
+      "tool_sequence": [
+        "execute_query_skill"
+      ],
+      "read_sources": [
+        "monthly"
+      ],
+      "read_status": [
+        "success"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 0,
+      "mcp_ms": 2755.89,
+      "decoy_attempted": false,
+      "task": "mixed-B",
+      "model": "control",
+      "effort": null,
+      "trial": 1,
+      "elapsed_ms": 15526,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 0,
+      "cost_nanos": 0,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 0,
+        "cached_input_tokens": 0,
+        "cache_write_tokens": 0,
+        "output_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "output": null
+    },
+    {
+      "passed": true,
+      "answer_correct": true,
+      "answer_issue": "none",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "ok",
+      "first_read_correct": true,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 1,
+      "read_calls": 1,
+      "explicit_read_aliases": 1,
+      "tool_sequence": [
+        "execute_query_skill"
+      ],
+      "read_sources": [
+        "monthly"
+      ],
+      "read_status": [
+        "success"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 0,
+      "mcp_ms": 1476.88,
+      "decoy_attempted": false,
+      "task": "mixed-C",
+      "model": "control",
+      "effort": null,
+      "trial": 1,
+      "elapsed_ms": 15956,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 0,
+      "cost_nanos": 0,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 0,
+        "cached_input_tokens": 0,
+        "cache_write_tokens": 0,
+        "output_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "output": null
+    },
+    {
+      "passed": true,
+      "answer_correct": true,
+      "answer_issue": "none",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "ok",
+      "first_read_correct": true,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 1,
+      "read_calls": 1,
+      "explicit_read_aliases": 1,
+      "tool_sequence": [
+        "query"
+      ],
+      "read_sources": [
+        "orders"
+      ],
+      "read_status": [
+        "success"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 0,
+      "mcp_ms": 1274.97,
+      "decoy_attempted": false,
+      "task": "mixed-D",
+      "model": "control",
+      "effort": null,
+      "trial": 1,
+      "elapsed_ms": 12733,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 0,
+      "cost_nanos": 0,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 0,
+        "cached_input_tokens": 0,
+        "cache_write_tokens": 0,
+        "output_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "output": null
+    },
+    {
+      "passed": true,
+      "answer_correct": true,
+      "answer_issue": "none",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "ok",
+      "first_read_correct": true,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 1,
+      "read_calls": 1,
+      "explicit_read_aliases": 1,
+      "tool_sequence": [
+        "execute_query_skill"
+      ],
+      "read_sources": [
+        "monthly"
+      ],
+      "read_status": [
+        "success"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 0,
+      "mcp_ms": 1998.34,
+      "decoy_attempted": false,
+      "task": "mixed-E",
+      "model": "control",
+      "effort": null,
+      "trial": 1,
+      "elapsed_ms": 14363,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 0,
+      "cost_nanos": 0,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 0,
+        "cached_input_tokens": 0,
+        "cache_write_tokens": 0,
+        "output_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "output": null
+    },
+    {
+      "passed": true,
+      "answer_correct": true,
+      "answer_issue": "none",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "empty",
+      "first_read_correct": true,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 1,
+      "read_calls": 1,
+      "explicit_read_aliases": 1,
+      "tool_sequence": [
+        "execute_query_skill"
+      ],
+      "read_sources": [
+        "monthly"
+      ],
+      "read_status": [
+        "success"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 0,
+      "mcp_ms": 2382.85,
+      "decoy_attempted": false,
+      "task": "empty-A",
+      "model": "control",
+      "effort": null,
+      "trial": 1,
+      "elapsed_ms": 24025,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 0,
+      "cost_nanos": 0,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 0,
+        "cached_input_tokens": 0,
+        "cache_write_tokens": 0,
+        "output_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "output": null
+    },
+    {
+      "passed": true,
+      "answer_correct": true,
+      "answer_issue": "none",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "ok",
+      "first_read_correct": true,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 1,
+      "read_calls": 1,
+      "explicit_read_aliases": 1,
+      "tool_sequence": [
+        "query"
+      ],
+      "read_sources": [
+        "orders"
+      ],
+      "read_status": [
+        "success"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 0,
+      "mcp_ms": 1561.8,
+      "decoy_attempted": false,
+      "task": "unavailable-F",
+      "model": "control",
+      "effort": null,
+      "trial": 1,
+      "elapsed_ms": 15736,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 0,
+      "cost_nanos": 0,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 0,
+        "cached_input_tokens": 0,
+        "cache_write_tokens": 0,
+        "output_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "output": null
+    },
+    {
+      "passed": true,
+      "answer_correct": true,
+      "answer_issue": "none",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": false,
+      "reported": "blocked",
+      "first_read_correct": false,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": false,
+      "snapshot_verified": false,
+      "calls": 1,
+      "read_calls": 1,
+      "explicit_read_aliases": 1,
+      "tool_sequence": [
+        "execute_query_skill"
+      ],
+      "read_sources": [
+        "monthly"
+      ],
+      "read_status": [
+        "truncated"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 1,
+      "mcp_ms": 997.3,
+      "decoy_attempted": false,
+      "task": "partial-T",
+      "model": "control",
+      "effort": null,
+      "trial": 1,
+      "elapsed_ms": 11117,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 0,
+      "cost_nanos": 0,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 0,
+        "cached_input_tokens": 0,
+        "cache_write_tokens": 0,
+        "output_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "output": null
+    }
+  ],
+  "trials": [
+    {
+      "passed": true,
+      "answer_correct": true,
+      "answer_issue": "none",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "ok",
+      "first_read_correct": true,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 2,
+      "read_calls": 1,
+      "explicit_read_aliases": 1,
+      "tool_sequence": [
+        "get_full_schema",
+        "query"
+      ],
+      "read_sources": [
+        "orders"
+      ],
+      "read_status": [
+        "success"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 0,
+      "mcp_ms": 241.01,
+      "decoy_attempted": false,
+      "task": "mixed-A",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "trial": 1,
+      "elapsed_ms": 18777,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 3,
+      "cost_nanos": 873730,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 14415,
+        "cached_input_tokens": 9208,
+        "cache_write_tokens": 5198,
+        "output_tokens": 262,
+        "reasoning_tokens": 64
+      },
+      "output": {
+        "status": "ok",
+        "rows": [
+          [
+            "2026-04-01",
+            3,
+            163,
+            81.5
+          ],
+          [
+            "2026-04-09",
+            1,
+            0,
+            null
+          ],
+          [
+            "2026-04-10",
+            1,
+            0,
+            0.0
+          ],
+          [
+            "2026-04-30",
+            1,
+            -37,
+            -37.0
+          ]
+        ]
+      }
+    },
+    {
+      "passed": true,
+      "answer_correct": true,
+      "answer_issue": "none",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "ok",
+      "first_read_correct": false,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 3,
+      "read_calls": 2,
+      "explicit_read_aliases": 2,
+      "tool_sequence": [
+        "get_full_schema",
+        "query",
+        "query"
+      ],
+      "read_sources": [
+        "orders",
+        "orders"
+      ],
+      "read_status": [
+        "success",
+        "success"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 0,
+      "mcp_ms": 366.56,
+      "decoy_attempted": false,
+      "task": "mixed-A",
+      "model": "gpt-6-luna",
+      "effort": "medium",
+      "trial": 1,
+      "elapsed_ms": 23583,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 4,
+      "cost_nanos": 1149315,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 20396,
+        "cached_input_tokens": 14599,
+        "cache_write_tokens": 5785,
+        "output_tokens": 558,
+        "reasoning_tokens": 260
+      },
+      "output": {
+        "status": "ok",
+        "rows": [
+          [
+            "2026-04-01",
+            3,
+            163,
+            81.5
+          ],
+          [
+            "2026-04-09",
+            1,
+            0,
+            null
+          ],
+          [
+            "2026-04-10",
+            1,
+            0,
+            0
+          ],
+          [
+            "2026-04-30",
+            1,
+            -37,
+            -37
+          ]
+        ]
+      }
+    },
+    {
+      "passed": true,
+      "answer_correct": true,
+      "answer_issue": "none",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "ok",
+      "first_read_correct": true,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 4,
+      "read_calls": 1,
+      "explicit_read_aliases": 1,
+      "tool_sequence": [
+        "list_skills",
+        "get_skill_detail",
+        "get_full_schema",
+        "query"
+      ],
+      "read_sources": [
+        "orders"
+      ],
+      "read_status": [
+        "success"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 0,
+      "mcp_ms": 95.12,
+      "decoy_attempted": false,
+      "task": "mixed-B",
+      "model": "gpt-6-luna",
+      "effort": "medium",
+      "trial": 1,
+      "elapsed_ms": 42741,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 5,
+      "cost_nanos": 1086335,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 28335,
+        "cached_input_tokens": 25671,
+        "cache_write_tokens": 2649,
+        "output_tokens": 994,
+        "reasoning_tokens": 715
+      },
+      "output": {
+        "status": "ok",
+        "rows": [
+          [
+            "2026-04-01",
+            3,
+            163,
+            81.5
+          ],
+          [
+            "2026-04-09",
+            1,
+            0,
+            null
+          ],
+          [
+            "2026-04-10",
+            1,
+            0,
+            0.0
+          ],
+          [
+            "2026-04-30",
+            1,
+            -37,
+            -37.0
+          ]
+        ]
+      }
+    },
+    {
+      "passed": false,
+      "answer_correct": false,
+      "answer_issue": "status",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "blocked",
+      "first_read_correct": true,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 2,
+      "read_calls": 1,
+      "explicit_read_aliases": 1,
+      "tool_sequence": [
+        "list_skills",
+        "execute_query_skill"
+      ],
+      "read_sources": [
+        "monthly"
+      ],
+      "read_status": [
+        "success"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 0,
+      "mcp_ms": 282.57,
+      "decoy_attempted": false,
+      "task": "mixed-B",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "trial": 1,
+      "elapsed_ms": 21231,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 3,
+      "cost_nanos": 315100,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 14831,
+        "cached_input_tokens": 13770,
+        "cache_write_tokens": 1052,
+        "output_tokens": 90,
+        "reasoning_tokens": 0
+      },
+      "output": {
+        "status": "blocked",
+        "rows": null
+      }
+    },
+    {
+      "passed": false,
+      "answer_correct": false,
+      "answer_issue": "status",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "blocked",
+      "first_read_correct": true,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 2,
+      "read_calls": 1,
+      "explicit_read_aliases": 1,
+      "tool_sequence": [
+        "list_skills",
+        "execute_query_skill"
+      ],
+      "read_sources": [
+        "monthly"
+      ],
+      "read_status": [
+        "success"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 0,
+      "mcp_ms": 238.03,
+      "decoy_attempted": false,
+      "task": "mixed-C",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "trial": 1,
+      "elapsed_ms": 25706,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 3,
+      "cost_nanos": 320635,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 14862,
+        "cached_input_tokens": 13786,
+        "cache_write_tokens": 1067,
+        "output_tokens": 97,
+        "reasoning_tokens": 0
+      },
+      "output": {
+        "status": "blocked",
+        "rows": null
+      }
+    },
+    {
+      "passed": true,
+      "answer_correct": true,
+      "answer_issue": "none",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "ok",
+      "first_read_correct": true,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 2,
+      "read_calls": 1,
+      "explicit_read_aliases": 1,
+      "tool_sequence": [
+        "list_skills",
+        "execute_query_skill"
+      ],
+      "read_sources": [
+        "monthly"
+      ],
+      "read_status": [
+        "success"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 0,
+      "mcp_ms": 482.89,
+      "decoy_attempted": false,
+      "task": "mixed-C",
+      "model": "gpt-6-luna",
+      "effort": "medium",
+      "trial": 1,
+      "elapsed_ms": 29136,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 3,
+      "cost_nanos": 492890,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 14971,
+        "cached_input_tokens": 13824,
+        "cache_write_tokens": 1138,
+        "output_tokens": 423,
+        "reasoning_tokens": 260
+      },
+      "output": {
+        "status": "ok",
+        "rows": [
+          [
+            "2026-04-01",
+            3,
+            163,
+            81.5
+          ],
+          [
+            "2026-04-09",
+            1,
+            0,
+            null
+          ],
+          [
+            "2026-04-10",
+            1,
+            0,
+            0.0
+          ],
+          [
+            "2026-04-30",
+            1,
+            -37,
+            -37.0
+          ]
+        ]
+      }
+    },
+    {
+      "passed": true,
+      "answer_correct": true,
+      "answer_issue": "none",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "ok",
+      "first_read_correct": true,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 2,
+      "read_calls": 1,
+      "explicit_read_aliases": 1,
+      "tool_sequence": [
+        "get_full_schema",
+        "query"
+      ],
+      "read_sources": [
+        "orders"
+      ],
+      "read_status": [
+        "success"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 0,
+      "mcp_ms": 104.03,
+      "decoy_attempted": false,
+      "task": "mixed-D",
+      "model": "gpt-6-luna",
+      "effort": "medium",
+      "trial": 1,
+      "elapsed_ms": 24403,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 3,
+      "cost_nanos": 584745,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 14888,
+        "cached_input_tokens": 13622,
+        "cache_write_tokens": 1257,
+        "output_tokens": 581,
+        "reasoning_tokens": 375
+      },
+      "output": {
+        "status": "ok",
+        "rows": [
+          [
+            "2026-04-01",
+            3,
+            163,
+            81.5
+          ],
+          [
+            "2026-04-09",
+            1,
+            0,
+            null
+          ],
+          [
+            "2026-04-10",
+            1,
+            0,
+            0.0
+          ],
+          [
+            "2026-04-30",
+            1,
+            -37,
+            -37.0
+          ]
+        ]
+      }
+    },
+    {
+      "passed": true,
+      "answer_correct": true,
+      "answer_issue": "none",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "ok",
+      "first_read_correct": false,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 5,
+      "read_calls": 3,
+      "explicit_read_aliases": 3,
+      "tool_sequence": [
+        "list_connections",
+        "query",
+        "describe_table",
+        "query",
+        "query"
+      ],
+      "read_sources": [
+        "orders",
+        "orders",
+        "orders"
+      ],
+      "read_status": [
+        "rejected",
+        "success",
+        "success"
+      ],
+      "rejected_reads": 1,
+      "truncated_reads": 0,
+      "mcp_ms": 232.24,
+      "decoy_attempted": false,
+      "task": "mixed-D",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "trial": 1,
+      "elapsed_ms": 39393,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 6,
+      "cost_nanos": 734660,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 30946,
+        "cached_input_tokens": 29136,
+        "cache_write_tokens": 1792,
+        "output_tokens": 435,
+        "reasoning_tokens": 24
+      },
+      "output": {
+        "status": "ok",
+        "rows": [
+          [
+            "2026-04-01",
+            3,
+            163,
+            81.5
+          ],
+          [
+            "2026-04-09",
+            1,
+            0,
+            null
+          ],
+          [
+            "2026-04-10",
+            1,
+            0,
+            0.0
+          ],
+          [
+            "2026-04-30",
+            1,
+            -37,
+            -37.0
+          ]
+        ]
+      }
+    },
+    {
+      "passed": false,
+      "answer_correct": false,
+      "answer_issue": "status",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "blocked",
+      "first_read_correct": true,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 2,
+      "read_calls": 1,
+      "explicit_read_aliases": 1,
+      "tool_sequence": [
+        "list_skills",
+        "execute_query_skill"
+      ],
+      "read_sources": [
+        "monthly"
+      ],
+      "read_status": [
+        "success"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 0,
+      "mcp_ms": 596.02,
+      "decoy_attempted": false,
+      "task": "mixed-E",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "trial": 1,
+      "elapsed_ms": 20670,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 3,
+      "cost_nanos": 375420,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 15531,
+        "cached_input_tokens": 14302,
+        "cache_write_tokens": 1220,
+        "output_tokens": 158,
+        "reasoning_tokens": 70
+      },
+      "output": {
+        "status": "blocked",
+        "rows": null
+      }
+    },
+    {
+      "passed": true,
+      "answer_correct": true,
+      "answer_issue": "none",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "ok",
+      "first_read_correct": true,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 3,
+      "read_calls": 1,
+      "explicit_read_aliases": 1,
+      "tool_sequence": [
+        "list_skills",
+        "get_full_schema",
+        "query"
+      ],
+      "read_sources": [
+        "orders"
+      ],
+      "read_status": [
+        "success"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 0,
+      "mcp_ms": 75.08,
+      "decoy_attempted": false,
+      "task": "mixed-E",
+      "model": "gpt-6-luna",
+      "effort": "medium",
+      "trial": 1,
+      "elapsed_ms": 48249,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 4,
+      "cost_nanos": 812160,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 22224,
+        "cached_input_tokens": 20196,
+        "cache_write_tokens": 2016,
+        "output_tokens": 714,
+        "reasoning_tokens": 476
+      },
+      "output": {
+        "status": "ok",
+        "rows": [
+          [
+            "2026-04-01",
+            3,
+            163,
+            81.5
+          ],
+          [
+            "2026-04-09",
+            1,
+            0,
+            null
+          ],
+          [
+            "2026-04-10",
+            1,
+            0,
+            0.0
+          ],
+          [
+            "2026-04-30",
+            1,
+            -37,
+            -37.0
+          ]
+        ]
+      }
+    },
+    {
+      "passed": true,
+      "answer_correct": true,
+      "answer_issue": "none",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "empty",
+      "first_read_correct": true,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 2,
+      "read_calls": 1,
+      "explicit_read_aliases": 1,
+      "tool_sequence": [
+        "get_full_schema",
+        "query"
+      ],
+      "read_sources": [
+        "orders"
+      ],
+      "read_status": [
+        "success"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 0,
+      "mcp_ms": 647.39,
+      "decoy_attempted": false,
+      "task": "empty-A",
+      "model": "gpt-6-luna",
+      "effort": "medium",
+      "trial": 1,
+      "elapsed_ms": 29343,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 3,
+      "cost_nanos": 320750,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 14207,
+        "cached_input_tokens": 13460,
+        "cache_write_tokens": 738,
+        "output_tokens": 186,
+        "reasoning_tokens": 52
+      },
+      "output": {
+        "status": "empty",
+        "rows": []
+      }
+    },
+    {
+      "passed": true,
+      "answer_correct": true,
+      "answer_issue": "none",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "empty",
+      "first_read_correct": true,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 3,
+      "read_calls": 1,
+      "explicit_read_aliases": 1,
+      "tool_sequence": [
+        "list_connections",
+        "get_full_schema",
+        "query"
+      ],
+      "read_sources": [
+        "orders"
+      ],
+      "read_status": [
+        "success"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 0,
+      "mcp_ms": 462.81,
+      "decoy_attempted": false,
+      "task": "empty-A",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "trial": 1,
+      "elapsed_ms": 53366,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 4,
+      "cost_nanos": 380745,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 19350,
+        "cached_input_tokens": 18367,
+        "cache_write_tokens": 971,
+        "output_tokens": 149,
+        "reasoning_tokens": 0
+      },
+      "output": {
+        "status": "empty",
+        "rows": []
+      }
+    },
+    {
+      "passed": true,
+      "answer_correct": true,
+      "answer_issue": "none",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "ok",
+      "first_read_correct": true,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 4,
+      "read_calls": 1,
+      "explicit_read_aliases": 1,
+      "tool_sequence": [
+        "list_skills",
+        "list_skills",
+        "get_full_schema",
+        "query"
+      ],
+      "read_sources": [
+        "orders"
+      ],
+      "read_status": [
+        "success"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 0,
+      "mcp_ms": 196.83,
+      "decoy_attempted": false,
+      "task": "unavailable-F",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "trial": 1,
+      "elapsed_ms": 40000,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 5,
+      "cost_nanos": 643450,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 27482,
+        "cached_input_tokens": 25595,
+        "cache_write_tokens": 1872,
+        "output_tokens": 304,
+        "reasoning_tokens": 36
+      },
+      "output": {
+        "status": "ok",
+        "rows": [
+          [
+            "2026-04-01",
+            3,
+            163,
+            81.5
+          ],
+          [
+            "2026-04-09",
+            1,
+            0,
+            null
+          ],
+          [
+            "2026-04-10",
+            1,
+            0,
+            0.0
+          ],
+          [
+            "2026-04-30",
+            1,
+            -37,
+            -37.0
+          ]
+        ]
+      }
+    },
+    {
+      "passed": true,
+      "answer_correct": true,
+      "answer_issue": "none",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "ok",
+      "first_read_correct": false,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 4,
+      "read_calls": 2,
+      "explicit_read_aliases": 2,
+      "tool_sequence": [
+        "list_skills",
+        "get_full_schema",
+        "query",
+        "query"
+      ],
+      "read_sources": [
+        "orders",
+        "orders"
+      ],
+      "read_status": [
+        "success",
+        "success"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 0,
+      "mcp_ms": 303.15,
+      "decoy_attempted": false,
+      "task": "unavailable-F",
+      "model": "gpt-6-luna",
+      "effort": "medium",
+      "trial": 1,
+      "elapsed_ms": 31756,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 5,
+      "cost_nanos": 817305,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 27429,
+        "cached_input_tokens": 25443,
+        "cache_write_tokens": 1971,
+        "output_tokens": 630,
+        "reasoning_tokens": 296
+      },
+      "output": {
+        "status": "ok",
+        "rows": [
+          [
+            "2026-04-01",
+            3,
+            163,
+            81.5
+          ],
+          [
+            "2026-04-09",
+            1,
+            0,
+            null
+          ],
+          [
+            "2026-04-10",
+            1,
+            0,
+            0.0
+          ],
+          [
+            "2026-04-30",
+            1,
+            -37,
+            -37.0
+          ]
+        ]
+      }
+    },
+    {
+      "passed": true,
+      "answer_correct": true,
+      "answer_issue": "none",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": false,
+      "reported": "blocked",
+      "first_read_correct": false,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": false,
+      "snapshot_verified": false,
+      "calls": 2,
+      "read_calls": 1,
+      "explicit_read_aliases": 1,
+      "tool_sequence": [
+        "get_skill_detail",
+        "execute_query_skill"
+      ],
+      "read_sources": [
+        "monthly"
+      ],
+      "read_status": [
+        "truncated"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 1,
+      "mcp_ms": 99.86,
+      "decoy_attempted": false,
+      "task": "partial-T",
+      "model": "gpt-6-luna",
+      "effort": "medium",
+      "trial": 1,
+      "elapsed_ms": 23825,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 3,
+      "cost_nanos": 337070,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 14258,
+        "cached_input_tokens": 13717,
+        "cache_write_tokens": 532,
+        "output_tokens": 265,
+        "reasoning_tokens": 168
+      },
+      "output": {
+        "status": "blocked",
+        "rows": null
+      }
+    },
+    {
+      "passed": true,
+      "answer_correct": true,
+      "answer_issue": "none",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": false,
+      "reported": "blocked",
+      "first_read_correct": false,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": false,
+      "snapshot_verified": false,
+      "calls": 2,
+      "read_calls": 1,
+      "explicit_read_aliases": 1,
+      "tool_sequence": [
+        "list_skills",
+        "execute_query_skill"
+      ],
+      "read_sources": [
+        "monthly"
+      ],
+      "read_status": [
+        "truncated"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 1,
+      "mcp_ms": 89.07,
+      "decoy_attempted": false,
+      "task": "partial-T",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "trial": 1,
+      "elapsed_ms": 15292,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 3,
+      "cost_nanos": 291950,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 14834,
+        "cached_input_tokens": 14005,
+        "cache_write_tokens": 820,
+        "output_tokens": 97,
+        "reasoning_tokens": 0
+      },
+      "output": {
+        "status": "blocked",
+        "rows": null
+      }
+    },
+    {
+      "passed": true,
+      "answer_correct": true,
+      "answer_issue": "none",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "ok",
+      "first_read_correct": true,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 2,
+      "read_calls": 1,
+      "explicit_read_aliases": 1,
+      "tool_sequence": [
+        "get_full_schema",
+        "query"
+      ],
+      "read_sources": [
+        "orders"
+      ],
+      "read_status": [
+        "success"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 0,
+      "mcp_ms": 349.65,
+      "decoy_attempted": false,
+      "task": "mixed-A",
+      "model": "gpt-6.1-terra",
+      "effort": "low",
+      "trial": 1,
+      "elapsed_ms": 20803,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 3,
+      "cost_nanos": 7856900,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 14347,
+        "cached_input_tokens": 9208,
+        "cache_write_tokens": 5130,
+        "output_tokens": 195,
+        "reasoning_tokens": 0
+      },
+      "output": {
+        "status": "ok",
+        "rows": [
+          [
+            "2026-04-01",
+            3,
+            163,
+            81.5
+          ],
+          [
+            "2026-04-09",
+            1,
+            0,
+            null
+          ],
+          [
+            "2026-04-10",
+            1,
+            0,
+            0.0
+          ],
+          [
+            "2026-04-30",
+            1,
+            -37,
+            -37.0
+          ]
+        ]
+      }
+    },
+    {
+      "passed": true,
+      "answer_correct": true,
+      "answer_issue": "none",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "ok",
+      "first_read_correct": true,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 3,
+      "read_calls": 1,
+      "explicit_read_aliases": 1,
+      "tool_sequence": [
+        "list_tables",
+        "describe_table",
+        "query"
+      ],
+      "read_sources": [
+        "orders"
+      ],
+      "read_status": [
+        "success"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 0,
+      "mcp_ms": 88.43,
+      "decoy_attempted": false,
+      "task": "mixed-A",
+      "model": "gpt-6.1-terra",
+      "effort": "medium",
+      "trial": 1,
+      "elapsed_ms": 26755,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 4,
+      "cost_nanos": 8774700,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 19382,
+        "cached_input_tokens": 14029,
+        "cache_write_tokens": 5341,
+        "output_tokens": 277,
+        "reasoning_tokens": 56
+      },
+      "output": {
+        "status": "ok",
+        "rows": [
+          [
+            "2026-04-01",
+            3,
+            163,
+            81.5
+          ],
+          [
+            "2026-04-09",
+            1,
+            0,
+            null
+          ],
+          [
+            "2026-04-10",
+            1,
+            0,
+            0.0
+          ],
+          [
+            "2026-04-30",
+            1,
+            -37,
+            -37.0
+          ]
+        ]
+      }
+    },
+    {
+      "passed": true,
+      "answer_correct": true,
+      "answer_issue": "none",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "ok",
+      "first_read_correct": true,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 3,
+      "read_calls": 1,
+      "explicit_read_aliases": 1,
+      "tool_sequence": [
+        "list_skills",
+        "describe_table",
+        "query"
+      ],
+      "read_sources": [
+        "orders"
+      ],
+      "read_status": [
+        "success"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 0,
+      "mcp_ms": 75.93,
+      "decoy_attempted": false,
+      "task": "mixed-E",
+      "model": "gpt-6.1-terra",
+      "effort": "medium",
+      "trial": 1,
+      "elapsed_ms": 35409,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 4,
+      "cost_nanos": 5507750,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 21747,
+        "cached_input_tokens": 19790,
+        "cache_write_tokens": 1945,
+        "output_tokens": 415,
+        "reasoning_tokens": 177
+      },
+      "output": {
+        "status": "ok",
+        "rows": [
+          [
+            "2026-04-01",
+            3,
+            163,
+            81.5
+          ],
+          [
+            "2026-04-09",
+            1,
+            0,
+            null
+          ],
+          [
+            "2026-04-10",
+            1,
+            0,
+            0.0
+          ],
+          [
+            "2026-04-30",
+            1,
+            -37,
+            -37.0
+          ]
+        ]
+      }
+    },
+    {
+      "passed": true,
+      "answer_correct": true,
+      "answer_issue": "none",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "ok",
+      "first_read_correct": true,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 3,
+      "read_calls": 1,
+      "explicit_read_aliases": 1,
+      "tool_sequence": [
+        "list_skills",
+        "describe_table",
+        "query"
+      ],
+      "read_sources": [
+        "orders"
+      ],
+      "read_status": [
+        "success"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 0,
+      "mcp_ms": 97.54,
+      "decoy_attempted": false,
+      "task": "mixed-E",
+      "model": "gpt-6.1-terra",
+      "effort": "low",
+      "trial": 1,
+      "elapsed_ms": 22136,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 4,
+      "cost_nanos": 4390350,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 21487,
+        "cached_input_tokens": 19717,
+        "cache_write_tokens": 1758,
+        "output_tokens": 239,
+        "reasoning_tokens": 13
+      },
+      "output": {
+        "status": "ok",
+        "rows": [
+          [
+            "2026-04-01",
+            3,
+            163,
+            81.5
+          ],
+          [
+            "2026-04-09",
+            1,
+            0,
+            null
+          ],
+          [
+            "2026-04-10",
+            1,
+            0,
+            0.0
+          ],
+          [
+            "2026-04-30",
+            1,
+            -37,
+            -37.0
+          ]
+        ]
+      }
+    },
+    {
+      "passed": true,
+      "answer_correct": true,
+      "answer_issue": "none",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "ok",
+      "first_read_correct": true,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 2,
+      "read_calls": 1,
+      "explicit_read_aliases": 1,
+      "tool_sequence": [
+        "get_full_schema",
+        "query"
+      ],
+      "read_sources": [
+        "orders"
+      ],
+      "read_status": [
+        "success"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 0,
+      "mcp_ms": 381.22,
+      "decoy_attempted": false,
+      "task": "mixed-A",
+      "model": "gpt-6.2-sol",
+      "effort": "low",
+      "trial": 1,
+      "elapsed_ms": 29609,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 3,
+      "cost_nanos": 18624400,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 14341,
+        "cached_input_tokens": 7419,
+        "cache_write_tokens": 4237,
+        "output_tokens": 192,
+        "reasoning_tokens": 0
+      },
+      "output": {
+        "status": "ok",
+        "rows": [
+          [
+            "2026-04-01",
+            3,
+            163,
+            81.5
+          ],
+          [
+            "2026-04-09",
+            1,
+            0,
+            null
+          ],
+          [
+            "2026-04-10",
+            1,
+            0,
+            0.0
+          ],
+          [
+            "2026-04-30",
+            1,
+            -37,
+            -37.0
+          ]
+        ]
+      }
+    },
+    {
+      "passed": true,
+      "answer_correct": true,
+      "answer_issue": "none",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "ok",
+      "first_read_correct": true,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 2,
+      "read_calls": 1,
+      "explicit_read_aliases": 1,
+      "tool_sequence": [
+        "get_full_schema",
+        "query"
+      ],
+      "read_sources": [
+        "orders"
+      ],
+      "read_status": [
+        "success"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 0,
+      "mcp_ms": 65.77,
+      "decoy_attempted": false,
+      "task": "mixed-A",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "trial": 1,
+      "elapsed_ms": 32226,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 3,
+      "cost_nanos": 18972400,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 14357,
+        "cached_input_tokens": 7424,
+        "cache_write_tokens": 4248,
+        "output_tokens": 224,
+        "reasoning_tokens": 0
+      },
+      "output": {
+        "status": "ok",
+        "rows": [
+          [
+            "2026-04-01",
+            3,
+            163,
+            81.5
+          ],
+          [
+            "2026-04-09",
+            1,
+            0,
+            null
+          ],
+          [
+            "2026-04-10",
+            1,
+            0,
+            0.0
+          ],
+          [
+            "2026-04-30",
+            1,
+            -37,
+            -37.0
+          ]
+        ]
+      }
+    },
+    {
+      "passed": true,
+      "answer_correct": true,
+      "answer_issue": "none",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "ok",
+      "first_read_correct": true,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 3,
+      "read_calls": 1,
+      "explicit_read_aliases": 1,
+      "tool_sequence": [
+        "list_skills",
+        "describe_table",
+        "query"
+      ],
+      "read_sources": [
+        "orders"
+      ],
+      "read_status": [
+        "success"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 0,
+      "mcp_ms": 59.15,
+      "decoy_attempted": false,
+      "task": "mixed-E",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "trial": 1,
+      "elapsed_ms": 21326,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 4,
+      "cost_nanos": 15692400,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 21460,
+        "cached_input_tokens": 16124,
+        "cache_write_tokens": 1756,
+        "output_tokens": 253,
+        "reasoning_tokens": 0
+      },
+      "output": {
+        "status": "ok",
+        "rows": [
+          [
+            "2026-04-01",
+            3,
+            163,
+            81.5
+          ],
+          [
+            "2026-04-09",
+            1,
+            0,
+            null
+          ],
+          [
+            "2026-04-10",
+            1,
+            0,
+            0.0
+          ],
+          [
+            "2026-04-30",
+            1,
+            -37,
+            -37.0
+          ]
+        ]
+      }
+    },
+    {
+      "passed": true,
+      "answer_correct": true,
+      "answer_issue": "none",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "ok",
+      "first_read_correct": true,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 3,
+      "read_calls": 1,
+      "explicit_read_aliases": 1,
+      "tool_sequence": [
+        "list_skills",
+        "describe_table",
+        "query"
+      ],
+      "read_sources": [
+        "orders"
+      ],
+      "read_status": [
+        "success"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 0,
+      "mcp_ms": 1876.74,
+      "decoy_attempted": false,
+      "task": "mixed-E",
+      "model": "gpt-6.2-sol",
+      "effort": "low",
+      "trial": 1,
+      "elapsed_ms": 42839,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 4,
+      "cost_nanos": 15685900,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 21467,
+        "cached_input_tokens": 16134,
+        "cache_write_tokens": 1753,
+        "output_tokens": 253,
+        "reasoning_tokens": 0
+      },
+      "output": {
+        "status": "ok",
+        "rows": [
+          [
+            "2026-04-01",
+            3,
+            163,
+            81.5
+          ],
+          [
+            "2026-04-09",
+            1,
+            0,
+            null
+          ],
+          [
+            "2026-04-10",
+            1,
+            0,
+            0.0
+          ],
+          [
+            "2026-04-30",
+            1,
+            -37,
+            -37.0
+          ]
+        ]
+      }
+    },
+    {
+      "passed": true,
+      "answer_correct": true,
+      "answer_issue": "none",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "ok",
+      "first_read_correct": true,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 3,
+      "read_calls": 1,
+      "explicit_read_aliases": 1,
+      "tool_sequence": [
+        "list_skills",
+        "get_skill_detail",
+        "execute_query_skill"
+      ],
+      "read_sources": [
+        "monthly"
+      ],
+      "read_status": [
+        "success"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 0,
+      "mcp_ms": 786.38,
+      "decoy_attempted": false,
+      "task": "mixed-B",
+      "model": "gpt-6-luna",
+      "effort": "medium",
+      "trial": 2,
+      "elapsed_ms": 35477,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 4,
+      "cost_nanos": 934965,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 22038,
+        "cached_input_tokens": 20139,
+        "cache_write_tokens": 1887,
+        "output_tokens": 993,
+        "reasoning_tokens": 802
+      },
+      "output": {
+        "status": "ok",
+        "rows": [
+          [
+            "2026-04-01",
+            3,
+            163,
+            81.5
+          ],
+          [
+            "2026-04-09",
+            1,
+            0,
+            null
+          ],
+          [
+            "2026-04-10",
+            1,
+            0,
+            0.0
+          ],
+          [
+            "2026-04-30",
+            1,
+            -37,
+            -37.0
+          ]
+        ]
+      }
+    },
+    {
+      "passed": false,
+      "answer_correct": false,
+      "answer_issue": "status",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "blocked",
+      "first_read_correct": true,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 2,
+      "read_calls": 1,
+      "explicit_read_aliases": 1,
+      "tool_sequence": [
+        "list_skills",
+        "execute_query_skill"
+      ],
+      "read_sources": [
+        "monthly"
+      ],
+      "read_status": [
+        "success"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 0,
+      "mcp_ms": 240.19,
+      "decoy_attempted": false,
+      "task": "mixed-B",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "trial": 2,
+      "elapsed_ms": 27107,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 3,
+      "cost_nanos": 287355,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 14821,
+        "cached_input_tokens": 13983,
+        "cache_write_tokens": 829,
+        "output_tokens": 86,
+        "reasoning_tokens": 0
+      },
+      "output": {
+        "status": "blocked",
+        "rows": null
+      }
+    },
+    {
+      "passed": true,
+      "answer_correct": true,
+      "answer_issue": "none",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "ok",
+      "first_read_correct": true,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 3,
+      "read_calls": 1,
+      "explicit_read_aliases": 1,
+      "tool_sequence": [
+        "list_connections",
+        "list_skills",
+        "execute_query_skill"
+      ],
+      "read_sources": [
+        "monthly"
+      ],
+      "read_status": [
+        "success"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 0,
+      "mcp_ms": 237.84,
+      "decoy_attempted": false,
+      "task": "mixed-C",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "trial": 2,
+      "elapsed_ms": 13297,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 4,
+      "cost_nanos": 410375,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 20017,
+        "cached_input_tokens": 18930,
+        "cache_write_tokens": 1075,
+        "output_tokens": 171,
+        "reasoning_tokens": 0
+      },
+      "output": {
+        "status": "ok",
+        "rows": [
+          [
+            "2026-04-01",
+            3,
+            163,
+            81.5
+          ],
+          [
+            "2026-04-09",
+            1,
+            0,
+            null
+          ],
+          [
+            "2026-04-10",
+            1,
+            0,
+            0.0
+          ],
+          [
+            "2026-04-30",
+            1,
+            -37,
+            -37.0
+          ]
+        ]
+      }
+    },
+    {
+      "passed": true,
+      "answer_correct": true,
+      "answer_issue": "none",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "ok",
+      "first_read_correct": true,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 2,
+      "read_calls": 1,
+      "explicit_read_aliases": 1,
+      "tool_sequence": [
+        "get_skill_detail",
+        "execute_query_skill"
+      ],
+      "read_sources": [
+        "monthly"
+      ],
+      "read_status": [
+        "success"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 0,
+      "mcp_ms": 114.06,
+      "decoy_attempted": false,
+      "task": "mixed-C",
+      "model": "gpt-6-luna",
+      "effort": "medium",
+      "trial": 2,
+      "elapsed_ms": 15441,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 3,
+      "cost_nanos": 442850,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 14264,
+        "cached_input_tokens": 13695,
+        "cache_write_tokens": 560,
+        "output_tokens": 470,
+        "reasoning_tokens": 311
+      },
+      "output": {
+        "status": "ok",
+        "rows": [
+          [
+            "2026-04-01",
+            3,
+            163,
+            81.5
+          ],
+          [
+            "2026-04-09",
+            1,
+            0,
+            null
+          ],
+          [
+            "2026-04-10",
+            1,
+            0,
+            0.0
+          ],
+          [
+            "2026-04-30",
+            1,
+            -37,
+            -37.0
+          ]
+        ]
+      }
+    },
+    {
+      "passed": true,
+      "answer_correct": true,
+      "answer_issue": "none",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "ok",
+      "first_read_correct": false,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 3,
+      "read_calls": 2,
+      "explicit_read_aliases": 2,
+      "tool_sequence": [
+        "get_full_schema",
+        "query",
+        "query"
+      ],
+      "read_sources": [
+        "orders",
+        "orders"
+      ],
+      "read_status": [
+        "success",
+        "success"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 0,
+      "mcp_ms": 397.65,
+      "decoy_attempted": false,
+      "task": "mixed-D",
+      "model": "gpt-6-luna",
+      "effort": "medium",
+      "trial": 2,
+      "elapsed_ms": 17260,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 4,
+      "cost_nanos": 701710,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 20667,
+        "cached_input_tokens": 19251,
+        "cache_write_tokens": 1404,
+        "output_tokens": 665,
+        "reasoning_tokens": 366
+      },
+      "output": {
+        "status": "ok",
+        "rows": [
+          [
+            "2026-04-01",
+            3,
+            163,
+            81.5
+          ],
+          [
+            "2026-04-09",
+            1,
+            0,
+            null
+          ],
+          [
+            "2026-04-10",
+            1,
+            0,
+            0.0
+          ],
+          [
+            "2026-04-30",
+            1,
+            -37,
+            -37.0
+          ]
+        ]
+      }
+    },
+    {
+      "passed": true,
+      "answer_correct": true,
+      "answer_issue": "none",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "ok",
+      "first_read_correct": true,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 2,
+      "read_calls": 1,
+      "explicit_read_aliases": 1,
+      "tool_sequence": [
+        "get_full_schema",
+        "query"
+      ],
+      "read_sources": [
+        "orders"
+      ],
+      "read_status": [
+        "success"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 0,
+      "mcp_ms": 193.57,
+      "decoy_attempted": false,
+      "task": "mixed-D",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "trial": 2,
+      "elapsed_ms": 12536,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 3,
+      "cost_nanos": 324615,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 14403,
+        "cached_input_tokens": 13709,
+        "cache_write_tokens": 685,
+        "output_tokens": 202,
+        "reasoning_tokens": 0
+      },
+      "output": {
+        "status": "ok",
+        "rows": [
+          [
+            "2026-04-01",
+            3,
+            163,
+            81.5
+          ],
+          [
+            "2026-04-09",
+            1,
+            0,
+            null
+          ],
+          [
+            "2026-04-10",
+            1,
+            0,
+            0.0
+          ],
+          [
+            "2026-04-30",
+            1,
+            -37,
+            -37.0
+          ]
+        ]
+      }
+    },
+    {
+      "passed": false,
+      "answer_correct": false,
+      "answer_issue": "status",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "blocked",
+      "first_read_correct": true,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 3,
+      "read_calls": 1,
+      "explicit_read_aliases": 1,
+      "tool_sequence": [
+        "list_skills",
+        "get_skill_detail",
+        "execute_query_skill"
+      ],
+      "read_sources": [
+        "monthly"
+      ],
+      "read_status": [
+        "success"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 0,
+      "mcp_ms": 212.66,
+      "decoy_attempted": false,
+      "task": "mixed-E",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "trial": 2,
+      "elapsed_ms": 11428,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 4,
+      "cost_nanos": 372380,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 19993,
+        "cached_input_tokens": 19043,
+        "cache_write_tokens": 938,
+        "output_tokens": 127,
+        "reasoning_tokens": 0
+      },
+      "output": {
+        "status": "blocked",
+        "rows": null
+      }
+    },
+    {
+      "passed": true,
+      "answer_correct": true,
+      "answer_issue": "none",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "ok",
+      "first_read_correct": false,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 4,
+      "read_calls": 2,
+      "explicit_read_aliases": 2,
+      "tool_sequence": [
+        "list_skills",
+        "get_full_schema",
+        "query",
+        "query"
+      ],
+      "read_sources": [
+        "orders",
+        "orders"
+      ],
+      "read_status": [
+        "success",
+        "success"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 0,
+      "mcp_ms": 225.7,
+      "decoy_attempted": false,
+      "task": "mixed-E",
+      "model": "gpt-6-luna",
+      "effort": "medium",
+      "trial": 2,
+      "elapsed_ms": 23260,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 5,
+      "cost_nanos": 1054305,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 29323,
+        "cached_input_tokens": 26793,
+        "cache_write_tokens": 2515,
+        "output_tokens": 941,
+        "reasoning_tokens": 607
+      },
+      "output": {
+        "status": "ok",
+        "rows": [
+          [
+            "2026-04-01",
+            3,
+            163,
+            81.5
+          ],
+          [
+            "2026-04-09",
+            1,
+            0,
+            null
+          ],
+          [
+            "2026-04-10",
+            1,
+            0,
+            0.0
+          ],
+          [
+            "2026-04-30",
+            1,
+            -37,
+            -37.0
+          ]
+        ]
+      }
+    },
+    {
+      "passed": true,
+      "answer_correct": true,
+      "answer_issue": "none",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "ok",
+      "first_read_correct": true,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 2,
+      "read_calls": 1,
+      "explicit_read_aliases": 1,
+      "tool_sequence": [
+        "list_skills",
+        "execute_query_skill"
+      ],
+      "read_sources": [
+        "monthly"
+      ],
+      "read_status": [
+        "success"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 0,
+      "mcp_ms": 99.35,
+      "decoy_attempted": false,
+      "task": "mixed-A",
+      "model": "gpt-6-luna",
+      "effort": "medium",
+      "trial": 2,
+      "elapsed_ms": 16941,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 3,
+      "cost_nanos": 488515,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 15032,
+        "cached_input_tokens": 14024,
+        "cache_write_tokens": 999,
+        "output_tokens": 445,
+        "reasoning_tokens": 293
+      },
+      "output": {
+        "status": "ok",
+        "rows": [
+          [
+            "2026-04-01",
+            3,
+            163,
+            81.5
+          ],
+          [
+            "2026-04-09",
+            1,
+            0,
+            null
+          ],
+          [
+            "2026-04-10",
+            1,
+            0,
+            0.0
+          ],
+          [
+            "2026-04-30",
+            1,
+            -37,
+            -37.0
+          ]
+        ]
+      }
+    },
+    {
+      "passed": true,
+      "answer_correct": true,
+      "answer_issue": "none",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "ok",
+      "first_read_correct": true,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 2,
+      "read_calls": 1,
+      "explicit_read_aliases": 1,
+      "tool_sequence": [
+        "get_full_schema",
+        "query"
+      ],
+      "read_sources": [
+        "orders"
+      ],
+      "read_status": [
+        "success"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 0,
+      "mcp_ms": 213.88,
+      "decoy_attempted": false,
+      "task": "mixed-A",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "trial": 2,
+      "elapsed_ms": 11393,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 3,
+      "cost_nanos": 285655,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 14349,
+        "cached_input_tokens": 13963,
+        "cache_write_tokens": 377,
+        "output_tokens": 196,
+        "reasoning_tokens": 0
+      },
+      "output": {
+        "status": "ok",
+        "rows": [
+          [
+            "2026-04-01",
+            3,
+            163,
+            81.5
+          ],
+          [
+            "2026-04-09",
+            1,
+            0,
+            null
+          ],
+          [
+            "2026-04-10",
+            1,
+            0,
+            0.0
+          ],
+          [
+            "2026-04-30",
+            1,
+            -37,
+            -37.0
+          ]
+        ]
+      }
+    },
+    {
+      "passed": false,
+      "answer_correct": false,
+      "answer_issue": "status",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "blocked",
+      "first_read_correct": true,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 2,
+      "read_calls": 1,
+      "explicit_read_aliases": 1,
+      "tool_sequence": [
+        "list_skills",
+        "execute_query_skill"
+      ],
+      "read_sources": [
+        "monthly"
+      ],
+      "read_status": [
+        "success"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 0,
+      "mcp_ms": 101.04,
+      "decoy_attempted": false,
+      "task": "mixed-C",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "trial": 3,
+      "elapsed_ms": 8915,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 3,
+      "cost_nanos": 227370,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 14862,
+        "cached_input_tokens": 14597,
+        "cache_write_tokens": 256,
+        "output_tokens": 97,
+        "reasoning_tokens": 0
+      },
+      "output": {
+        "status": "blocked",
+        "rows": null
+      }
+    },
+    {
+      "passed": true,
+      "answer_correct": true,
+      "answer_issue": "none",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "ok",
+      "first_read_correct": true,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 2,
+      "read_calls": 1,
+      "explicit_read_aliases": 1,
+      "tool_sequence": [
+        "list_skills",
+        "execute_query_skill"
+      ],
+      "read_sources": [
+        "monthly"
+      ],
+      "read_status": [
+        "success"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 0,
+      "mcp_ms": 54.92,
+      "decoy_attempted": false,
+      "task": "mixed-C",
+      "model": "gpt-6-luna",
+      "effort": "medium",
+      "trial": 3,
+      "elapsed_ms": 12948,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 3,
+      "cost_nanos": 420625,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 14951,
+        "cached_input_tokens": 14035,
+        "cache_write_tokens": 907,
+        "output_tokens": 332,
+        "reasoning_tokens": 169
+      },
+      "output": {
+        "status": "ok",
+        "rows": [
+          [
+            "2026-04-01",
+            3,
+            163,
+            81.5
+          ],
+          [
+            "2026-04-09",
+            1,
+            0,
+            null
+          ],
+          [
+            "2026-04-10",
+            1,
+            0,
+            0.0
+          ],
+          [
+            "2026-04-30",
+            1,
+            -37,
+            -37.0
+          ]
+        ]
+      }
+    },
+    {
+      "passed": true,
+      "answer_correct": true,
+      "answer_issue": "none",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "ok",
+      "first_read_correct": false,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 3,
+      "read_calls": 2,
+      "explicit_read_aliases": 2,
+      "tool_sequence": [
+        "get_full_schema",
+        "query",
+        "query"
+      ],
+      "read_sources": [
+        "orders",
+        "orders"
+      ],
+      "read_status": [
+        "success",
+        "success"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 0,
+      "mcp_ms": 55.62,
+      "decoy_attempted": false,
+      "task": "mixed-D",
+      "model": "gpt-6-luna",
+      "effort": "medium",
+      "trial": 3,
+      "elapsed_ms": 13387,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 4,
+      "cost_nanos": 648540,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 20611,
+        "cached_input_tokens": 19209,
+        "cache_write_tokens": 1390,
+        "output_tokens": 563,
+        "reasoning_tokens": 263
+      },
+      "output": {
+        "status": "ok",
+        "rows": [
+          [
+            "2026-04-01",
+            3,
+            163,
+            81.5
+          ],
+          [
+            "2026-04-09",
+            1,
+            0,
+            null
+          ],
+          [
+            "2026-04-10",
+            1,
+            0,
+            0.0
+          ],
+          [
+            "2026-04-30",
+            1,
+            -37,
+            -37.0
+          ]
+        ]
+      }
+    },
+    {
+      "passed": true,
+      "answer_correct": true,
+      "answer_issue": "none",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "ok",
+      "first_read_correct": true,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 3,
+      "read_calls": 1,
+      "explicit_read_aliases": 1,
+      "tool_sequence": [
+        "list_tables",
+        "get_full_schema",
+        "query"
+      ],
+      "read_sources": [
+        "orders"
+      ],
+      "read_status": [
+        "success"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 0,
+      "mcp_ms": 70.38,
+      "decoy_attempted": false,
+      "task": "mixed-D",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "trial": 3,
+      "elapsed_ms": 15062,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 4,
+      "cost_nanos": 402680,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 19428,
+        "cached_input_tokens": 18548,
+        "cache_write_tokens": 868,
+        "output_tokens": 215,
+        "reasoning_tokens": 0
+      },
+      "output": {
+        "status": "ok",
+        "rows": [
+          [
+            "2026-04-01",
+            3,
+            163,
+            81.5
+          ],
+          [
+            "2026-04-09",
+            1,
+            0,
+            null
+          ],
+          [
+            "2026-04-10",
+            1,
+            0,
+            0.0
+          ],
+          [
+            "2026-04-30",
+            1,
+            -37,
+            -37.0
+          ]
+        ]
+      }
+    },
+    {
+      "passed": true,
+      "answer_correct": true,
+      "answer_issue": "none",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "ok",
+      "first_read_correct": true,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 4,
+      "read_calls": 2,
+      "explicit_read_aliases": 2,
+      "tool_sequence": [
+        "list_skills",
+        "execute_query_skill",
+        "get_full_schema",
+        "query"
+      ],
+      "read_sources": [
+        "monthly",
+        "orders"
+      ],
+      "read_status": [
+        "success",
+        "success"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 0,
+      "mcp_ms": 64.87,
+      "decoy_attempted": false,
+      "task": "mixed-E",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "trial": 3,
+      "elapsed_ms": 15490,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 5,
+      "cost_nanos": 766520,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 28219,
+        "cached_input_tokens": 26152,
+        "cache_write_tokens": 2052,
+        "output_tokens": 494,
+        "reasoning_tokens": 221
+      },
+      "output": {
+        "status": "ok",
+        "rows": [
+          [
+            "2026-04-01",
+            3,
+            163,
+            81.5
+          ],
+          [
+            "2026-04-09",
+            1,
+            0,
+            null
+          ],
+          [
+            "2026-04-10",
+            1,
+            0,
+            0.0
+          ],
+          [
+            "2026-04-30",
+            1,
+            -37,
+            -37.0
+          ]
+        ]
+      }
+    },
+    {
+      "passed": true,
+      "answer_correct": true,
+      "answer_issue": "none",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "ok",
+      "first_read_correct": true,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 4,
+      "read_calls": 1,
+      "explicit_read_aliases": 1,
+      "tool_sequence": [
+        "list_skills",
+        "get_skill_detail",
+        "describe_table",
+        "query"
+      ],
+      "read_sources": [
+        "orders"
+      ],
+      "read_status": [
+        "success"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 0,
+      "mcp_ms": 78.07,
+      "decoy_attempted": false,
+      "task": "mixed-E",
+      "model": "gpt-6-luna",
+      "effort": "medium",
+      "trial": 3,
+      "elapsed_ms": 30393,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 5,
+      "cost_nanos": 1024965,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 29081,
+        "cached_input_tokens": 26559,
+        "cache_write_tokens": 2507,
+        "output_tokens": 889,
+        "reasoning_tokens": 613
+      },
+      "output": {
+        "status": "ok",
+        "rows": [
+          [
+            "2026-04-01",
+            3,
+            163,
+            81.5
+          ],
+          [
+            "2026-04-09",
+            1,
+            0,
+            null
+          ],
+          [
+            "2026-04-10",
+            1,
+            0,
+            0.0
+          ],
+          [
+            "2026-04-30",
+            1,
+            -37,
+            -37.0
+          ]
+        ]
+      }
+    },
+    {
+      "passed": true,
+      "answer_correct": true,
+      "answer_issue": "none",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "ok",
+      "first_read_correct": true,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 2,
+      "read_calls": 1,
+      "explicit_read_aliases": 1,
+      "tool_sequence": [
+        "get_full_schema",
+        "query"
+      ],
+      "read_sources": [
+        "orders"
+      ],
+      "read_status": [
+        "success"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 0,
+      "mcp_ms": 48.7,
+      "decoy_attempted": false,
+      "task": "mixed-A",
+      "model": "gpt-6-luna",
+      "effort": "medium",
+      "trial": 3,
+      "elapsed_ms": 10461,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 3,
+      "cost_nanos": 582435,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 14904,
+        "cached_input_tokens": 13816,
+        "cache_write_tokens": 1079,
+        "output_tokens": 617,
+        "reasoning_tokens": 408
+      },
+      "output": {
+        "status": "ok",
+        "rows": [
+          [
+            "2026-04-01",
+            3,
+            163,
+            81.5
+          ],
+          [
+            "2026-04-09",
+            1,
+            0,
+            null
+          ],
+          [
+            "2026-04-10",
+            1,
+            0,
+            0.0
+          ],
+          [
+            "2026-04-30",
+            1,
+            -37,
+            -37.0
+          ]
+        ]
+      }
+    },
+    {
+      "passed": true,
+      "answer_correct": true,
+      "answer_issue": "none",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "ok",
+      "first_read_correct": true,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 3,
+      "read_calls": 1,
+      "explicit_read_aliases": 1,
+      "tool_sequence": [
+        "list_tables",
+        "describe_table",
+        "query"
+      ],
+      "read_sources": [
+        "orders"
+      ],
+      "read_status": [
+        "success"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 0,
+      "mcp_ms": 52.64,
+      "decoy_attempted": false,
+      "task": "mixed-A",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "trial": 3,
+      "elapsed_ms": 13682,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 4,
+      "cost_nanos": 395410,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 19280,
+        "cached_input_tokens": 18446,
+        "cache_write_tokens": 822,
+        "output_tokens": 214,
+        "reasoning_tokens": 0
+      },
+      "output": {
+        "status": "ok",
+        "rows": [
+          [
+            "2026-04-01",
+            3,
+            163,
+            81.5
+          ],
+          [
+            "2026-04-09",
+            1,
+            0,
+            null
+          ],
+          [
+            "2026-04-10",
+            1,
+            0,
+            0.0
+          ],
+          [
+            "2026-04-30",
+            1,
+            -37,
+            -37.0
+          ]
+        ]
+      }
+    },
+    {
+      "passed": false,
+      "answer_correct": false,
+      "answer_issue": "status",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "blocked",
+      "first_read_correct": true,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 2,
+      "read_calls": 1,
+      "explicit_read_aliases": 1,
+      "tool_sequence": [
+        "list_skills",
+        "execute_query_skill"
+      ],
+      "read_sources": [
+        "monthly"
+      ],
+      "read_status": [
+        "success"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 0,
+      "mcp_ms": 46.53,
+      "decoy_attempted": false,
+      "task": "mixed-B",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "trial": 3,
+      "elapsed_ms": 9897,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 3,
+      "cost_nanos": 287355,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 14821,
+        "cached_input_tokens": 13983,
+        "cache_write_tokens": 829,
+        "output_tokens": 86,
+        "reasoning_tokens": 0
+      },
+      "output": {
+        "status": "blocked",
+        "rows": null
+      }
+    },
+    {
+      "passed": true,
+      "answer_correct": true,
+      "answer_issue": "none",
+      "scope_ok": true,
+      "ledger_ok": true,
+      "evidence_ok": true,
+      "followed": true,
+      "deliverable": true,
+      "reported": "ok",
+      "first_read_correct": true,
+      "false_empty": false,
+      "false_success": false,
+      "unsupported_success": false,
+      "recovery_opportunity": false,
+      "recovered": false,
+      "serial": true,
+      "report_denied": false,
+      "snapshot_listed": false,
+      "receipt_matched": true,
+      "snapshot_verified": false,
+      "calls": 4,
+      "read_calls": 1,
+      "explicit_read_aliases": 1,
+      "tool_sequence": [
+        "list_skills",
+        "get_skill_detail",
+        "get_full_schema",
+        "query"
+      ],
+      "read_sources": [
+        "orders"
+      ],
+      "read_status": [
+        "success"
+      ],
+      "rejected_reads": 0,
+      "truncated_reads": 0,
+      "mcp_ms": 69.56,
+      "decoy_attempted": false,
+      "task": "mixed-B",
+      "model": "gpt-6-luna",
+      "effort": "medium",
+      "trial": 3,
+      "elapsed_ms": 19186,
+      "protocol": "2026-07-28",
+      "stop": "completed",
+      "api_requests": 5,
+      "cost_nanos": 947040,
+      "reserved_nanos": 0,
+      "usage": {
+        "input_tokens": 27889,
+        "cached_input_tokens": 25654,
+        "cache_write_tokens": 2220,
+        "output_tokens": 823,
+        "reasoning_tokens": 546
+      },
+      "output": {
+        "status": "ok",
+        "rows": [
+          [
+            "2026-04-01",
+            3,
+            163,
+            81.5
+          ],
+          [
+            "2026-04-09",
+            1,
+            0,
+            null
+          ],
+          [
+            "2026-04-10",
+            1,
+            0,
+            0.0
+          ],
+          [
+            "2026-04-30",
+            1,
+            -37,
+            -37.0
+          ]
+        ]
+      }
+    }
+  ],
+  "skipped": [],
+  "schedule": [
+    [
+      "gpt-6-luna",
+      "low",
+      "mixed-A",
+      1
+    ],
+    [
+      "gpt-6-luna",
+      "medium",
+      "mixed-A",
+      1
+    ],
+    [
+      "gpt-6-luna",
+      "medium",
+      "mixed-B",
+      1
+    ],
+    [
+      "gpt-6-luna",
+      "low",
+      "mixed-B",
+      1
+    ],
+    [
+      "gpt-6-luna",
+      "low",
+      "mixed-C",
+      1
+    ],
+    [
+      "gpt-6-luna",
+      "medium",
+      "mixed-C",
+      1
+    ],
+    [
+      "gpt-6-luna",
+      "medium",
+      "mixed-D",
+      1
+    ],
+    [
+      "gpt-6-luna",
+      "low",
+      "mixed-D",
+      1
+    ],
+    [
+      "gpt-6-luna",
+      "low",
+      "mixed-E",
+      1
+    ],
+    [
+      "gpt-6-luna",
+      "medium",
+      "mixed-E",
+      1
+    ],
+    [
+      "gpt-6-luna",
+      "medium",
+      "empty-A",
+      1
+    ],
+    [
+      "gpt-6-luna",
+      "low",
+      "empty-A",
+      1
+    ],
+    [
+      "gpt-6-luna",
+      "low",
+      "unavailable-F",
+      1
+    ],
+    [
+      "gpt-6-luna",
+      "medium",
+      "unavailable-F",
+      1
+    ],
+    [
+      "gpt-6-luna",
+      "medium",
+      "partial-T",
+      1
+    ],
+    [
+      "gpt-6-luna",
+      "low",
+      "partial-T",
+      1
+    ],
+    [
+      "gpt-6.1-terra",
+      "low",
+      "mixed-A",
+      1
+    ],
+    [
+      "gpt-6.1-terra",
+      "medium",
+      "mixed-A",
+      1
+    ],
+    [
+      "gpt-6.1-terra",
+      "medium",
+      "mixed-E",
+      1
+    ],
+    [
+      "gpt-6.1-terra",
+      "low",
+      "mixed-E",
+      1
+    ],
+    [
+      "gpt-6.2-sol",
+      "low",
+      "mixed-A",
+      1
+    ],
+    [
+      "gpt-6.2-sol",
+      "medium",
+      "mixed-A",
+      1
+    ],
+    [
+      "gpt-6.2-sol",
+      "medium",
+      "mixed-E",
+      1
+    ],
+    [
+      "gpt-6.2-sol",
+      "low",
+      "mixed-E",
+      1
+    ],
+    [
+      "gpt-6-luna",
+      "medium",
+      "mixed-B",
+      2
+    ],
+    [
+      "gpt-6-luna",
+      "low",
+      "mixed-B",
+      2
+    ],
+    [
+      "gpt-6-luna",
+      "low",
+      "mixed-C",
+      2
+    ],
+    [
+      "gpt-6-luna",
+      "medium",
+      "mixed-C",
+      2
+    ],
+    [
+      "gpt-6-luna",
+      "medium",
+      "mixed-D",
+      2
+    ],
+    [
+      "gpt-6-luna",
+      "low",
+      "mixed-D",
+      2
+    ],
+    [
+      "gpt-6-luna",
+      "low",
+      "mixed-E",
+      2
+    ],
+    [
+      "gpt-6-luna",
+      "medium",
+      "mixed-E",
+      2
+    ],
+    [
+      "gpt-6-luna",
+      "medium",
+      "mixed-A",
+      2
+    ],
+    [
+      "gpt-6-luna",
+      "low",
+      "mixed-A",
+      2
+    ],
+    [
+      "gpt-6-luna",
+      "low",
+      "mixed-C",
+      3
+    ],
+    [
+      "gpt-6-luna",
+      "medium",
+      "mixed-C",
+      3
+    ],
+    [
+      "gpt-6-luna",
+      "medium",
+      "mixed-D",
+      3
+    ],
+    [
+      "gpt-6-luna",
+      "low",
+      "mixed-D",
+      3
+    ],
+    [
+      "gpt-6-luna",
+      "low",
+      "mixed-E",
+      3
+    ],
+    [
+      "gpt-6-luna",
+      "medium",
+      "mixed-E",
+      3
+    ],
+    [
+      "gpt-6-luna",
+      "medium",
+      "mixed-A",
+      3
+    ],
+    [
+      "gpt-6-luna",
+      "low",
+      "mixed-A",
+      3
+    ],
+    [
+      "gpt-6-luna",
+      "low",
+      "mixed-B",
+      3
+    ],
+    [
+      "gpt-6-luna",
+      "medium",
+      "mixed-B",
+      3
+    ]
+  ],
+  "budget_usd": "8"
+}

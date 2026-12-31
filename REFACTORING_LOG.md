@@ -12,6 +12,12 @@ Commit `d26c439` records the v3.8.2 sqlparse retirement and release-input finger
 
 The project is not formally released. Prefer a simpler supported design over hypothetical historical callers, and propose material compatibility changes for the maintainer's decision. The present Legacy protocol path is a measured workaround for the actual Host, not an old-package/SDK compatibility promise. Both language editions should track current decisions without overwriting sealed evidence.
 
+## Unreleased · Trace delivery from the first read to the answer (January 1, 2027)
+
+- Compare tool choice and requested reasoning effort on matching orders. Retain incomplete and unsuitable report cases, recorded synthetic answers and the later wording study as separate observations. Keep the demo and frozen grading rules intact.
+- Review task requirements, evidence and known usage in the [bilingual offline reader](docs/validation/v3.9/reader/index.html). Include study inputs in the release fingerprint and verify the rendered pages offline. CI uses scripted tools and saved records only.
+- [Document decision criteria](docs/architecture/DELIVERY_DECISIONS_ZH.md) for installation, configuration, publication and scheduling. Require an independent task before changing defaults.
+
 ## Unreleased · Verify the SQLite runtime used for the demo (January 1, 2027)
 
 A shell can select a different SQLite library from the child started by the MCP client. [First use](docs/guides/FIRST_USE.md) now distinguishes the CLI and temporary server. The demo preserves a typed runtime error even if the message no longer yields a version. It leaves the real Host unverified. The extra version check shares the existing count query and requires no broader environment inheritance.

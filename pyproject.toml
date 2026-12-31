@@ -55,6 +55,16 @@ include = [
   "/docs/validation/v3.9/evidence/*/by-task.csv",
   "/docs/validation/v3.9/evidence/*/manifest.json",
   "/docs/validation/v3.9/evidence/daily-20261231/pairs.csv",
+  "/docs/validation/v3.9/reader/*.html",
+  "/docs/validation/v3.9/evidence/client-20261231/summary.json",
+  "/docs/validation/v3.9/evidence/client-20270101/protocol.json",
+  "/docs/validation/v3.9/evidence/client-20270101/trials.jsonl",
+  "/docs/validation/v3.9/evidence/routing-20270101/study.json",
+  "/docs/validation/v3.9/evidence/routing-20270101/gpt-*.jsonl",
+  "/docs/validation/v3.9/evidence/terms-20270101/protocol.json",
+  "/docs/validation/v3.9/evidence/terms-20270101/charges.jsonl",
+  "/docs/validation/v3.9/evidence/terms-20270101/trials.jsonl",
+  "/docs/validation/v3.9/evidence/terms-20270101/pairs.csv",
 ]
 exclude = [
   "/frontend/node_modules/**",

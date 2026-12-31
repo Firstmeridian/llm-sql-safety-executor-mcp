@@ -6,6 +6,8 @@ Start with the project [README](../README.md) for the motivation, design, quick 
 
 ## Usage entry points
 
+- [Bilingual delivery study](validation/v3.9/reader/index.html) · [Research notes in Chinese](validation/v3.9/AGENT_DELIVERY_2027_01_01_ZH.md) · [Product decisions in Chinese](architecture/DELIVERY_DECISIONS_ZH.md). Download the entire `reader/` folder to browse offline.
+
 - [First-use report in Chinese](validation/v3.9/V3_9_0A1_ZH.md) · [Standalone HTML](validation/v3.9/V3_9_0A1_ZH.html) · [Explore the three-model comparison offline](guides/AGENT_BENCHMARK.md#compare-three-models-offline).
 
 - [First monthly report](guides/FIRST_USE.md) · [Optional setup Skill](../agent-skills/setup-sql-safety-executor/SKILL.md) · [Create and check a Query Skill draft](guides/QUERY_SKILL_DRAFT.md).

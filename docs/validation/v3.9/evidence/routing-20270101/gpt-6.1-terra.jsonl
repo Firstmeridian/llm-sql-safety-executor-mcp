@@ -1,0 +1,30 @@
+{"reserved_nanos": 3500000000, "bound_nanos": 3500000000}
+{"usage": {"input_tokens": 4456, "output_tokens": 25, "cached_input_tokens": 0, "cache_write_tokens": 4453, "reasoning_tokens": 0}, "cost_nanos": 5694250, "cumulative_nanos": 5694250}
+{"reserved_nanos": 3500000000, "bound_nanos": 3505694250}
+{"usage": {"input_tokens": 4758, "output_tokens": 97, "cached_input_tokens": 4453, "cache_write_tokens": 302, "reasoning_tokens": 0}, "cost_nanos": 1088150, "cumulative_nanos": 6782400}
+{"reserved_nanos": 3500000000, "bound_nanos": 3506782400}
+{"usage": {"input_tokens": 5133, "output_tokens": 73, "cached_input_tokens": 4755, "cache_write_tokens": 375, "reasoning_tokens": 0}, "cost_nanos": 1074500, "cumulative_nanos": 7856900}
+{"reserved_nanos": 3500000000, "bound_nanos": 3507856900}
+{"usage": {"input_tokens": 4456, "output_tokens": 37, "cached_input_tokens": 0, "cache_write_tokens": 4453, "reasoning_tokens": 16}, "cost_nanos": 5754250, "cumulative_nanos": 13611150}
+{"reserved_nanos": 3500000000, "bound_nanos": 3513611150}
+{"usage": {"input_tokens": 4663, "output_tokens": 24, "cached_input_tokens": 4453, "cache_write_tokens": 207, "reasoning_tokens": 0}, "cost_nanos": 604400, "cumulative_nanos": 14215550}
+{"reserved_nanos": 3500000000, "bound_nanos": 3514215550}
+{"usage": {"input_tokens": 4919, "output_tokens": 143, "cached_input_tokens": 4660, "cache_write_tokens": 256, "reasoning_tokens": 40}, "cost_nanos": 1271000, "cumulative_nanos": 15486550}
+{"reserved_nanos": 3500000000, "bound_nanos": 3515486550}
+{"usage": {"input_tokens": 5344, "output_tokens": 73, "cached_input_tokens": 4916, "cache_write_tokens": 425, "reasoning_tokens": 0}, "cost_nanos": 1145050, "cumulative_nanos": 16631600}
+{"reserved_nanos": 3500000000, "bound_nanos": 3516631600}
+{"usage": {"input_tokens": 4473, "output_tokens": 45, "cached_input_tokens": 4252, "cache_write_tokens": 218, "reasoning_tokens": 18}, "cost_nanos": 713100, "cumulative_nanos": 17344700}
+{"reserved_nanos": 3500000000, "bound_nanos": 3517344700}
+{"usage": {"input_tokens": 5380, "output_tokens": 82, "cached_input_tokens": 4470, "cache_write_tokens": 907, "reasoning_tokens": 56}, "cost_nanos": 1770250, "cumulative_nanos": 19114950}
+{"reserved_nanos": 3500000000, "bound_nanos": 3519114950}
+{"usage": {"input_tokens": 5694, "output_tokens": 215, "cached_input_tokens": 5377, "cache_write_tokens": 314, "reasoning_tokens": 103}, "cost_nanos": 1739350, "cumulative_nanos": 20854300}
+{"reserved_nanos": 3500000000, "bound_nanos": 3520854300}
+{"usage": {"input_tokens": 6200, "output_tokens": 73, "cached_input_tokens": 5691, "cache_write_tokens": 506, "reasoning_tokens": 0}, "cost_nanos": 1285050, "cumulative_nanos": 22139350}
+{"reserved_nanos": 3500000000, "bound_nanos": 3522139350}
+{"usage": {"input_tokens": 4473, "output_tokens": 29, "cached_input_tokens": 4252, "cache_write_tokens": 218, "reasoning_tokens": 0}, "cost_nanos": 633100, "cumulative_nanos": 22772450}
+{"reserved_nanos": 3500000000, "bound_nanos": 3522772450}
+{"usage": {"input_tokens": 5365, "output_tokens": 39, "cached_input_tokens": 4470, "cache_write_tokens": 892, "reasoning_tokens": 13}, "cost_nanos": 1536500, "cumulative_nanos": 24308950}
+{"reserved_nanos": 3500000000, "bound_nanos": 3524308950}
+{"usage": {"input_tokens": 5636, "output_tokens": 98, "cached_input_tokens": 5362, "cache_write_tokens": 271, "reasoning_tokens": 0}, "cost_nanos": 1099850, "cumulative_nanos": 25408800}
+{"reserved_nanos": 3500000000, "bound_nanos": 3525408800}
+{"usage": {"input_tokens": 6013, "output_tokens": 73, "cached_input_tokens": 5633, "cache_write_tokens": 377, "reasoning_tokens": 0}, "cost_nanos": 1120900, "cumulative_nanos": 26529700}

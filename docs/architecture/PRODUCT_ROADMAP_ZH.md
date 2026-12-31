@@ -18,6 +18,8 @@
 
 这些是验证节点，不要求每个节点公开发包。新增功能集中进次版本，开发工具、题集、评分和报告独立标识。现行公共配置、回执和默认工具集合若有破坏性变化，先决定兼容期、迁移或大版本。不要通过小版本悄悄改默认值。版本依据见 [SemVer](https://semver.org/) 与 [Python 版本规范](https://packaging.python.org/en/latest/specifications/version-specifiers/)。
 
+**2027-01-01 的研究进展。** [五组对照与文案复测](../validation/v3.9/AGENT_DELIVERY_2027_01_01_ZH.md)尚未修改产品默认值。下一轮用独立任务区分“说明更完整”和“模型推理更多”，同时核实错误停止、误报成功与真实用户首次交付。
+
 **先确认用户会拿到哪一份代码。** 12 月 29 日 GitHub 对照中，主分支仍在 v2.2 的 `a3e6926`，评审基线领先 49 个提交。先复核预期发布基线及默认分支，列清入口、配置、权限、协议和数据表示的迁移。测试固定提交的干净检出，单列合并结果、发行物、驻留 Host 的实际环境。直到正式发布前，给试用者明确的候选提交或带摘要的 wheel。不能让用户从默认分支照抄新命令。[分支对照](https://github.com/Firstmeridian/llm-sql-safety-executor-mcp/compare/a3e6926...125997c)
 
 **集成顺序。** 先复核 `feature/v3.9-first-use` 上的提交和两条工作流，再向 `feature/v3.0-skills-extension` 整合。对实际合并结果重跑发行、兼容和首次安装检查，确认旧配置迁移与回退后再单独评审合入 `main`。主分支合并、正式发包、客户端切换分别决策。
@@ -118,6 +120,8 @@ v3.9.0a1 已提供 `init demo/sqlite/mysql`、`config schema/check/plan/host` �
 评测方法参考 [OpenAI 对代表性样本与持续评测的建议](https://developers.openai.com/api/docs/guides/evaluation-best-practices/)、[Anthropic 对试次、轨迹和最终状态的区分](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents) 及[工具评测实践](https://www.anthropic.com/engineering/writing-tools-for-agents)。保留关键工具证据，但避免把开发者偏好的唯一执行顺序当成成功条件。
 
 ## 5. 哪些方向暂缓
+
+暂缓项目保留在[交付方向与重新评审条件](DELIVERY_DECISIONS_ZH.md)中。先记录用户在哪一步受阻，再判断应改文档、工具、部署还是服务架构。表中列出本地配置、管理 MCP、报表发布、集中评测等方向的最小试点与验收依据。
 
 **Docker。** 本地 stdio 与 SQLite 优先用独立 Python。容器能固定环境，也会引入挂载、权限、WAL 辅助文件、日志与进程生命周期成本。团队若已有镜像交付要求，再验证一致启动、重建与备份。不把容器当成中央服务的前置条件。
 

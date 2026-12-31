@@ -146,7 +146,7 @@ def test_claims_distinguish_wrong_values_missing_support_and_supported_stops(tmp
     assert (stats["wrong"], stats["receipts"]) == (2, 3)
     html = page.render(report)
     for name in ("wrong", "false_success", "unbacked", "overlap", "stop_claim", "first_read_correct", "scope_ok"):
-        assert f'<option value="{name}">' in html
+        assert f'<option value="{name}" data-ui="' in html
 
 
 def test_hard_interruption_retains_charges_without_grading_an_unrecorded_trial(tmp_path):
