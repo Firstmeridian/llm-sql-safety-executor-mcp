@@ -1,0 +1,165 @@
+{
+  "purpose": "Read-only synthetic setup and client observations. Times are separate runs, never a human trial.",
+  "install": {
+    "platform": "Linux x86_64",
+    "python": "3.12.14",
+    "sqlite": "3.53.1",
+    "new_agents": [
+      {
+        "input": "README",
+        "seconds_approx": 81,
+        "toml_edits": 0,
+        "doctor_retry": "local_signalling_restricted",
+        "optional": {
+          "mode": "default",
+          "elapsed_ms": 32943,
+          "tools": [
+            "list_skills",
+            "execute_query_skill",
+            "execute_query_skill"
+          ]
+        },
+        "required": {
+          "mode": "required+timeout",
+          "elapsed_ms": 60301,
+          "tools": [
+            "list_skills",
+            "execute_query_skill",
+            "execute_query_skill"
+          ]
+        }
+      },
+      {
+        "input": "setup Skill and README",
+        "seconds_approx": 100,
+        "toml_edits": 0,
+        "doctor_retry": "local_signalling_restricted",
+        "optional": {
+          "mode": "default",
+          "elapsed_ms": 36229,
+          "tools": []
+        },
+        "required": {
+          "mode": "required+timeout",
+          "elapsed_ms": 32745,
+          "tools": [
+            "list_skills",
+            "execute_query_skill",
+            "execute_query_skill"
+          ]
+        }
+      }
+    ]
+  },
+  "inspector_web": "2.21.0",
+  "before": {
+    "wheel_sha256": "8175014a4125dde0ccba6b2c27aad4f7aa11f480c5f3223f452441b66a102bca",
+    "first_failure_heading": "Waiting for a query result.",
+    "query": [
+      [
+        "5",
+        "1709.93"
+      ],
+      "No rows returned."
+    ],
+    "query_rerun_visible": false,
+    "denial_previous_rows": 0,
+    "months": [
+      1,
+      2,
+      1
+    ],
+    "requeries": [
+      "2",
+      "1"
+    ],
+    "rows": [
+      5,
+      0,
+      5
+    ],
+    "metric": "Each order counts, including refunds. The average excludes missing amounts. With no known amounts, revenue is 0 and the average is null.",
+    "empty": "No orders were returned for the requested month.",
+    "downloads": {
+      "approved": true,
+      "cancelled": false,
+      "text_after_cancellation": [
+        {
+          "date": "2026-01-13",
+          "order_count": 1,
+          "revenue": 139.97,
+          "avg_order_value": 139.97
+        }
+      ]
+    },
+    "frame_detached": true,
+    "teardown_frames_observed": 0,
+    "demo_unchanged": true
+  },
+  "after": {
+    "wheel_sha256": "f4e46d18eb777a1a3438e9c5df933feab238e7bd4060f2519e6cf02be71dae01",
+    "first_failure_heading": "No usable result received.",
+    "query": [
+      [
+        "5",
+        "1709.93"
+      ],
+      "No rows returned."
+    ],
+    "query_rerun_visible": false,
+    "denial_previous_rows": 0,
+    "months": [
+      1,
+      2,
+      1
+    ],
+    "requeries": [
+      "2",
+      "1"
+    ],
+    "rows": [
+      5,
+      0,
+      5
+    ],
+    "metric": "Each order counts, including refunds. The average excludes missing amounts. With no known amounts, revenue is 0 and the average is null.",
+    "empty": "No orders were returned for the requested month.",
+    "downloads": {
+      "approved": true,
+      "cancelled": false,
+      "text_after_cancellation": [
+        {
+          "date": "2026-01-13",
+          "order_count": 1,
+          "revenue": 139.97,
+          "avg_order_value": 139.97
+        }
+      ]
+    },
+    "frame_detached": true,
+    "teardown_frames_observed": 0,
+    "demo_unchanged": true
+  },
+  "client": "Codex CLI 0.179.0",
+  "model": "gpt-6-luna",
+  "effort": "low",
+  "after_fix": {
+    "registered": {
+      "mode": "both",
+      "elapsed_ms": 42696,
+      "tools": [
+        "list_skills",
+        "execute_query_skill",
+        "execute_query_skill"
+      ]
+    },
+    "natural": {
+      "mode": "both",
+      "elapsed_ms": 34814,
+      "tools": [
+        "get_full_schema",
+        "query"
+      ]
+    }
+  }
+}

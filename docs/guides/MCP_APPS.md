@@ -4,6 +4,8 @@ English | [中文](MCP_APPS_ZH.md)
 
 Apps is an optional graphical enhancement. Raw queries and Query Skills continue to return text and structured results. Compatible hosts can render tables, charts and Query Skill parameter forms. The installed Python server needs no Node development server. The November 23 session on VS Code `1.147.0` / Copilot Chat `0.75.0` verified display, local exploration and in-card reruns of an isolated SQLite report. Native downloads, raw `query` cards, parameter and model-only rejection, and wire-level teardown remain outside that session's evidence. [Host acceptance record (Chinese)](../validation/v3.8/V3_8_3_MCP_APPS_2026_11_07_ZH.md#host-acceptance-20261123)
 
+**Reading the card.** When a first request fails, is cancelled or disconnects before any usable result, the new Viewer replaces its waiting message with `No usable result received.` A successful empty result shows `No rows returned.` If a refresh fails, check the parameters of the last successful result still on screen. [Inspector Web 2.21.0 tests](../validation/v3.9/V3_9_0B1_ZH.md#inspector-web) cover plain queries, a denial, in-card reruns, cancelling a download and the actual JSON file. Test desktop clients separately.
+
 ## Enable and use
 
 Add this top-level section to the existing `server.toml`, validate with `config check`, then restart the intended consumer using the normal workflow:

@@ -4,6 +4,8 @@
 
 Apps 是可关闭的图形增强。`query` 和 Query Skill 继续返回文本和结构化结果。支持 MCP Apps 的 Host 可展示表格、图表及 Query Skill 参数表单，部署无需 Node 开发服务器。11 月 23 日在 VS Code `1.147.0` / Copilot Chat `0.75.0` 验收隔离 SQLite 月报展示、本地浏览和卡片重查。普通 `query` 卡片、参数及 model-only 拒绝、宿主原生下载和 teardown 协议帧仍缺该次现场记录。[实施计划](../architecture/V3_8_3_MCP_APPS_PLAN_ZH.md) · [宿主验收记录](../validation/v3.8/V3_8_3_MCP_APPS_2026_11_07_ZH.md#host-acceptance-20261123)
 
+**判断是否取得结果。** 第一份结果到达前，卡片显示等待。拒绝、取消或连接断开且没有可用结果时，新版显示 `No usable result received.`。成功返回空集才显示 `No rows returned.`。已有成功结果时，重查失败会标明旧结果，先核对结果参数再使用。[Inspector Web 2.21.0 实测](../validation/v3.9/V3_9_0B1_ZH.md#inspector-web)另验了普通查询、拒绝、重查、取消下载和实际 JSON 文件。桌面客户端需分别核对。
+
 ## 启用与使用
 
 在现有 `server.toml` 顶层加入并按现有方式重新启动消费者：

@@ -59,6 +59,17 @@ The first view compares two v3.8.4 wheels. P is the baseline. D includes changes
 
 </details>
 
+## Choose a database
+
+| Question | Fixture and limit |
+|---|---|
+| Can someone get a first answer? | The tiny SQLite demo has five easy dates. One order per day cannot test grouping. |
+| Does the answer handle grouping, missing values and stopping? | Use synthetic orders with repeated dates, refunds, unknown amounts and real zeros. Clip the result to check that the agent stops. |
+| Does the same task work across engines? | Load the same invoices and payments in SQLite and isolated MySQL. Compute the answer independently. Compare it with both native results, tool receipts and the final reply. |
+| Can this deployment read a known report? | Check approved aggregates locally in a read-only session. Record the time and definitions. Changing data and one run cannot establish a model success rate. |
+
+Keep new business tasks unseen during development. Freeze the data and scoring rules. See the [run instructions](../../scripts/validation/README.md). For synthetic runs, `delivery --keep selected` retains first repeats, failures and recoveries locally. Replies over 16 KiB are omitted. The default retains no replies.
+
 ## Choose a runner
 
 | Runner | Who chooses the calls? | What can you learn? |

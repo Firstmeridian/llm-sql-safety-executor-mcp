@@ -18,6 +18,8 @@
 
 **还没有 wheel？** 直接走 B 即可。若要给另一台机器准备 A 或 C 的安装包，先执行 B 的前三行，在该检出中运行 `uv build --wheel --managed-python --python 3.12.14 --out-dir dist/trial`。将生成的 `.whl` 复制到试装目录。用 `sha256sum 文件名`、macOS 的 `shasum -a 256 文件名` 或 PowerShell 的 `Get-FileHash 文件名` 核对传输前后的文件。离线交付还要准备[匹配平台的依赖与散列](CONFIGURATION_ZH.md#已有-python-或离线机器)。
 
+**手上已有 b1？** [试装包摘要](../validation/v3.9/V3_9_0B1_ZH.html#identity)列出两次预览构建。同一个文件名可能对应不同内容。新包修正了卡片首次请求失败后仍显示等待的问题。若要比较两次构建，分别新建环境并保留原文件。
+
 ### A · 本地 wheel + uv
 
 ```sh
@@ -30,12 +32,12 @@ sql-safety-executor --version
 
 ### B · 指定源码 + uv
 
-以下固定到[本次验收的产品代码](https://github.com/Firstmeridian/llm-sql-safety-executor-mcp/commit/64e5c92d3677574bdadb188dec98e21dee9834e8)。新建检出，逐行确认成功后再继续。若已在对应的独立检出中，可跳过前三行。保留当前文档页，后续补入的评测记录在更新的提交中。
+以下固定到[本次验收的产品代码](https://github.com/Firstmeridian/llm-sql-safety-executor-mcp/commit/1259395b596975972215c648e9726c11f1efa0aa)。新建检出，逐行确认成功后再继续。若已在对应的独立检出中，可跳过前三行。保留当前文档页，后续补入的评测记录在更新的提交中。
 
 ```sh
 git clone https://github.com/Firstmeridian/llm-sql-safety-executor-mcp.git sql-mcp
 cd sql-mcp
-git switch --detach 64e5c92d3677574bdadb188dec98e21dee9834e8
+git switch --detach 1259395b596975972215c648e9726c11f1efa0aa
 UV_PROJECT_ENVIRONMENT="$PWD/.venv-trial" uv sync --locked --managed-python --python 3.12.14 --no-dev --no-editable
 . .venv-trial/bin/activate
 ```
@@ -136,6 +138,8 @@ sql-safety-executor config host --config my-demo/server.toml --format codex --co
 ```
 
 这会在该服务下加入 `required = true` 和 `startup_timeout_sec = 90`。默认按实际连接判断就绪。若启动失败，依赖它的 Codex 会话也可能无法启动。验证后移除这两行即可恢复默认片段。平时建议使用上面的可选模式，避免其他工作也受影响。Codex 对可选服务另有首轮清单等待时间，单独调长服务超时不能保证首轮就能发现工具。见 [Codex 配置参考](https://developers.openai.com/codex/config-reference/)。
+
+[两次独立试装](../validation/v3.9/V3_9_0B1_ZH.md#inspector-web)均通过了临时服务检查，其中一个客户端会话没有发出工具调用。如果 Agent 报告没看到工具，应当先核实连接，不能把它当作“当月没有订单”。
 
 重新连接后在同一会话中试两次，核对实际来源和每天的结果。
 
