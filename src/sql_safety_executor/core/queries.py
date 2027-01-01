@@ -17,6 +17,7 @@ from sql_safety_executor.core.policy import _prepare_sql_read
 from sql_safety_executor.database.errors import DatabaseQueryError
 from sql_safety_executor.core.results import (
     _prepare_read_result,
+    _read_batches,
     ReadResultError,
     _tool_result,
 )
@@ -82,8 +83,13 @@ async def query(
         )
 
     try:
-        result = connection.adapter.execute_read(sql, connection.config.query_timeout_seconds, policy=connection.policy, analysis=plan.analysis)
-        prepared = _prepare_read_result(runtime, result)
+        if getattr(runtime.config.server.limits, "read_batch_rows", 0):
+            prepared = _read_batches(runtime, connection, sql, analysis=plan.analysis,
+                                     timeout=connection.config.query_timeout_seconds)
+        else:
+            result = connection.adapter.execute_read(sql, connection.config.query_timeout_seconds,
+                                                     policy=connection.policy, analysis=plan.analysis)
+            prepared = _prepare_read_result(runtime, result)
     except (DatabaseQueryError, ReadResultError) as error:
         await ctx.error(f"Query failed: {error.error_code}")
         return _tool_result(

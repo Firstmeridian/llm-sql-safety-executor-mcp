@@ -2,7 +2,7 @@
 from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import wraps
-from typing import Literal
+from typing import Literal, Callable, Iterator
 
 OperationKind = Literal["trusted", "metadata", "read"]
 _operation: ContextVar[OperationKind] = ContextVar("database_operation", default="trusted")
@@ -18,6 +18,24 @@ def operation_scope(kind: OperationKind, analysis=None):
     finally:
         _operation.reset(token)
         _analysis.reset(analysis_token)
+
+
+class ReadBatch:
+    """Consume rows synchronously under the adapter's normal read ownership."""
+
+    def __init__(self, size: int, consume: Callable[[Iterator], None]):
+        if not 1 <= size <= 4096:
+            raise ValueError("invalid_batch_size")
+        self.size = size
+        self.consume = consume
+
+    def fetch(self, result) -> None:
+        def rows():
+            while group := result.fetchmany(self.size):
+                yield from group
+                del group
+
+        self.consume(rows())
 
 
 def operation_kind() -> OperationKind:

@@ -21,7 +21,7 @@ from .errors import (
 from .indexes import IndexMetadataBudget, MAX_INDEXES, MAX_INDEX_KEY_PARTS
 from .relations import ReadRelation, RelationReference, SQLiteJSONNameObservation, render_relation
 from .authorizer import SQLiteReadGuard, SQLiteReadSnapshotRequired, build_read_guard
-from .execution import exclusive_connection, operation_scope
+from .execution import ReadBatch, exclusive_connection, operation_scope
 from .transport import statement_text
 from .outcomes import (
     MetadataQueryError,
@@ -240,7 +240,7 @@ class SQLiteAdapter(DatabaseAdapter):
         connection.set_authorizer(authorize)
 
     @exclusive_connection
-    def execute_read(self, sql, timeout=None, params=None, *, policy=None, analysis=None) -> list:
+    def execute_read(self, sql, timeout=None, params=None, *, policy=None, analysis=None, _batch=None) -> list:
         from sql_safety_executor.core.analysis import analyze_sql
         if policy is None:
             raise ValueError("A read operation requires an explicit connection policy")
@@ -257,6 +257,8 @@ class SQLiteAdapter(DatabaseAdapter):
         try:
             with operation_scope("read", analysis):
                 arguments = {}
+                if _batch is not None:
+                    arguments["_batch"] = _batch
                 if timeout is not None:
                     arguments["timeout"] = timeout
                 if params is not None:
@@ -269,7 +271,7 @@ class SQLiteAdapter(DatabaseAdapter):
     @exclusive_connection
     def execute(
         self, sql: str, timeout: int | float | None = None, params: dict | None = None,
-        *, _fetch_limit: int | None = None,
+        *, _fetch_limit: int | None = None, _batch: ReadBatch | None = None,
     ) -> list:
         """
         Execute SQL query with timeout protection via set_progress_handler.
@@ -376,6 +378,9 @@ class SQLiteAdapter(DatabaseAdapter):
                             guard.denial = None
                         else:
                             try:
+                                if _batch is not None:
+                                    _batch.fetch(result)
+                                    return []
                                 return list(result.fetchall() if _fetch_limit is None
                                             else result.fetchmany(_fetch_limit + 1))
                             finally:

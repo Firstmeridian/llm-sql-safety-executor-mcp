@@ -30,9 +30,27 @@ from .identifiers import _adapter_logging_name
 from .indexes import IndexMetadataBudget, MAX_INDEX_KEY_PARTS
 from .relations import ReadRelation, RelationReference
 from .semantics import DialectContext, mysql_modes
-from .execution import operation_kind, operation_analysis
+from .execution import ReadBatch, operation_kind, operation_analysis
 from .transport import statement_text
 from .idle import IdleConnectionGuard, idle_operation
+
+
+def _stop_disconnected_stream(cursor) -> None:
+    """PyMySQL SSCursor.close otherwise tries to drain a socket lost during fetch.
+
+    PyMySQL 1.2.3 leaves its active flag set on network failure. Follow the
+    driver's own end-of-stream handling only for its confirmed closed socket.
+    Never suppress the original exception or return the connection to the pool.
+    """
+    from pymysql.cursors import SSCursor
+
+    if isinstance(cursor, SSCursor):
+        driver = getattr(cursor, "connection", None)
+        stream = getattr(cursor, "_result", None)
+        if (driver is not None and not driver.open and stream is not None
+                and getattr(stream, "connection", None) is driver
+                and getattr(stream, "unbuffered_active", False) is True):
+            stream.unbuffered_active = False
 
 
 class MySQLTLSDriverError(RuntimeError):
@@ -314,7 +332,8 @@ class MySQLAdapter(DatabaseAdapter):
 
     @idle_operation
     def execute(
-        self, sql: str, timeout: int | float | None = None, params: dict | None = None
+        self, sql: str, timeout: int | float | None = None, params: dict | None = None,
+        *, _batch: ReadBatch | None = None,
     ) -> list:
         """
         Execute SQL query with timeout protection.
@@ -357,12 +376,28 @@ class MySQLAdapter(DatabaseAdapter):
                     )
 
                 try:
-                    if params:
-                        result = connection.execute(statement_text(sql, self.analysis_context, operation_analysis()), params)
-                    else:
-                        result = connection.execute(statement_text(sql, self.analysis_context, operation_analysis()))
-                    rows = list(result.fetchall())
-                    return rows
+                    statement = statement_text(sql, self.analysis_context, operation_analysis())
+                    if _batch is None:
+                        result = connection.execute(statement, params) if params else connection.execute(statement)
+                        return list(result.fetchall())
+                    # PyMySQL would otherwise buffer the entire response before fetchmany.
+                    statement = statement.execution_options(stream_results=True, max_row_buffer=_batch.size)
+                    try:
+                        result = connection.execute(statement, params) if params else connection.execute(statement)
+                        cursor = result.cursor
+                        try:
+                            _batch.fetch(result)
+                        except SQLAlchemyError as error:
+                            if getattr(error, "connection_invalidated", False):
+                                _stop_disconnected_stream(cursor)
+                            raise
+                        finally:
+                            result.close()
+                    except BaseException:
+                        # Discard interrupted streams before any pooled session can be reused.
+                        connection.invalidate()
+                        raise
+                    return []
                 finally:
                     if operation_kind() == "trusted":
                         # Arbitrary trusted callbacks may change session mode
@@ -374,7 +409,7 @@ class MySQLAdapter(DatabaseAdapter):
             raise self._handle_error(e, timeout) from None
 
     @idle_operation
-    def execute_read(self, sql, timeout=None, params=None, *, policy=None, analysis=None) -> list:
+    def execute_read(self, sql, timeout=None, params=None, *, policy=None, analysis=None, _batch=None) -> list:
         from sql_safety_executor.core.analysis import analyze_sql
         if policy is None:
             raise ValueError("A read operation requires an explicit connection policy")
@@ -387,7 +422,7 @@ class MySQLAdapter(DatabaseAdapter):
             raise DatabaseQueryError("session_semantics_unavailable")
         if analysis.statement_kind not in {"select", "explain"}:
             raise DatabaseQueryError("read_only_required")
-        return super().execute_read(sql, timeout, params, policy=policy, analysis=analysis)
+        return super().execute_read(sql, timeout, params, policy=policy, analysis=analysis, _batch=_batch)
 
     def _retire_write_connection(self, connection) -> None:
         # Outcome has already been determined. Cleanup must not invent a

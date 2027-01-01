@@ -77,17 +77,18 @@ def _serialize_result(data: Any) -> Any:
     raise ReadResultError()
 
 
-def _truncate_result(runtime, data: Iterable[Any], total_rows: int) -> dict[str, Any]:
+def _truncate_result(runtime, data: Iterable[Any]) -> dict[str, Any]:
     """Consume every normalized row, retaining only the returnable prefix."""
     row_limit = runtime.config.server.limits.result_rows
     char_limit = runtime.config.server.limits.result_chars
-    row_limited = bool(row_limit and total_rows > row_limit)
+    total_rows = 0
     selected = []
     char_limited = False
     sizing_failed = False
     size, returned_rows = 2, 0  # Compact JSON array brackets.
     for row in data:
-        if char_limited or sizing_failed or (row_limited and returned_rows == row_limit):
+        total_rows += 1
+        if char_limited or sizing_failed or (row_limit and returned_rows == row_limit):
             continue
         if char_limit:
             try:
@@ -105,6 +106,7 @@ def _truncate_result(runtime, data: Iterable[Any], total_rows: int) -> dict[str,
         returned_rows += 1
     if sizing_failed:
         raise ReadResultError()
+    row_limited = bool(row_limit and total_rows > row_limit)
     reasons = [name for name, active in (("row_limit", row_limited), ("char_limit", char_limited)) if active]
 
     return {
@@ -116,25 +118,55 @@ def _truncate_result(runtime, data: Iterable[Any], total_rows: int) -> dict[str,
     }
 
 
-def _prepare_read_result(runtime, rows: list) -> dict[str, Any]:
+def _prepare_read_result(runtime, rows: Iterable) -> dict[str, Any]:
     """The common read-result boundary for query, Query Skill and sample."""
-    try:
-        result = _truncate_result(runtime, map(_serialize_result, rows), len(rows))
-    except ReadResultError:
-        raise
-    except (TypeError, ValueError, OverflowError, RecursionError):
-        raise ReadResultError() from None
+    def normalized():
+        for row in rows:
+            try:
+                yield _serialize_result(row)
+            except ReadResultError:
+                raise
+            except (TypeError, ValueError, OverflowError, RecursionError):
+                raise ReadResultError() from None
+
+    result = _truncate_result(runtime, normalized())
+    total = result["total_rows"]
     note = None
     if result["truncated"]:
-        note = f"Showing {result['returned_rows']}/{len(rows)} fetched rows. "
-        if not result["returned_rows"] and rows:
+        note = f"Showing {result['returned_rows']}/{total} fetched rows. "
+        if not result["returned_rows"] and total:
             note += "The first row exceeds the character limit; select fewer columns or a shorter SQL projection. "
         note += ("Truncation limits the returned data only; add WHERE/LIMIT/ORDER BY "
                  "to limit database work and stabilize ordering.")
     return {"data": result["data"], "row_count": result["returned_rows"],
-            "total_rows": len(rows), "truncated": result["truncated"],
+            "total_rows": total, "truncated": result["truncated"],
             **({"truncation_reason": result["truncation_reason"]} if result["truncated"] else {}),
             "truncation_note": note}
+
+
+def _read_batches(runtime, connection, sql, *, analysis, timeout=None, params=None) -> dict:
+    """Report encoding errors only after draining and closing the database cursor."""
+    from sql_safety_executor.database.execution import ReadBatch
+
+    outcome = None
+
+    def consume(rows):
+        nonlocal outcome
+        try:
+            outcome = _prepare_read_result(runtime, rows)
+        except ReadResultError as error:
+            outcome = error
+            # Preserve precedence of any later database failure over an encoding error.
+            for _ in rows:
+                pass
+
+    batch = ReadBatch(runtime.config.server.limits.read_batch_rows, consume)
+    connection.adapter.execute_read(sql, timeout, params, policy=connection.policy, analysis=analysis, _batch=batch)
+    if isinstance(outcome, ReadResultError):
+        raise outcome
+    if outcome is None:
+        raise ReadResultError()
+    return outcome
 
 
 def _elapsed_ms_from(start_time: float) -> float:

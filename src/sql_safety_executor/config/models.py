@@ -85,6 +85,8 @@ class Tools(Model):
 
 
 class Limits(Model):
+    read_batch_rows: int = Field(default=0, ge=0, le=4096,
+        description="Rows per fetch for query and Query Skill. Zero uses buffered reads. Still reads all rows.")
     result_rows: int = Field(default=100, ge=0)
     result_chars: int = Field(default=16000, ge=0)
     sql_chars: int = Field(default=20000, ge=0)
