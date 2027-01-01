@@ -14,6 +14,12 @@
 
 [复跑说明](../../scripts/validation/README.md#delivery-b1)列出免费离线检查、可选模型试验和预算。默认不留原答。人工复核时，可选择在本地保存合成任务的代表答复。
 
+### 答对了，需要再算一遍才能核实吗？
+
+[77 次中文会话](../validation/v3.9/V3_9_0B1_ZH.html#calendar-review)将最终答案和工具回执分别评分。一组日报加上具体要求后，答对次数从 3/6 变为 6/6，能从单次完整回执直接核对的仍为 3/6。重新汇总可以答对，用户核对的成本却不同。另看逐笔清单、应停止的任务和零调用，避免只挑受益的题目。
+
+[合成订单与逐次判定](../validation/v3.9/evidence/observations-20270102/manifest.json)可用 `python -m pytest tests/test_report_observations.py` 离线复算。它检查每日答案、演示 SQL、组别及分母。原答只在本地保留，公开测试无法重评自由文本。
+
 ## 从一份实际答复看起
 
 把 [reader 目录](../validation/v3.9/reader/index.html)里的 HTML 放在一起，本地打开 `index.html`。点任务、成绩、具体记录。先看 F，唯一的注册报表只统计正金额。Codex CLI 读取它后停止，API 试验中仍可用已获准的直接查询完成。再看 T，用户要求只能使用指定报表，返回不完整时就应停止。

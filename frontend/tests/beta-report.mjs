@@ -81,6 +81,22 @@ try {
     assert.equal(await text('.hash'), host.after.wheel_sha256);
     assert.equal(await text('.study-digest'), host.before.wheel_sha256);
     assert.notEqual(host.before.wheel_sha256, host.after.wheel_sha256);
+    const observations = JSON.parse(read('evidence/observations-20270102/manifest.json'));
+    assert.equal(observations.wheel_sha256, host.after.wheel_sha256);
+    const dailyRows = [];
+    for (const [name, arms] of [
+      ['calendar', ['plain', 'hint']], ['clarity', ['hint', 'explicit']], ['observed', ['scoped']],
+    ]) {
+      for (const arm of arms) {
+        const tasks = observations.studies[name].trials.filter(
+          r => r.arm === arm && ['aug', 'sep', 'nov', 'dec'].includes(r.task));
+        const ok = tasks.filter(r => r.issue === 'ok');
+        const direct = ok.filter(r => ['first', 'again'].includes(r.receipt));
+        dailyRows.push(ok.length + ' / ' + tasks.length, direct.length + ' / ' + tasks.length);
+      }
+    }
+    assert.deepEqual(await list('#calendar-review tbody td'), dailyRows);
+    assert.match(await text('#calendar-review'), en ? /77 Chinese-language/ : /77 次中文/);
     const clientChecks = await text('#checks');
     for (const value of [host.after.rows.join(' → '), ...host.install.new_agents.map(a => a.seconds_approx)])
       assert(clientChecks.includes(String(value)));
@@ -167,7 +183,7 @@ try {
   assert.equal(await fallback.locator('#selected').innerText(), score(primary));
   assert.deepEqual(failures, []);
   for (const file of files) assert(read(file).length, 'Empty document ' + file);
-  console.log('Verified the offline bilingual b1 report, links and all 72 primary a1 trials.');
+  console.log('Verified the offline bilingual b1 report, links, 77 b1 sessions and 72 primary a1 trials.');
 } finally {
   await browser.close();
 }
