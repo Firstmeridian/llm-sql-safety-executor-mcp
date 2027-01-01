@@ -4,7 +4,7 @@ import base64
 import math
 import logging
 import time
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from datetime import date, datetime, time as datetime_time, timedelta
 from decimal import Decimal
 from uuid import UUID
@@ -77,35 +77,34 @@ def _serialize_result(data: Any) -> Any:
     raise ReadResultError()
 
 
-def _truncate_result(runtime, data: list, total_rows: int) -> dict[str, Any]:
-    """
-    Truncate query results to prevent token explosion.
-
-    Set MAX_RESULT_ROWS=0 or MAX_RESULT_CHARS=0 to disable respective limits.
-
-    Returns:
-        Dict with truncated data and metadata
-    """
-
+def _truncate_result(runtime, data: Iterable[Any], total_rows: int) -> dict[str, Any]:
+    """Consume every normalized row, retaining only the returnable prefix."""
     row_limit = runtime.config.server.limits.result_rows
     char_limit = runtime.config.server.limits.result_chars
-    row_limited = bool(row_limit and len(data) > row_limit)
-    selected = data[:row_limit] if row_limited else data
+    row_limited = bool(row_limit and total_rows > row_limit)
+    selected = []
     char_limited = False
-    returned_rows = len(selected)
-    if char_limit:
-        # Compact JSON array size: brackets, each encoded row, and separators.
-        # Encode each considered row once; never keep an oversized first row.
-        size, returned_rows = 2, 0
-        for row in selected:
-            encoded = to_json(row).decode("utf-8")
-            candidate = size + len(encoded) + bool(returned_rows)
+    sizing_failed = False
+    size, returned_rows = 2, 0  # Compact JSON array brackets.
+    for row in data:
+        if char_limited or sizing_failed or (row_limited and returned_rows == row_limit):
+            continue
+        if char_limit:
+            try:
+                candidate = size + len(to_json(row).decode("utf-8")) + bool(returned_rows)
+            except (TypeError, ValueError, OverflowError, RecursionError):
+                # Preserve precedence: normalization errors anywhere in the
+                # result must still be reported before JSON sizing failures.
+                sizing_failed = True
+                continue
             if candidate > char_limit:
                 char_limited = True
-                break
+                continue
             size = candidate
-            returned_rows += 1
-        selected = selected[:returned_rows]
+        selected.append(row)
+        returned_rows += 1
+    if sizing_failed:
+        raise ReadResultError()
     reasons = [name for name, active in (("row_limit", row_limited), ("char_limit", char_limited)) if active]
 
     return {
@@ -120,7 +119,7 @@ def _truncate_result(runtime, data: list, total_rows: int) -> dict[str, Any]:
 def _prepare_read_result(runtime, rows: list) -> dict[str, Any]:
     """The common read-result boundary for query, Query Skill and sample."""
     try:
-        result = _truncate_result(runtime, _serialize_result(rows), len(rows))
+        result = _truncate_result(runtime, map(_serialize_result, rows), len(rows))
     except ReadResultError:
         raise
     except (TypeError, ValueError, OverflowError, RecursionError):

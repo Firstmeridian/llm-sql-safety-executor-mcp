@@ -24,6 +24,9 @@ SQLite WAL auxiliary files may still involve filesystem writes.
 This does not verify business pool health, tables, Skill readiness or write privileges.
 Within a 30-second budget (shortened for a smaller MCP timeout), return
 connected/failed results and timeout/not_checked entries with connected=null.
+Pass include_timing=true to get elapsed_ms for completed probes only.
+The measurement includes setup, the check and cleanup together.
+This excludes queue time and cannot isolate network or SQL latency.
 Incomplete checks are not proof of connection failure. Report counts and
 all_connected cover only the selected scope; single returns one results entry.
 Underlying checks may continue cleaning up after the response; any new diagnostic

@@ -2,14 +2,14 @@
 
 [中文](QUERY_SKILL_RELOAD_ZH.md)
 
-After deploying Query Skill files, explicitly call `reload_skills()` to publish a
-validated catalog snapshot without restarting for supported definition updates.
-Ordinary business calls continue to use the published definitions.
+If this instance permits Query publication, call `reload_skills()` after
+deploying Query Skill files. The server validates and publishes a new catalog
+snapshot. Ordinary business calls continue to use the published definitions.
 
 ## Scope and prerequisites
 
 - Enable `skills.enabled=true` and deploy files to the configured Skill directory.
-  The default is `skill_type="query"`; the tool accepts no path, SQL or grant arguments.
+  The tool accepts no path, SQL or grant arguments.
 - Initial installation of the reload implementation requires restarting/recreating
   the service process, then refreshing the Host tool catalog and checking the
   actual consumer. Configuration refresh alone may reuse a healthy old process;
@@ -18,6 +18,30 @@ Ordinary business calls continue to use the published definitions.
   load the same directory into independent catalogs, without broadcast or snapshot
   synchronization. A parent session's success does not prove child visibility;
   publish and confirm separately in each relevant instance.
+
+### Check publication settings (v3.9.0a1)
+
+Run `sql-safety-executor config check --config /path/to/server.toml --json`
+and inspect `skills.publication`. With Skills enabled, omitting the entire
+`[skills.publication]` table preserves legacy Query publication. Adding the
+table defaults both switches to `false`. To allow only Query updates, use
+this setting in the referenced `skills.toml`.
+
+```toml
+[skills.publication]
+query = true
+mutation = false
+```
+
+These switches apply to the whole instance. They leave startup loading and
+execution permissions unchanged. The [generated demo](FIRST_USE.md) runs its
+report with both switches off, so there is no `reload_skills` tool. If only
+Mutation publication is available, the tool requires an explicit
+`skill_type="mutation"` and rejects an empty call.
+
+After changing configuration, restart the service and refresh the Host's tool
+catalog. Check the tool and its accepted arguments in the consuming session.
+The offline check only describes files on disk.
 
 ## Usage
 
@@ -28,7 +52,7 @@ Ordinary business calls continue to use the published definitions.
    reload_skills()
    ```
 
-   Query is the default. Use explicit [Mutation publication](MUTATION_SKILL_RELOAD.md)
+   Query is the default when allowed. Use explicit [Mutation publication](MUTATION_SKILL_RELOAD.md)
    when updating trusted Mutation entries.
 3. Check the change receipt and affected definitions as described below. When the
    task requires execution, use the new parameters for an authorized read.
@@ -73,10 +97,15 @@ comply with these caller obligations. Handle failures and lost responses below.
 
 ### Atomic publication and request snapshots
 
-Publish once after validation. Each MCP request retains one snapshot across awaits;
-new requests use the new one. In-flight references keep old snapshots, and removal
-does not immediately revoke admitted work. Ordinary calls perform no new file or
-database probe.
+Publish once after validation. Each MCP request retains one catalog snapshot
+across awaits. Direct Query Skill execution also gets its metadata and SQL
+from the same catalog. Removal does not revoke admitted work. Later requests
+on that instance see the new definition.
+
+The snapshot covers the Skill definition. Ordinary calls do not reread the
+definition files. Availability and execution still check the target and its
+policy. MySQL may need to open a connection to determine session semantics.
+Enabled schema readiness checks can also read current database metadata.
 
 Return process-local `revision`, `added/changed/removed`, preserved mutations and
 ignored new mutations. Identical definitions retain revision and caches.
@@ -87,6 +116,7 @@ does not become runtime instructions.
 
 | Situation | Result or action |
 | --- | --- |
+| Query publication disabled | The tool is absent or rejects Query input before scanning files. Check the instance settings and Host catalog. |
 | Candidate validation or publication failure | Return `query_reload_failed` with a safe reason and keep the old catalog; do not report success |
 | Concurrent reload | Return reason `reload_in_progress` |
 | Lost response | Inspect loaded details first; do not assume publication failed or retry automatically |

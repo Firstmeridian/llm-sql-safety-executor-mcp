@@ -1,5 +1,7 @@
 # v3.8 验收记录 · 2026-09-26
 
+> **2026-12-19 后续**　[v3.8.4 SQLite 3.55.0、跨版本文件和报表读取验收](V3_8_4_SQLITE_355_2026_12_19_ZH.md)。
+
 > **2026-10-01 后续：** 当前 MRTR 原生与协议验收状态见[补充记录](V3_8_MRTR_NATIVE_2026_10_01_ZH.md)。下文保留当时结果，不代表后续所有项目均未验收或均已通过。
 
 > **2026-09-27 更正验收范围：** 下文的 744 passed 是提交前的历史本地运行，未覆盖最后一次工具说明修改。提交 `1be44b4` 的 [GitHub Actions](https://github.com/Firstmeridian/llm-sql-safety-executor-mcp/actions/runs/36252844733) 实际为 1 failed、743 passed、4 skipped，类型检查、构建与 wheel 验证被跳过。“未推送触发”仅描述当时状态。后续修复和新验证见[外部评审处理记录](V3_8_REVIEW_FIXES_2026_09_27_ZH.md)，不回改下方历史结果。

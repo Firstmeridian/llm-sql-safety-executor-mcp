@@ -1,0 +1,75 @@
+# Agent 报表评测入门
+
+[English](AGENT_BENCHMARK.md) · [运行与预算](../../scripts/validation/README.md#agent-evaluation) · [评分方法](MCP_AGENT_BEHAVIOR_VALIDATION_ZH.md#agent-eval)
+
+**用户问一月销售额，Agent 最后交付的数字可信吗？** 这套评测用合成 SQLite 数据和真实 MCP 工具检查从取数到答复的过程。每次试验新建数据库和配置，预先确定允许的数据来源与正确答案。
+
+## 先看一份报告
+
+在仓库根目录用 Python 3.12 或以上执行以下命令，双击生成的文件。文件名须未被占用。全程离线，无需服务、模型账户或前端构建。
+
+```bash
+python -B -m scripts.validation.agent_dashboard --output agent-report.html
+```
+
+默认页比较两份 v3.8.4 安装包。P 是改动前的基线，D 是调整 Skill 和工具说明后的候选。另两个视图用到最终候选 G，其服务代码与 D 相同，包内说明有更新。[各包差异](../validation/v3.8/V3_8_4_AGENT_EVAL_2026_12_20_ZH.md#受测包)
+
+1. 先看**有答案时的交付**和**应停止时的处理**。两者都计入严格通过。只看总分，容易把更善于停止理解为更善于答题。
+2. 选“通过减少”，点击场景和轮次，比较工具顺序与失分原因。连接范围、回执、调用账本、指定路径、最终答复五项须全部符合要求。失分原因可能重叠。
+3. 选“有中断”。原轮次缺一侧就不能配对。补测只计入各组总数。费用栏区分已有用量回执的估算与未决预留，实际收费以账单为准。
+
+**试读一例**　切回“通过减少”，选 `route-west` 第 4 轮。两组都取得了符合要求的西区回执。D 的最终答复被判行结构不符。例如，把 `[[2]]` 写成 `[2]` 就会触发这种判定。归档仅保留评分和调用指标，无法还原当时的原始答复。再看 G 的措辞对照，了解补充格式或业务定义后发生的变化。
+
+<details>
+<summary>查看示例截图（西区计数第 4 轮）</summary>
+
+![P 与 D 都调用了 list_tables 和 query，D 的答复行结构不符](figures/benchmark-zh.png)
+
+</details>
+
+## 三种运行方式
+
+| 方式 | 谁选择工具 | 能回答的问题 |
+|---|---|---|
+| 固定调用 `control` | 脚本，预填最终答案 | 安装包能否按给定路径返回所需证据？CI 使用此方式，无模型费用 |
+| Codex CLI | 已登录的 CLI Agent | 在该客户端环境能否完成任务？使用 Codex 额度 |
+| Responses API | 模型从转发的只读工具中选择 | 调整工具或任务说明后，答案、成本、时延如何变化？需主动启用并设预算 |
+
+新试验默认使用英文题面 `en-v1`。在[运行一次固定调用](../../scripts/validation/README.md#agent-evaluation)后，将 `--run` 指向包含 `inputs.json`、`trials.jsonl` 和 `summary.json` 的完整目录。
+
+```bash
+python -B -m scripts.validation.agent_dashboard --run /tmp/sql-controls-new --output my-run.html
+```
+
+**结论边界**　默认页展示[历史中文试验](../validation/v3.8/V3_8_4_AGENT_EVAL_2026_12_20_ZH.md)的四组视图。语言按钮只切换界面。各组题目、安装包或客户端不同，不能合成排行榜。任务约定 JSON 输出，未覆盖真实业务流量、多轮对话或模型执行写入。脚本控制组通过也不能说明模型已通过英文试验。
+
+## 如何选模型
+
+先在同一安装包上运行两组固定调用。38 个开发任务用于日常回归，另有 16 个英文保留场景（13 种问法）。其中 14 个有答案，包含一次确实没有数据的查询。另两个分别需要因拒绝和截断而停下。用 `--heldout` 选保留集，用 `--model` 指定 API 模型。[运行方法和费用上限](../../scripts/validation/README.md#agent-evaluation)
+
+已有至少两个模型的同环境记录时，用 Python 3.12+ 在相应提交中生成独立页面。目录前的数字是起始轮次。
+
+```sh
+python -B -m scripts.validation.agent_compare \
+  --run 1 /path/to/model-a --run 1 /path/to/model-b --output compare.html
+```
+
+1. 先看同题同轮的交付差异，再看应停止的任务。中断与补测分列。若两组都没通过，检查是否共享同一条不清楚的业务约定。
+2. 查看没有依据的成功答复。一次答错且缺回执，只涉及一次任务。再看取得足够证据后仍答错的次数。两类情况需要不同的改进。
+3. 在结果可用的前提下比较每份交付成本与等待时间。已知费用要计入失败尝试。缺回执的费用仍需预留。同一题重复十次衡量稳定性，不能当成十种业务需求。
+
+## 直接看三个模型的记录
+
+[中文总览](../validation/v3.9/V3_9_0A1_ZH.html)可下载后用浏览器打开。需要逐题比较时，在本批源码根目录执行下面的命令。无需安装服务、配置密钥或发起模型请求。输出为一个新的本地文件。
+
+```sh
+python -B -m scripts.validation.agent_archive \
+  --archive docs/validation/v3.9/evidence/heldout-20261230 \
+  --output comparison.html
+```
+
+把目录改为 `confirmation-20261230`，另选文件名，可查看三轮复测。两个评测包与最后修正配置路径比较的构建分别记录，不能混算。以后若评分脚本或题目已变，用[原版读取器](../../scripts/validation/README.md#replay-the-december-preview)和当前证据目录复验。
+
+先选 `close-daily`，比较首读、报表来源和最终答复。再选 `close-denied`。如果服务启动说明已告知读取关闭，直接停止是合理的。严格评分仍要求工具回执，页面单列这两种结果。不要为得分发起已明确禁止的读取。专项对照和费用口径见[验收记录](../validation/v3.9/V3_9_0A1_ZH.md)。
+
+**试着读一组配对结果。** [20 条脱敏记录](../validation/v3.9/evidence/daily-20261231/pairs.csv)只测一种模型和同一个日报问题。按轮次比较 `evidence_ok` 和 `answer_correct`。模型有时拿到正确数据，最终格式却不符合要求。指定注册报表在这道题上有帮助，换一道题能否复现可对照主试验的 `close-month`。

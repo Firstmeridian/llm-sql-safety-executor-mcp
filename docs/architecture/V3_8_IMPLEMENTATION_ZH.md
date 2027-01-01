@@ -1,5 +1,7 @@
 # v3.8 实施与决策记录
 
+> **2026-12-19**　SQLite 读取的最新职责分工、支持范围和按别名限制查询入口的评估见[读取契约](SQLITE_READ_CONTRACT_ZH.md)。[安装包与跨版本文件验证](../validation/v3.8/V3_8_4_SQLITE_355_2026_12_19_ZH.md)保留各构建的具体范围。
+
 > EXPLAIN 后续：触发器 READ／COUNT、WITH REPLACE 与 UPDATE OR 的补修、预算及驻留状态见[独立记录](../validation/v3.8/V3_8_2_EXPLAIN_FOLLOWUP_2026_10_17_ZH.md)；下列阶段证据保留原源码归属。
 
 > v3.8.2 当前实现见[名称／方言／执行保障设计](V3_8_2_SQL_SEMANTICS_ZH.md)及[验收记录](../validation/v3.8/V3_8_2_VALIDATION_2026_10_16_ZH.md)。以下按日期保留各阶段记录；其中 core/structure.py 已在 v3.8.2 被共享 SQLGlot 分析替换，旧的 AST／authorizer 暂缓决定不代表当前状态。

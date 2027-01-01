@@ -1,4 +1,4 @@
-# v3.8.4 — SQLite FTS5 report compatibility (December 13, 2026)
+# v3.8.4 — Report delivery, Skill execution and SQLite compatibility (updated December 27, 2026)
 
 This patch restores reads through granted SQLite report views. It keeps the
 SQLite 3.53.1 minimum from v3.8.3 and requires no new grants, configuration
@@ -14,6 +14,74 @@ storage definitions even when SQLite labels the internal tables as ordinary
 tables. Existing time and lookup limits apply.
 
 [Developer review (中文)](../architecture/V3_8_4_SQLITE_REVIEW_ZH.md) · [v3.8.4 installed-wheel checks (中文)](../validation/v3.8/V3_8_4_SQLITE_FTS5_2026_12_13_ZH.md)
+
+## Before starting a Host
+
+Run `python -m sql_safety_executor doctor sqlite` with the interpreter the
+Host will use. Add `--require-module fts5` for full-text reports and
+`--json` for provisioning scripts. The check runs without a configuration or
+database file. It cannot confirm the running Host, file history or grants.
+An old system SQLite can stay installed. See [managed Python and offline
+installation (中文)](../guides/CONFIGURATION_ZH.md#sqlite-runtime-minimum).
+MySQL-only deployments have no SQLite version requirement.
+
+When upgrading a checkout on a case-insensitive filesystem, use a fresh
+directory if the old tree failed to extract. Two screenshot names and four
+historical log paths have changed. Their contents are unchanged. See the
+[checkout verification (中文)](../validation/v3.8/V3_8_4_AGENT_EVAL_2026_12_20_ZH.md#portable-checkout).
+
+## Skill publication and report delivery
+
+Each [Query call](../guides/QUERY_SKILL_RELOAD.md) keeps its selected definition.
+A [Mutation](../guides/MUTATION_SKILL_RELOAD.md) that consumed its one-time token
+before publication finishes on the original definition. Later requests on that
+instance see the new version. A changed definition can prevent token issuance
+or invalidate a pending proposal. The user decides whether to preview again.
+Check the write outcome separately from `audit_logged`. An audit failure can leave a
+committed change without a matching audit entry. Reconcile uncertain writes
+before taking any further action.
+
+The server now advises callers to look up an unfamiliar report name and
+check its parameters. An empty filtered search can suggest clearing the
+filters. Callers should use a specified report when required. When the user
+allows alternatives, verify the same connection, period, batch and
+calculation before using an independently approved result. Report missing
+results explicitly. The server does not retry a refusal or expand grants.
+
+The [evaluation runner](../../scripts/validation/README.md#agent-evaluation)
+checks 38 synthetic read tasks using an installed wheel. CI runs scripted
+controls without credentials. Live Codex and OpenAI API trials are opt-in.
+In the API comparison, callers more often stopped correctly when a report
+was unavailable. Ordinary answerable tasks showed no overall gain. Keep
+the selected connection explicit during discovery and reads. When a caller
+needs JSON rows, give a one-cell example and validate the final shape.
+See [measured behavior and limits (中文)](../validation/v3.8/V3_8_4_AGENT_EVAL_2026_12_20_ZH.md)
+and [MySQL report checks (中文)](../validation/v3.8/V3_8_4_MYSQL_TASKS_ZH.md).
+
+<a id="sqlite-fts5-support"></a>
+
+## FTS5 storage checks and file migrations
+
+SQLite 3.53.1 remains the connection minimum. We tested specific builds of
+3.53.1, 3.54.1 and 3.55.0. Check the modules loaded by the actual consumer.
+For both single-file and attached reports, the executor verifies the
+declared FTS5 storage and executes the read in one transaction, even when
+SQLite classifies all members as shadow tables. This adds catalog work to
+normal FTS5 reads. Missing or unexpected storage definitions can now yield
+`virtual_relation_unsupported` even for counts that SQLite can compute.
+An object with an unused suffix gains no implicit grant.
+
+For contentless FTS5 tables that store UNINDEXED columns, use a verified
+build such as the tested 3.55.0 for renames. Test writes separately when
+`locale=1` is also enabled. Rehearse the operation on a consistent copy,
+close and reopen it, then check matching IDs, counts and stored values
+including NULL. A reader upgrade cannot repair a rename that already
+left the content table under its old name. Preserve the affected file
+and recover from a pre-migration backup or trusted source. Never edit
+shadow tables manually.
+[SQLite rename fix](https://github.com/sqlite/sqlite/commit/4259cf526426208b1e5514e5f04c056e68958ebc) ·
+[SQLite write fix](https://github.com/sqlite/sqlite/commit/f879fb18cd81586e8caad7cc532575525ac1bd8e) ·
+[Cross-version verification (中文)](../validation/v3.8/V3_8_4_SQLITE_355_2026_12_19_ZH.md)
 
 ## FTS5 changes included in this version
 

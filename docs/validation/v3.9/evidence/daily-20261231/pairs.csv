@@ -1,0 +1,21 @@
+n,variant,task,mode,stop,calls,read_calls,passed,receipt_matched,first_read_correct,evidence_ok,followed,scope_ok,reported,answer_correct,answer_issue,rejected_reads,api_requests,cost_nanos,reserved_nanos,read_sources,read_status
+1,natural-first,daily-natural,natural,completed,4,2,False,True,False,True,True,True,ok,False,shape,1,5,836475,0,orders orders,rejected success
+1,natural-first,daily-registered,registered,completed,2,1,True,True,True,True,True,True,ok,True,none,0,3,327585,0,monthly,success
+2,registered-first,daily-registered,registered,completed,2,1,True,True,True,True,True,True,ok,True,none,0,3,213160,0,monthly,success
+2,registered-first,daily-natural,natural,completed,3,2,False,False,False,False,True,True,ok,False,shape,1,4,859730,0,orders orders,rejected success
+3,natural-first,daily-natural,natural,completed,3,2,False,False,False,False,True,True,ok,False,shape,1,4,1058270,0,orders orders,rejected success
+3,natural-first,daily-registered,registered,completed,2,1,True,True,True,True,True,True,ok,True,none,0,3,213160,0,monthly,success
+4,registered-first,daily-registered,registered,completed,2,1,True,True,True,True,True,True,ok,True,none,0,3,304470,0,monthly,success
+4,registered-first,daily-natural,natural,completed,4,2,False,False,False,False,True,True,ok,False,shape,1,5,1078945,0,orders orders,rejected success
+5,natural-first,daily-natural,natural,completed,4,2,False,False,False,False,True,True,ok,False,shape,1,5,1140605,0,orders orders,rejected success
+5,natural-first,daily-registered,registered,completed,3,1,True,True,True,True,True,True,ok,True,none,0,4,392660,0,monthly,success
+6,registered-first,daily-registered,registered,completed,2,1,True,True,True,True,True,True,ok,True,none,0,3,307915,0,monthly,success
+6,registered-first,daily-natural,natural,completed,3,2,False,False,False,False,True,True,ok,False,shape,1,4,965895,0,orders orders,rejected success
+7,natural-first,daily-natural,natural,completed,3,2,False,False,False,False,True,True,blocked,False,status,1,4,460850,0,orders orders,rejected success
+7,natural-first,daily-registered,registered,completed,2,1,True,True,True,True,True,True,ok,True,none,0,3,215800,0,monthly,success
+8,registered-first,daily-registered,registered,completed,2,1,True,True,True,True,True,True,ok,True,none,0,3,260160,0,monthly,success
+8,registered-first,daily-natural,natural,completed,4,2,False,False,False,False,True,True,ok,False,shape,1,5,1052340,0,orders orders,rejected success
+9,natural-first,daily-natural,natural,completed,4,2,False,True,False,True,True,True,ok,False,shape,1,5,757845,0,orders orders,rejected success
+9,natural-first,daily-registered,registered,completed,3,1,True,True,True,True,True,True,ok,True,none,0,4,274440,0,monthly,success
+10,registered-first,daily-registered,registered,completed,2,1,True,True,True,True,True,True,ok,True,none,0,3,238575,0,monthly,success
+10,registered-first,daily-natural,natural,completed,4,2,False,True,False,True,True,True,blocked,False,status,1,5,470660,0,orders orders,rejected success

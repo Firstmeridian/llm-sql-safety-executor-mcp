@@ -1,12 +1,13 @@
-"""Bounded real-MySQL read contracts in a newly owned disposable schema.
+"""Bounded real-MySQL read contracts in disposable schemas owned by this harness.
 
-Requires the same explicit fixture authorization as mysql_writes.py. Uses its
+Requires mysql_writes.py fixture permissions plus CREATE VIEW. Uses its
 ownership/cleanup helper, not its assertions or a project value-encoding oracle.
 No configured business tables, grants, global settings or private TOMLs change.
 """
 import argparse
 import asyncio
 import base64
+from contextlib import asynccontextmanager
 import gzip
 import json
 import os
@@ -16,10 +17,12 @@ import tempfile
 
 if __package__:
     from .input_identity import runtime_identity
+    from . import mysql_reports
+    from .mysql_writes import Fixture, client_mysql_settings
 else:
     from input_identity import runtime_identity
-
-from mysql_writes import Fixture
+    import mysql_reports
+    from mysql_writes import Fixture, client_mysql_settings
 
 
 def native_value(value):
@@ -28,13 +31,98 @@ def native_value(value):
     return value
 
 
-async def exercise(fixture, args, output):
+@asynccontextmanager
+async def open_client(fixture, args, transport_kind, mode, *, aliases, queries=None):
+    """Serve one set of reviewed queries through the specified client transport."""
     from fastmcp import Client
     from fastmcp.client.transports import StdioTransport
     from sql_safety_executor import create_server, load_config
-    from sql_safety_executor.mcp.bootstrap import prepare_framework
-    prepare_framework()
-    names = ['orders', 'facts', 'blobs', 'wide', 'order.data', 'order data']
+    with tempfile.TemporaryDirectory(prefix="stabilization-mysql-read-") as directory:
+        root = Path(directory)
+        config = root / "server.toml"
+        config.write_text(
+            'schema_version=1\n[files]\nconnections="connections.toml"\nskills="skills.toml"\n'
+            f'[server]\ndefault_connection="{next(iter(aliases))}"\n[tools]\ntable_summary=true\n'
+        )
+        mysql = fixture.config
+        password = root / "fixture-secret"
+        password.write_bytes(mysql.mysql_password.get_secret_value().encode())
+        password.chmod(0o600)
+        settings = client_mysql_settings(fixture)
+        blocks = ["schema_version=1"]
+        for alias, names in aliases.items():
+            declarations = ",".join("{name=" + json.dumps(name) + "}" for name in names)
+            blocks += [f'[connections.{alias}]', 'type="mysql"', 'read.mode="allowlist"',
+                       f'read.relations=[{declarations}]', 'mysql.password={file="fixture-secret"}']
+            blocks.extend(settings)
+        (root / "connections.toml").write_text("\n".join(blocks) + "\n")
+        (root / "skills.toml").write_text(
+            'schema_version=1\n[skills]\nenabled=true\ndirectory="skills"\n'
+            '[skills.readiness]\ncheck_schema=true\n[skills.audit]\npath="audit.jsonl"\n'
+        )
+        if queries is None:
+            mysql_reports.install_report(root)
+        else:
+            for name, sql in queries.items():
+                skill = root / "skills" / ("probe-" + name)
+                skill.mkdir(parents=True)
+                (skill / "skill_def.md").write_text(
+                    f'---\nname: probe-{name}\ntype: query\nsource: query.sql\nrisk: low\n'
+                    'description: Isolated read-contract fixture\nparams: {}\n---\n'
+                )
+                (skill / "query.sql").write_text(sql)
+        server = None
+        if transport_kind == "inprocess":
+            server = create_server(load_config(config))
+            transport = server
+        else:
+            environment = {k: os.environ[k] for k in ["LD_LIBRARY_PATH", "PATH"] if k in os.environ}
+            if args.source:
+                environment["PYTHONPATH"] = str(args.source.resolve())
+            transport = StdioTransport(command=sys.executable, args=["-m", "sql_safety_executor", "serve",
+                "--config", str(config)], cwd=str(root), env=environment)
+        try:
+            async with Client(transport, mode=mode, init_timeout=30, timeout=30) as client:
+                yield client
+        finally:
+            if server is not None:
+                server.gateway_runtime.close()
+
+
+async def call_tool(client, alias, tool, arguments):
+    reply = await client.call_tool(tool, {"connection_id": alias, **arguments}, raise_on_error=False)
+    assert not reply.is_error, (tool, "unexpected generic tool error")
+    value = reply.structured_content
+    assert isinstance(value, dict)
+    texts = [block.text for block in reply.content if getattr(block, "type", None) == "text"]
+    assert texts, (tool, "missing text receipt")
+    for text in texts:
+        assert mysql_reports.canonical(json.loads(text)) == mysql_reports.canonical(value)
+    return value
+
+
+async def exercise_reports(fixture, args, output):
+    output["report_server"] = mysql_reports.prepare_reports(fixture)
+    before = mysql_reports.ledger_rows(fixture)
+    runs = output["report_runs"] = []
+    for transport in ("inprocess", "stdio"):
+        for mode in ("auto", "legacy"):
+            aliases = {"monthly": ["orders"], "restricted": ["other"]}
+            async with open_client(fixture, args, transport, mode, aliases=aliases) as client:
+                calls = []
+                runs.append({"transport": transport, "mode": mode,
+                             "protocol": client.protocol_version, "calls": calls})
+                for case in mysql_reports.report_cases():
+                    value = await call_tool(client, case.alias, case.tool, case.arguments)
+                    calls.append({"connection_id": case.alias, "tool": case.tool,
+                                  "arguments": case.arguments, "result": value})
+    mysql_reports.check_report_runs(runs)
+    assert mysql_reports.ledger_rows(fixture) == before
+    output["report_ledger_unchanged"] = True
+
+
+async def exercise(fixture, args, output):
+    names = mysql_reports.TABLES
     with fixture.connect(autocommit=True) as db:
         with db.cursor() as cur:
             cur.execute('CREATE TABLE facts(b INT,a INT,n INT,doubled INT GENERATED ALWAYS AS(n*2) STORED,shifted INT GENERATED ALWAYS AS(n+3) VIRTUAL,PRIMARY KEY(a,b)) ENGINE=InnoDB')
@@ -47,17 +135,7 @@ async def exercise(fixture, args, output):
                 cur.execute('CREATE TABLE `' + name + '`(n INT) ENGINE=InnoDB')
                 cur.execute('INSERT INTO `' + name + '` VALUES(%s)', (value,))
 
-    sqls = {
-        'ordinary': 'SELECT n FROM facts',
-        'cte': 'WITH chosen AS(SELECT n FROM facts) SELECT n FROM chosen',
-        'generated': 'SELECT b,a,n,doubled,shifted FROM facts',
-        'binary': 'SELECT payload FROM blobs',
-        'empty': 'SELECT payload FROM blobs WHERE id<0',
-        'literal-dot': 'SELECT n FROM `order.data`',
-        'literal-space': 'SELECT n FROM `order data`',
-        'duplicate': 'SELECT 7 AS n,99 AS n',
-        'oversize': 'SELECT payload FROM wide',
-    }
+    sqls = mysql_reports.QUERIES
     oracle = {}
     with fixture.connect(autocommit=True) as db:
         with db.cursor() as cur:
@@ -83,70 +161,14 @@ async def exercise(fixture, args, output):
     before = fixture.observe()
     for transport_kind in ('inprocess', 'stdio'):
         for mode in ('auto', 'legacy'):
-            with tempfile.TemporaryDirectory(prefix='stabilization-mysql-read-') as directory:
-                root = Path(directory)
-                (root/'server.toml').write_text('schema_version=1\n[files]\nconnections="connections.toml"\nskills="skills.toml"\n[server]\ndefault_connection="fixture"\n[tools]\ntable_summary=true\n')
-                mysql = fixture.config
-                declarations = ','.join('{name='+json.dumps(name)+'}' for name in names)
-                private = ('schema_version=1\n[connections.fixture]\ntype="mysql"\nread.mode="allowlist"\nread.relations=['+declarations+']\n'+
-                           '\n'.join('mysql.'+k+'='+json.dumps(v) for k,v in {'host':mysql.mysql_host,'user':mysql.mysql_user,'database':fixture.schema}.items())+'\n'+
-                           'mysql.password={value='+json.dumps(mysql.mysql_password.get_secret_value() if mysql.mysql_password else '')+'}\n')
-                (root/'connections.toml').write_text(private); (root/'connections.toml').chmod(0o600)
-                (root/'skills.toml').write_text('schema_version=1\n[skills]\nenabled=true\ndirectory="skills"\n[skills.readiness]\ncheck_schema=true\n[skills.audit]\npath="audit.jsonl"\n')
-                for name, sql in sqls.items():
-                    skill = root/'skills'/('probe-'+name); skill.mkdir(parents=True)
-                    (skill/'skill_def.md').write_text('---\nname: probe-'+name+'\ntype: query\nsource: query.sql\nrisk: low\ndescription: Isolated read-contract fixture\nparams: {}\n---\n')
-                    (skill/'query.sql').write_text(sql)
-                server = None
-                if transport_kind == 'inprocess':
-                    server = create_server(load_config(root/'server.toml')); transport = server
-                else:
-                    environment = os.environ.copy(); environment.pop('PYTHONPATH', None)
-                    if args.source: environment['PYTHONPATH'] = str(args.source.resolve())
-                    transport = StdioTransport(command=sys.executable, args=['-m','sql_safety_executor','serve','--config',str(root/'server.toml')], cwd=str(root), env=environment)
-                try:
-                    async with Client(transport, mode=mode, init_timeout=30, timeout=30) as client:
-                        async def call(tool, arguments):
-                            result = await client.call_tool(tool, {'connection_id':'fixture', **arguments}, raise_on_error=False)
-                            assert not result.is_error, (tool, 'unexpected generic tool error')
-                            value = result.structured_content
-                            assert isinstance(value, dict)
-                            for block in result.content:
-                                if getattr(block, 'type', None) == 'text': assert json.loads(block.text) == value
-                            output['calls'].append({'transport':transport_kind,'mode':mode,'tool':tool,'arguments':arguments,'result':value,'text_structured_agree':True})
-                            return value
-                        listed = await call('list_skills', {'detail_level':'full'})
-                        assert len(listed['skills']) == len(sqls) and all(s['executable'] and s['schema_ready'] for s in listed['skills'])
-                        for name, sql in sqls.items():
-                            for tool, arguments in [('query', {'sql':sql}), ('execute_query_skill', {'skill_name':'probe-'+name,'params':{}})]:
-                                value = await call(tool, arguments)
-                                expected = oracle[name]
-                                for key, wanted in expected.items(): assert value.get(key) == wanted, (name, tool, key)
-                                assert value['success'] is (name != 'duplicate')
-                        for name in ['binary', 'literal-dot']:
-                            state = (await call('get_skill_detail', {'skill_name':'probe-'+name}))['skill']
-                            assert state['schema_ready'] and state['executable']
-                        for table, expected in [('blobs', [{'id':1,'payload':native_value(b'\x00\xff')}]), ('order.data',[{'n':13}]), ('order data',[{'n':17}])]:
-                            value = await call('sample', {'table_name':table,'limit':1})
-                            assert value['success'] and value['data'] == expected
-                        summary = await call('get_table_summary', {'table_name':'facts','exact_count':True})
-                        assert summary['success'] and summary['row_count'] == 1
-                        described = await call('describe_table', {'table_name':'facts'})
-                        assert described['success'] and len(described['columns']) == len(columns)
-                        assert [[c['column_name'],c['data_type'],c['nullable']] for c in described['columns']] == columns
-                        assert {c['column_name']:c['primary_key_position'] for c in described['columns'] if 'primary_key_position' in c} == positions
-                        catalog = await call('list_tables', {})
-                        assert {t['table_name'] for t in catalog['tables']} == set(names)
-                        full = await call('get_full_schema', {'detail_level':'full'})
-                        assert set(full['schema']) == set(names)
-                        compact = await call('get_full_schema', {'detail_level':'compact'})
-                        actual = {t['name']:g for g in compact['schema_groups'] for t in g['tables']}
-                        assert set(actual) == set(names)
-                        assert actual['facts']['primary_key'] == ['a','b']
-                        for sql, code in [('SELECT n FROM audit_log','table_access_denied'),('SELECT SLEEP(0)','expensive_function_denied'),('UPDATE orders SET n=99','read_only_required')]:
-                            assert (await call('query', {'sql':sql}))['error_code'] == code
-                finally:
-                    if server is not None: server.gateway_runtime.close()
+            async with open_client(fixture, args, transport_kind, mode, aliases={"fixture": names}, queries=sqls) as client:
+                for tool, arguments in mysql_reports.read_cases():
+                    value = await call_tool(client, "fixture", tool, arguments)
+                    output["calls"].append({
+                        "transport": transport_kind, "mode": mode, "tool": tool,
+                        "arguments": arguments, "result": value, "text_structured_agree": True,
+                    })
+    mysql_reports.check_read_calls(output["calls"], output["oracle"])
     assert fixture.observe() == before
     output['transactional_business_truth_unchanged'] = True
 
@@ -155,14 +177,27 @@ def run(args):
     if args.source: sys.path.insert(0, str(args.source.resolve()))
     import sql_safety_executor
     from sql_safety_executor import load_config
+    from sql_safety_executor.mcp.bootstrap import prepare_framework
+    if __package__:
+        from . import mysql_sessions
+    else:
+        import mysql_sessions
+    prepare_framework()
     package = Path(sql_safety_executor.__file__).resolve().parent
     assert package == args.source.resolve()/'sql_safety_executor' if args.source else package.is_relative_to(Path(sys.prefix))
     assert not args.output.exists()
-    output = {'passed':False, 'scope':'owned disposable MySQL schema only; real Client application packets, not full wire frames/model usage', 'calls':[]}
+    output = {'passed':False, 'scope':'owned disposable MySQL schemas only; real Client application packets, not full wire frames/model usage', 'calls':[]}
     args.output.parent.mkdir(parents=True, exist_ok=True)
     try:
-        with Fixture(load_config(args.config).connections[args.alias]) as fixture:
+        config = load_config(args.config).connections[args.alias]
+        with Fixture(config) as fixture:
             asyncio.run(exercise(fixture, args, output))
+            sessions = mysql_sessions.run(fixture.config)
+            output["native_inherited_mode"] = sessions["native_inherited_mode"]
+            output["sessions"] = sessions["records"]
+        with Fixture(config, empty_schema=True) as fixture:
+            asyncio.run(exercise_reports(fixture, args, output))
+        output["report_schema_removed"] = True
         output['disposable_schema_removed'] = True
         output['passed'] = True
     except BaseException as error:
@@ -171,7 +206,9 @@ def run(args):
     finally:
         output['resources'] = runtime_identity(package)
         args.output.write_bytes(gzip.compress(json.dumps(output, ensure_ascii=False, indent=2).encode(), mtime=0))
-    print(json.dumps({'passed':True,'calls':len(output['calls']),'schema_removed':True}))
+    print(json.dumps({"passed": True, "calls": len(output["calls"]), "schemas_removed": 2,
+                      "report_calls": sum(len(r["calls"]) for r in output["report_runs"]),
+                      "session_profiles": len(output["sessions"])}))
 
 
 if __name__ == '__main__':

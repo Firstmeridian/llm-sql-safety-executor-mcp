@@ -93,6 +93,9 @@ async def test_timeout_retains_workers_and_completed_results():
         assert report.results["slow1"].status == "timeout"
         assert report.results["slow1"].connected is None
         assert report.results["queued"].status == "not_checked"
+        assert report.results["fast"].elapsed_ms is not None
+        for alias in ("slow1", "queued"):
+            assert "elapsed_ms" not in report.results[alias].model_dump()
         assert not report.complete and not report.all_connected
         assert report.connected_count == 1
         assert peak == 4
@@ -380,7 +383,8 @@ async def test_mcp_schema_partial_results_routing_and_telemetry(server, monkeypa
         tools = {tool.name: tool for tool in await client.list_tools()}
         tool = tools["check_connection"]
         assert "check_connections" not in tools
-        assert set(tool.input_schema["properties"]) == {"scope", "connection_id"}
+        assert set(tool.input_schema["properties"]) == {"scope", "connection_id", "include_timing"}
+        assert tool.input_schema["properties"]["include_timing"]["default"] is False
         assert tool.input_schema["properties"]["scope"]["default"] == "single"
         assert tool.output_schema is not None
         assert tool.annotations is not None and tool.annotations.read_only_hint is True
@@ -392,10 +396,17 @@ async def test_mcp_schema_partial_results_routing_and_telemetry(server, monkeypa
         assert payload["complete"] and not payload["all_connected"]
         assert payload["results"]["ok"]["connected"] is True
         assert payload["results"]["bad"]["connected"] is False
+        assert all("elapsed_ms" not in check for check in payload["results"].values())
         diagnostics.ConnectionReport.model_validate(payload)
         assert isinstance(result.meta, dict)
         assert result.meta["connection_scope"] == "all"
         assert "connection_id" not in result.meta and "db_type" not in result.meta
+        timed = await client.call_tool("check_connection", {"scope": "all", "include_timing": True})
+        assert not timed.is_error
+        details = timed.structured_content
+        Draft202012Validator(tool.output_schema).validate(details)
+        assert all(check.pop("elapsed_ms") >= 0 for check in details["results"].values())
+        assert details == payload
         invalid = await client.call_tool("check_connection", {"scope": "all", "connection_ids": ["ok"]}, raise_on_error=False)
         assert invalid.is_error
     records = [json.loads(line) for line in (tmp_path / "telemetry.jsonl").read_text().splitlines()]
@@ -405,6 +416,15 @@ async def test_mcp_schema_partial_results_routing_and_telemetry(server, monkeypa
     assert "connection_id" not in record and "db_type" not in record
     assert str(tmp_path) not in json.dumps(records)
     assert 'check_connection(scope="all")' in server._CONNECTION_ROUTING_GUIDANCE
+
+
+@pytest.mark.parametrize("status", ["timeout", "not_checked"])
+def test_incomplete_probe_never_claims_worker_duration(status):
+    fields = dict(status=status, db_type="sqlite", connected=None)
+    schema = Draft202012Validator(diagnostics.IncompleteCheck.model_json_schema(mode="serialization"))
+    incomplete = diagnostics.IncompleteCheck.model_validate(fields).model_dump()
+    schema.validate(incomplete)
+    assert not schema.is_valid(dict(incomplete, elapsed_ms=0))
 
 
 @pytest.mark.asyncio

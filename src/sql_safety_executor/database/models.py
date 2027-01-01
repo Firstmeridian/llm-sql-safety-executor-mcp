@@ -84,3 +84,5 @@ class DatabaseConfig:
     sqlite_progress_handler_interval: int = 100
     idle_reclaim_enabled: bool = False
     idle_timeout_seconds: int = 1200
+    mysql_port: int | None = None
+    mysql_tls_ca: str | None = None

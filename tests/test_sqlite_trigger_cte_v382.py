@@ -227,7 +227,7 @@ async def test_trigger_explain_count_through_view(bundle, tmp_path, view_query, 
 
 @pytest.mark.parametrize("case", ["verified", "other-trigger", "shadowed-module", "ambiguous-trigger"])
 def test_schema_less_json_plan_read_requires_unambiguous_trigger_dependency(case):
-    context = DialectContext("sqlite", "main")
+    context = DialectContext("sqlite", default_schema="main")
     analysis = analyze_sql("EXPLAIN INSERT INTO orders VALUES(99)", context)
     policy = ConnectionPolicy(allowed_tables=frozenset({"orders", "audit_log", "response"}))
     with sqlite3.connect(":memory:") as native:

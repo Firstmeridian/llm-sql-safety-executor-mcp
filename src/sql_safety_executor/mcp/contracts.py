@@ -5,6 +5,63 @@ These are code-owned declarations, never deployment configuration.
 
 from typing import Any
 
+# Keep fields inside allOf so FastMCP 4 still exposes query's CallToolResult.data
+# as a dictionary. Column names and value types depend on the submitted SQL.
+_QUERY_OUTPUT_SCHEMA = {
+    "type": "object",
+    "required": ["success", "connection_id", "db_type"],
+    "allOf": [
+        {
+            "properties": {
+                "success": {"type": "boolean"},
+                "connection_id": {"type": "string"},
+                "db_type": {"type": "string"},
+                "query": {"type": "string"},
+                "data": {
+                    "type": "array",
+                    "items": {"type": "object", "additionalProperties": True},
+                    "description": (
+                        "Rows by column label. SQL NULL is null. Large integers, "
+                        "binary values and non-finite floats use $type tags."
+                    ),
+                },
+                "row_count": {"type": "integer", "minimum": 0, "description": "Rows returned."},
+                "total_rows": {"type": "integer", "minimum": 0, "description": "Rows fetched for this SQL."},
+                "truncated": {"type": "boolean"},
+                "error_code": {"type": "string"},
+                "error": {"type": "string"},
+                "hint": {"type": "string"},
+                "query_length": {"type": "integer", "minimum": 0},
+                "max_sql_length": {"type": "integer", "minimum": 1},
+            },
+        },
+        {
+            "if": {"properties": {"success": {"const": True}}},
+            "then": {
+                "required": ["query", "data", "row_count", "total_rows", "truncated", "truncation_note"],
+                "properties": {"error_code": False, "error": False},
+                "if": {"properties": {"truncated": {"const": True}}},
+                "then": {
+                    "required": ["truncation_reason"],
+                    "properties": {
+                        "truncation_reason": {"enum": ["row_limit", "char_limit", "row_limit+char_limit"]},
+                        "truncation_note": {"type": "string"},
+                    },
+                },
+                "else": {"properties": {"truncation_note": {"type": "null"}, "truncation_reason": False}},
+            },
+            "else": {
+                "required": ["error_code", "error"],
+                "properties": {
+                    "data": False, "row_count": False, "total_rows": False,
+                    "truncated": False, "truncation_note": False, "truncation_reason": False,
+                },
+            },
+        },
+    ],
+}
+
+
 TOOL_DEFINITIONS: dict[str, dict[str, Any]] = {
     "reload_skills": {
         "annotations": {
@@ -25,6 +82,7 @@ TOOL_DEFINITIONS: dict[str, dict[str, Any]] = {
         }
     },
     "query": {
+        "output_schema": _QUERY_OUTPUT_SCHEMA,
         "annotations": {
             "title": "Execute SQL Query",
             "read_only_hint": True,

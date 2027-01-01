@@ -1,6 +1,8 @@
 from __future__ import annotations
 import asyncio
 import logging
+from pathlib import Path
+import ssl
 import time
 from threading import RLock
 from typing import Any, cast
@@ -31,6 +33,26 @@ from .semantics import DialectContext, mysql_modes
 from .execution import operation_kind, operation_analysis
 from .transport import statement_text
 from .idle import IdleConnectionGuard, idle_operation
+
+
+class MySQLTLSDriverError(RuntimeError):
+    """The installed driver cannot require TLS on every connection."""
+
+
+def mysql_tls_context(cafile: str) -> ssl.SSLContext:
+    """Validate an explicit CA file offline and require a verified peer."""
+    import pymysql
+
+    # __version__ reports a mysqlclient compatibility version. Explicit SSL
+    # became REQUIRED (including on a server without TLS) in PyMySQL 1.2.
+    if tuple(int(part) for part in pymysql.VERSION[:3]) < (1, 2, 0):
+        raise MySQLTLSDriverError("mysql_tls_requires_pymysql_1_2")
+    if not Path(cafile).is_file():
+        raise ValueError("tls_ca_file_required")
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    context.load_verify_locations(cafile=cafile)
+    return context
+
 
 # Both definitions contain constants and the final SELECT has no FROM clause:
 # the probe never names or reads a physical table, even on case-sensitive servers.
@@ -238,9 +260,18 @@ class MySQLAdapter(DatabaseAdapter):
                 username=self._db_user,
                 password=self._db_password,
                 host=self._db_host,
+                port=self._config.mysql_port,
                 database=self._db_name,
                 query={"charset": "utf8mb4"},
             )
+
+            connect_args: dict[str, Any] = {
+                "connect_timeout": self._connect_timeout_seconds,
+                "read_timeout": self._query_timeout_seconds,
+                "write_timeout": self._query_timeout_seconds,
+            }
+            if self._config.mysql_tls_ca is not None:
+                connect_args["ssl"] = mysql_tls_context(self._config.mysql_tls_ca)
 
             # Create engine with connection pooling
             # Reference: SQLAlchemy QueuePool for MySQL
@@ -263,11 +294,7 @@ class MySQLAdapter(DatabaseAdapter):
                 pool_logging_name=_adapter_logging_name(
                     "mysql_adapter_pool", self._connection_id
                 ),
-                connect_args={
-                    "connect_timeout": self._connect_timeout_seconds,
-                    "read_timeout": self._query_timeout_seconds,
-                    "write_timeout": self._query_timeout_seconds,
-                },
+                connect_args=connect_args,
             )
             # Read and write paths can reuse the Engine without calling connect().
             event.listen(engine, "connect", self._initialize_session, insert=True)

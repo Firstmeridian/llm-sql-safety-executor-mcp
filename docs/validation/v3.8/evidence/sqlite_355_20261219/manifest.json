@@ -1,0 +1,494 @@
+{
+  "date": "2026-12-19",
+  "scope": "Local, installed v3.8.4 wheel and synthetic files. No hosted or deployment result.",
+  "minimum_sqlite": "3.53.1",
+  "baseline_commit": "cf5990b1d880ffd55f2edd5589689245a8ec24a0",
+  "baseline_sha256": "0ddaef76a49ee4d773be6d961820703a5dddbc2bd8cf6490802135b45bcfafd6",
+  "wheel": "llm_sql_safety_executor_mcp-3.8.4-py3-none-any.whl",
+  "wheel_sha256": "7e1c0536c5a907e6c54fa28d7a3610e0f45094c829e59ca239beed3f2feedeb5",
+  "digest_note": "Structured hashes use SHA-256 over ASCII JSON with sorted keys and compact separators. Test IDs are a sorted list of JUnit classname::name strings.",
+  "before_355": {
+    "passed": 560,
+    "failed": 6,
+    "skipped": 0,
+    "test_ids_sha256": "5f0ae840b4c0e3c2b1218199304f9b11acaf81f7f00a4ad639034d18421f3426"
+  },
+  "separate_rule_and_refactor": {
+    "3.53.1": {
+      "matched_tests": 752,
+      "test_ids_sha256": "dcf2be2abe7a560f6a9bd829355e323b02856165e629bb8406c9ead13a3f3b64"
+    },
+    "3.54.1": {
+      "matched_tests": 752,
+      "test_ids_sha256": "dcf2be2abe7a560f6a9bd829355e323b02856165e629bb8406c9ead13a3f3b64"
+    },
+    "3.55.0": {
+      "matched_tests": 756,
+      "test_ids_sha256": "136c6db1626310c4321f6ca97caa156655a06d033c9829e6b5db12072d654cc1"
+    }
+  },
+  "unchanged_six": {
+    "3.53.1": {
+      "failed_before": 0,
+      "passed_after": 6,
+      "test_ids_sha256": "ae3c58e5019dea44bb99d7788c25a08696cfbb3ed555f1b47e67555642c348b1"
+    },
+    "3.54.1": {
+      "failed_before": 0,
+      "passed_after": 6,
+      "test_ids_sha256": "ae3c58e5019dea44bb99d7788c25a08696cfbb3ed555f1b47e67555642c348b1"
+    },
+    "3.55.0": {
+      "failed_before": 6,
+      "passed_after": 6,
+      "test_ids_sha256": "ae3c58e5019dea44bb99d7788c25a08696cfbb3ed555f1b47e67555642c348b1"
+    }
+  },
+  "installed_suites": {
+    "3.53.1": {
+      "passed": 763,
+      "failed": 0,
+      "skipped": 0,
+      "test_ids_sha256": "46cc06fa34347bc515b6faebc46f4338050e13b2391dc7c1547810a1f5d7d7f3",
+      "source": "2026-05-05 10:34:17 c88b22011a54b4f6fbd149e9f8e4de77658ce58143a1af0e3785e4e6475127e9",
+      "modules": [
+        "dbstat",
+        "fts3",
+        "fts3tokenize",
+        "fts4",
+        "fts4aux",
+        "fts5",
+        "fts5vocab",
+        "geopoly",
+        "rtree",
+        "rtree_i32"
+      ],
+      "members": 93,
+      "sqlite": "3.53.1",
+      "python": "3.12.14"
+    },
+    "3.54.1": {
+      "passed": 763,
+      "failed": 0,
+      "skipped": 0,
+      "test_ids_sha256": "46cc06fa34347bc515b6faebc46f4338050e13b2391dc7c1547810a1f5d7d7f3",
+      "source": "2026-10-16 14:45:20 555e07ef33f69a0957d24d8e555b702464a131d6f1607f4c3c1e4551e8e6ca76",
+      "modules": [
+        "dbstat",
+        "fts3",
+        "fts3tokenize",
+        "fts4",
+        "fts4aux",
+        "fts5",
+        "fts5vocab",
+        "geopoly",
+        "rtree",
+        "rtree_i32"
+      ],
+      "members": 93,
+      "sqlite": "3.54.1",
+      "python": "3.12.3",
+      "library_sha256": "6a430d60ac678b9ab5b9c1f349d24d3a97dda6f2c5ffe1dd8e82a72dfa9309e6"
+    },
+    "3.55.0": {
+      "passed": 767,
+      "failed": 0,
+      "skipped": 0,
+      "test_ids_sha256": "1b28ad47690a9c56d494706ce7593a31250f9fda20d675682a0ee16e20ca109f",
+      "source": "2026-12-07 14:18:39 c63252be05c68d554991a6c822b67595ea358916c16f2c27d1c611000e56a985",
+      "modules": [
+        "dbstat",
+        "fts3",
+        "fts3tokenize",
+        "fts4",
+        "fts4aux",
+        "fts5",
+        "fts5vocab",
+        "geopoly",
+        "rtree",
+        "rtree_i32"
+      ],
+      "members": 93,
+      "sqlite": "3.55.0",
+      "python": "3.12.3",
+      "library_sha256": "f2654d96940bc9a8d3a3777ecd9dfa80a4e2f485e55f7e876da92d05a0e1838b"
+    },
+    "3.54.1-lean": {
+      "passed": 706,
+      "failed": 0,
+      "skipped": 57,
+      "test_ids_sha256": "46cc06fa34347bc515b6faebc46f4338050e13b2391dc7c1547810a1f5d7d7f3",
+      "source": "2026-10-16 14:45:20 555e07ef33f69a0957d24d8e555b702464a131d6f1607f4c3c1e4551e8e6ca76",
+      "modules": [
+        "fts5",
+        "fts5vocab",
+        "rtree",
+        "rtree_i32"
+      ],
+      "members": 93,
+      "sqlite": "3.54.1",
+      "python": "3.12.3",
+      "library_sha256": "4285e23c4a51250b1862e5067c6af7182898443f84b31567120904de89f216b2"
+    }
+  },
+  "report_replay": {
+    "3.53.1": {
+      "native": 170,
+      "retained_view_scope_unresolved": {
+        "table-same-outer": 7,
+        "table-same-intermediate": 7,
+        "table-same-view-local-cte": 7,
+        "one-schema-same-view-local-cte": 7
+      },
+      "changed": 0,
+      "compared_fields": [
+        "case",
+        "form",
+        "grants",
+        "sql",
+        "native",
+        "adapter",
+        "query"
+      ],
+      "results_sha256": "4970db65fa39b058e8d6ce5f26521586f3068a15fc8dcd7fbc8b3323e71dd795"
+    },
+    "3.54.1": {
+      "native": 170,
+      "retained_view_scope_unresolved": {
+        "table-same-outer": 7,
+        "table-same-intermediate": 7,
+        "table-same-view-local-cte": 7,
+        "one-schema-same-view-local-cte": 7
+      },
+      "changed": 0,
+      "compared_fields": [
+        "case",
+        "form",
+        "grants",
+        "sql",
+        "native",
+        "adapter",
+        "query"
+      ],
+      "results_sha256": "4970db65fa39b058e8d6ce5f26521586f3068a15fc8dcd7fbc8b3323e71dd795"
+    },
+    "3.55.0": {
+      "native": 170,
+      "retained_view_scope_unresolved": {
+        "table-same-outer": 7,
+        "table-same-intermediate": 7,
+        "table-same-view-local-cte": 7,
+        "one-schema-same-view-local-cte": 7
+      },
+      "changed": 0,
+      "compared_fields": [
+        "case",
+        "form",
+        "grants",
+        "sql",
+        "native",
+        "adapter",
+        "query"
+      ],
+      "results_sha256": "4970db65fa39b058e8d6ce5f26521586f3068a15fc8dcd7fbc8b3323e71dd795"
+    }
+  },
+  "file_exchange": {
+    "3.53.1": {
+      "reader_native_matches": 30,
+      "reader_rejections_for_incomplete_storage": 4,
+      "writer_insert_errors": 2,
+      "reader_results_sha256": "cb81669ebfd7ac6a976a438bd6a8ce7b8a460a71d269878d192d61063eb1efdf"
+    },
+    "3.54.1": {
+      "reader_native_matches": 30,
+      "reader_rejections_for_incomplete_storage": 4,
+      "writer_insert_errors": 2,
+      "reader_results_sha256": "01643e3f492a0bce0a53ab9dd5f850ff8d7f7626c1191e4d870a1fb1a90f4ba5"
+    },
+    "3.55.0": {
+      "reader_native_matches": 30,
+      "reader_rejections_for_incomplete_storage": 4,
+      "writer_insert_errors": 0,
+      "reader_results_sha256": "2b12c373812cd0bc63b608cf47b6d47228ac24b4839a3776d97af9e31c71627b"
+    }
+  },
+  "synthetic_reports": {
+    "3.53.1": {
+      "healthy": 5,
+      "altered_refused": 4,
+      "direct_denials": 54,
+      "stdio_correct": 40,
+      "stdio_conflict_rejected": 4,
+      "route_trials": 48,
+      "in_process_calls": {
+        "business_result": 72,
+        "table_access_denied": 16,
+        "read_disabled": 72,
+        "virtual_relation_unsupported": 56
+      },
+      "trial_results_sha256": "3c54bee4848065316e34614fa3f050658d40d922d82b61c6f29785f5066fb282"
+    },
+    "3.54.1": {
+      "healthy": 5,
+      "altered_refused": 4,
+      "direct_denials": 54,
+      "stdio_correct": 40,
+      "stdio_conflict_rejected": 4,
+      "route_trials": 48,
+      "in_process_calls": {
+        "business_result": 72,
+        "table_access_denied": 16,
+        "read_disabled": 72,
+        "virtual_relation_unsupported": 56
+      },
+      "trial_results_sha256": "3c54bee4848065316e34614fa3f050658d40d922d82b61c6f29785f5066fb282"
+    },
+    "3.55.0": {
+      "healthy": 5,
+      "altered_refused": 4,
+      "direct_denials": 54,
+      "stdio_correct": 40,
+      "stdio_conflict_rejected": 4,
+      "route_trials": 48,
+      "in_process_calls": {
+        "business_result": 72,
+        "table_access_denied": 16,
+        "read_disabled": 72,
+        "virtual_relation_unsupported": 56
+      },
+      "trial_results_sha256": "3c54bee4848065316e34614fa3f050658d40d922d82b61c6f29785f5066fb282"
+    }
+  },
+  "declarations": {
+    "3.53.1": {
+      "header_native_matched": 8208,
+      "headers_rejected_by_sqlite": 432,
+      "readable": 496,
+      "conflicting_repeats_refused": 32,
+      "native_ddl_errors": 48,
+      "native_insert_errors": 2
+    },
+    "3.54.1": {
+      "header_native_matched": 8208,
+      "headers_rejected_by_sqlite": 432,
+      "readable": 496,
+      "conflicting_repeats_refused": 32,
+      "native_ddl_errors": 48,
+      "native_insert_errors": 2
+    },
+    "3.55.0": {
+      "header_native_matched": 8208,
+      "headers_rejected_by_sqlite": 432,
+      "readable": 498,
+      "conflicting_repeats_refused": 32,
+      "native_ddl_errors": 48,
+      "native_insert_errors": 0
+    }
+  },
+  "restores": {
+    "3.53.1": {
+      "original_online_backup_vacuum_into": 81,
+      "cli_dump_restored": 20
+    },
+    "3.54.1": {
+      "original_online_backup_vacuum_into": 81,
+      "cli_dump_restored": 20
+    },
+    "3.55.0": {
+      "original_online_backup_vacuum_into": 81,
+      "cli_dump_restored": 20
+    }
+  },
+  "additional_355_tool_calls": 72,
+  "python_iterdump_then_executescript": {
+    "failed_to_restore": 27,
+    "creators": {
+      "3.45.1": 5,
+      "3.53.1": 7,
+      "3.54.1": 7,
+      "3.55.0": 8
+    },
+    "first_failing_statement": "INSERT INTO \"docs\""
+  },
+  "performance": {
+    "unit": "microseconds per call, warm direct adapter, median of 32 paired batches of 15 reads each",
+    "3.53.1": {
+      "ordinary": {
+        "baseline": 880.39,
+        "candidate": 867.46,
+        "paired_delta": -10.27
+      },
+      "fts-detail": {
+        "baseline": 1906.71,
+        "candidate": 2179.43,
+        "paired_delta": 338.53
+      },
+      "fts-count": {
+        "baseline": 1917.04,
+        "candidate": 2260.52,
+        "paired_delta": 347.69
+      },
+      "fts-rank": {
+        "baseline": 1797.96,
+        "candidate": 2168.86,
+        "paired_delta": 297.73
+      }
+    },
+    "3.55.0": {
+      "ordinary": {
+        "baseline": 1082.51,
+        "candidate": 1044.53,
+        "paired_delta": -20.19
+      },
+      "fts-detail": {
+        "baseline": 2020.32,
+        "candidate": 2453.62,
+        "paired_delta": 448.88
+      },
+      "fts-count": {
+        "baseline": 1991.69,
+        "candidate": 2450.93,
+        "paired_delta": 459.19
+      },
+      "fts-rank": {
+        "baseline": 2255.09,
+        "candidate": 2708.27,
+        "paired_delta": 432.88
+      }
+    }
+  },
+  "apps": {
+    "frontend_passed": 21,
+    "chromium_simulated_host_passed": 24,
+    "real_host": "unverified"
+  },
+  "interleaved_columns": {
+    "3.53.1": {
+      "creator_populated": 8,
+      "creator_files": 20,
+      "reader_cases": 120,
+      "calls_per_case": 2,
+      "results_sha256": "fce2a1025bab5a05663371f2295800d3d60ba61b94208bcc6572035dc463785b"
+    },
+    "3.54.1": {
+      "creator_populated": 8,
+      "creator_files": 20,
+      "reader_cases": 120,
+      "calls_per_case": 2,
+      "results_sha256": "ae74c53e7944a2df1dd1456ebc7f372e7a870fb709ae6acba387c731a2fba24c"
+    },
+    "3.55.0": {
+      "creator_populated": 20,
+      "creator_files": 20,
+      "reader_cases": 120,
+      "calls_per_case": 2,
+      "results_sha256": "8194d1d8383ddcdd0c9b127a2197928447c8af0fdc6406b1129c450c3a1e4987"
+    }
+  },
+  "bundled_monthly_skill": {
+    "3.53.1": {
+      "successful_calls": 24,
+      "withheld": 12,
+      "results_sha256": "2955b85b47cb01f86eb348880372eb8bdaeb40b222a9e6ec0b4f467948b526b5",
+      "inputs": {
+        "skill_def.md": "54469f969f2464973777b5db3a7a8182c95fe5a229b4716c2cc4e10aaa9527e4",
+        "query.sql": "9d0931eabf95ba88019f4d5f78e065514c371711ccd4e29daa95ac76b33da59a"
+      }
+    },
+    "3.54.1": {
+      "successful_calls": 24,
+      "withheld": 12,
+      "results_sha256": "2955b85b47cb01f86eb348880372eb8bdaeb40b222a9e6ec0b4f467948b526b5",
+      "inputs": {
+        "skill_def.md": "54469f969f2464973777b5db3a7a8182c95fe5a229b4716c2cc4e10aaa9527e4",
+        "query.sql": "9d0931eabf95ba88019f4d5f78e065514c371711ccd4e29daa95ac76b33da59a"
+      }
+    },
+    "3.55.0": {
+      "successful_calls": 24,
+      "withheld": 12,
+      "results_sha256": "2955b85b47cb01f86eb348880372eb8bdaeb40b222a9e6ec0b4f467948b526b5",
+      "inputs": {
+        "skill_def.md": "54469f969f2464973777b5db3a7a8182c95fe5a229b4716c2cc4e10aaa9527e4",
+        "query.sql": "9d0931eabf95ba88019f4d5f78e065514c371711ccd4e29daa95ac76b33da59a"
+      }
+    }
+  },
+  "release": {
+    "time_utc": "2026-12-19T08:51:02.187971+00:00",
+    "sqlite": "3.53.1",
+    "checks": {
+      "fast": "passed",
+      "sqlite_semantics": "passed",
+      "sqlite_reads": "passed",
+      "sqlite_writes": "passed",
+      "mysql_writes": "passed",
+      "mysql_unknown": "passed",
+      "mysql_reads": "passed"
+    },
+    "pytest_passed": 4550,
+    "pytest_skipped": 4,
+    "mysql_integration_passed": 4,
+    "mysql_version": "8.0.46-0ubuntu0.24.04.5",
+    "disposable_schemas_remaining": 0,
+    "files_verified": 14,
+    "below_floor_sqlite": "3.45.1",
+    "mysql_mixed_and_mysql_only": 7,
+    "inputs": {
+      "runtime": {
+        "files": 89,
+        "sha256": "a6c2555c5c36aa0e30123b27ea4746a2eee16fcbaeac3c13554a7d41429e6637"
+      },
+      "validation": {
+        "files": 176,
+        "sha256": "4baecddf8d26c9f1b268cf4a7df86b273ae11f8ed9b1038d2f4a7f642428a6d1"
+      },
+      "dependency_files": {
+        "files": 2,
+        "sha256": "b0dd1785093bed8ca0c5e5842b3d9b2b458d27a5bb46c3044e607bd4c4158ec2"
+      }
+    },
+    "calls": {
+      "sqlite_semantics": 130,
+      "sqlite_reads": 74,
+      "sqlite_writes": 216,
+      "mysql_writes": 36,
+      "mysql_unknown": 12,
+      "mysql_reads": 128
+    }
+  },
+  "product_only_snapshot": {
+    "time_utc": "2026-12-19T09:01:27.239503+00:00",
+    "checks": {
+      "fast": "passed",
+      "sqlite_semantics": "passed",
+      "sqlite_reads": "passed",
+      "sqlite_writes": "passed",
+      "mysql_writes": "passed",
+      "mysql_unknown": "passed",
+      "mysql_reads": "passed"
+    },
+    "pytest_passed": 4550,
+    "pytest_skipped": 4,
+    "same_pytest_ids": true,
+    "mysql_integration_passed": 4,
+    "disposable_schemas_remaining": 0,
+    "files_verified": 14,
+    "omitted_ignored_file": "skills/SKILLS.md",
+    "inputs": {
+      "runtime": {
+        "files": 89,
+        "sha256": "a6c2555c5c36aa0e30123b27ea4746a2eee16fcbaeac3c13554a7d41429e6637"
+      },
+      "validation": {
+        "files": 175,
+        "sha256": "e30a9f0d5ef373e3fe93dfaa6bf84e10af71d5da37f51c86bd2468747d6b61fd"
+      },
+      "dependency_files": {
+        "files": 2,
+        "sha256": "b0dd1785093bed8ca0c5e5842b3d9b2b458d27a5bb46c3044e607bd4c4158ec2"
+      }
+    }
+  }
+}

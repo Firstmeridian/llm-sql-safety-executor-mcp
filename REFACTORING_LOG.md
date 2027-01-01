@@ -2,7 +2,7 @@
 
 English | [中文](REFACTORING_LOG_ZH.md)
 
-**Date:** December 2, 2025 (Updated December 13, 2026)
+Created December 2, 2025. Updated December 31, 2026.
 
 ## Overview
 
@@ -11,6 +11,115 @@ This log records refactoring, design decisions, trade-offs and validation from t
 Commit `d26c439` records the v3.8.2 sqlparse retirement and release-input fingerprints. Commit `631e0a5` records the v3.8.3 Apps work. Subsequent commits through `d259cf0` record the SQLite aggregate fixes and runtime floor. Version 3.8.4 groups the FTS5 work tested in successive v3.8.3 development builds. Each validation result belongs to the build and runtime named in its report.
 
 The project is not formally released. Prefer a simpler supported design over hypothetical historical callers, and propose material compatibility changes for the maintainer's decision. The present Legacy protocol path is a measured workaround for the actual Host, not an old-package/SDK compatibility promise. Both language editions should track current decisions without overwriting sealed evidence.
+
+## v3.9.0a1 from installation to report delivery (December 30–31, 2026)
+
+- Build on v3.8.4 at `99ab243`. [First use](docs/guides/FIRST_USE.md) covers pip or uv with a local wheel and a locked uv checkout. A new read-only folder supplies the demo, data and monthly Skill. Temporary stdio checks daily amounts and an empty month. Check actual client use separately.
+- Use the same loader for machine-readable checks, configuration comparisons and client entries. The demo disables both publication kinds. Omission retains legacy behavior. [MySQL endpoints](docs/validation/v3.9/MYSQL_ENDPOINT_ZH.md) accept a port and verified TLS. Completed probes include worker time only on request to preserve the earlier response shape.
+- Describe query results on both protocols and preserve precise counts and value tags. Following the [cursor study](docs/validation/v3.9/READ_RESOURCES_ZH.md), retain fewer [normalized copies](docs/validation/v3.9/READ_PREFIX_ZH.md). Compare [discovery costs](docs/validation/v3.9/SKILL_DISCOVERY_ZH.md) and provide a [local draft check](docs/guides/QUERY_SKILL_DRAFT.md).
+- Keep the earlier [evaluation](docs/guides/AGENT_BENCHMARK.md) and add 16 English closing scenarios. CI runs scripted controls. Offline comparisons match task and round and distinguish wrong claims, evidence gaps, interruptions and cost. See [preview notes](docs/releases/RELEASE_NOTES_v3_9.md).
+
+A first CI run exposed equivalent paths with different spellings under macOS and Windows. Compare configuration file identity, retain the venv launcher, and check non-ASCII paths in actual console scripts. Keep CLI diagnostics available when the interpreter lacks SQLite. Resolve a password file once and preserve the field error on invalid paths.
+
+After a successful initialization, the next commands use the current environment's absolute interpreter. Stop on a failed initialization to avoid exporting an old database entry. MySQL-only users also check the version and leave the checkout before skipping the demo.
+
+Two fresh agents waited for a temporary stdio check on a machine where Unix socket notifications were denied. Diagnose that condition before starting the session. For dedicated Codex trials, `sql-safety-executor config host --config my-demo/server.toml --format codex --codex-required` prints an optional alternative that waits for this service. Everyday entries remain optional.
+
+Limit the sdist to build, documentation and validation inputs. Use the corresponding Git checkout for historical attachments. CI [checks](scripts/validation/distribution.py) source membership and bytes along with the complete runtime inventory in the wheel.
+
+`config plan` now compares the actual paths loaded for `files.connections` and `files.skills`. Identical references in sibling installations had hidden the change of files. Tests check both directions, including two spellings of the same path. Only `config explain` shows the paths. The checkout example exposes two existing tables, while `init demo` registers a monthly report. Keep the generated service name and configuration path together.
+
+## v3.9.0a1 first-use and report delivery study (December 31, 2026)
+
+The [offline report](docs/validation/v3.9/V3_9_0A1_ZH.html) compares installation routes, models and individual tasks. The [record](docs/validation/v3.9/V3_9_0A1_ZH.md) distinguishes setup and client trials from ten paid rounds on one wheel and three on a second. We checked installation, protocols, scripted tasks and rollback on the final build. The paid comparisons apply to the earlier builds.
+
+The [first database check](scripts/validation/first_database.py) launches the generated client entry, then checks a daily report with missing amounts, a zero and an empty month. CI runs the SQLite path. A separate local run exercised the same task through a disposable MySQL server with a non-default port and a trusted CA.
+
+Replay both redacted archives in CI with the original scorer. In a separate [December study](scripts/validation/agent_daily.py), Luna delivered ten of ten answers when asked to use the registered monthly report. Given only the business goal, three trials obtained sufficient evidence but none delivered the required answer. Keep the paired study out of the held-out scores.
+
+## v3.8.4 benchmark review and product plan (December 29, 2026)
+
+The [offline dashboard](docs/guides/AGENT_BENCHMARK.md) separates delivery,
+correct stops and interruptions. New trials use English prompts (`en-v1`).
+The archived Chinese trials remain reproducible. Scripted controls check
+tool behavior. Model results stay separate by prompt set and runner.
+The [review](docs/validation/v3.8/V3_8_4_BENCHMARK_REVIEW_2026_12_29_ZH.md)
+found that seven inventory tasks contributed more than the overall net gain.
+The [product plan](docs/architecture/PRODUCT_ROADMAP_ZH.md) prioritizes
+independent tasks and first use. The service and its version are unchanged.
+
+## v3.8.4 CI evidence and shared cache after `50f96ef` (December 27, 2026)
+
+Both contract archives for `50f96ef` passed digest and per-test checks.
+The runners flagged the uploader's Node 20 dependency and three jobs
+competed to save the same uv cache. Pin both uploads to the Node 24
+[v7.0.2 action](https://github.com/actions/upload-artifact/releases/tag/v7.0.2)
+and retain the artifact names, paths and upload steps on failure.
+Only `validate`, which installs the full development group, saves the
+cache. The SQLite and release jobs can restore it and download dependencies
+on a cache miss, including when run independently.
+
+## v3.8.4 Runtime checks, Skill execution and report delivery after `5ec4b12` (December 27, 2026)
+
+**Deployment.** Keep the SQLite 3.53.1 floor. Run
+`python -m sql_safety_executor doctor sqlite` with the deployment interpreter
+before starting a Host. Check optional modules for the actual workload. A
+[separate interpreter and environment (中文)](docs/guides/CONFIGURATION_ZH.md#sqlite-runtime-minimum)
+cost disk space but can be upgraded or rolled back independently. Connection
+acquisition still checks the loaded runtime. A same-version installation can
+leave the previous build in place. Verify the wheel in a fresh environment.
+[Offline trials and rollback (中文)](docs/validation/v3.8/V3_8_4_AGENT_EVAL_2026_12_20_ZH.md#same-version)
+
+**Checkout.** Rename screenshots with invalid Windows names and historical
+logs that differ only by case. CI checks tracked paths. Git attributes keep
+text line endings stable. Include these attributes, both READMEs and
+the license in release fingerprints. Compare [Windows checkout bytes with
+Linux originals (中文)](docs/validation/v3.8/V3_8_4_AGENT_EVAL_2026_12_20_ZH.md#portable-checkout).
+
+**Queries.** Catalog discovery separates file consistency checks from Query
+and Mutation loading. Reuse static analysis for matching templates and dialect
+contexts. Recheck target, grants and readiness on each request. Direct service
+calls now resolve metadata and SQL from the same publication. The existing MCP
+snapshot middleware remains in place.
+
+**Writes.** Separate validation, preview, admitted execution and receipts.
+An admitted write finishes on its selected definition. Publication can still
+invalidate outstanding previews. A failure while preparing a preview receipt
+revokes that new token. An audit failure preserves the known or uncertain
+transaction outcome. Callers still need to reconcile lost responses.
+
+**Delivery.** Explain how to discover a registered report, handle refusals
+and verify an independent alternative. Measure tool evidence, call sequence,
+answer and cost separately. CI uses scripted controls. Live model trials
+are optional. In the API comparison, correct stops rose from 16/40 to 37/40.
+Delivery on answerable tasks with free tool choice went from 266/300 to
+264/300. Test MySQL views, monthly reports and reclaimed sessions on
+real instances while retaining the adapter. See [report and model results
+(中文)](docs/validation/v3.8/V3_8_4_AGENT_EVAL_2026_12_20_ZH.md) and
+[MySQL acceptance (中文)](docs/validation/v3.8/V3_8_4_MYSQL_TASKS_ZH.md).
+
+## v3.8.4 SQLite report reads and storage checks after `cf5990b` (December 19, 2026)
+
+**Goal.** Preserve view grants, the SQLite 3.53.1 minimum and current report
+entry points. A catalog change in 3.55.0 exposed four missed storage checks
+and two correct projections without the expected read transaction. Earlier
+engines also reached this path in single-file and unrelated-name controls.
+
+**Implementation.** Validate the rule change separately, then separate
+catalog reads, view and CTE resolution, FTS5 storage and callback decisions.
+Verify required members and run the report in one read transaction. Match
+the complete on-disk layouts created by both engine generations for stored
+unindexed columns with locale enabled. Unused suffixes remain independent.
+Batch storage definitions and reuse pure parse results within one statement,
+with the existing lookup budget and deadline.
+
+**Impact.** Normal FTS5 reads incur extra catalog work. Unverifiable storage
+can cause refusal even for a count SQLite can compute. CI retains earlier
+classification and slim-build coverage and adds full 3.55.0 and file
+exchange checks. Per-connection restrictions to selected Query Skills
+remain a separate proposal. Configuration and grants are unchanged.
+[Read contract (中文)](docs/architecture/SQLITE_READ_CONTRACT_ZH.md) ·
+[Measurements, regressions and limits (中文)](docs/validation/v3.8/V3_8_4_SQLITE_355_2026_12_19_ZH.md)
 
 ## v3.8.4 SQLite FTS5 repeated settings after `9998793` (December 13, 2026)
 

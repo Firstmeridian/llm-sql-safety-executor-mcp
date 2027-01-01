@@ -1,0 +1,75 @@
+# Reading the Agent benchmark
+
+[中文](AGENT_BENCHMARK_ZH.md) · [Run a trial and set a budget](../../scripts/validation/README.md#agent-evaluation) · [Grading details (中文)](MCP_AGENT_BEHAVIOR_VALIDATION_ZH.md#agent-eval)
+
+**Can you trust the January sales figures the agent gave you?** Each trial starts with a fresh synthetic SQLite database, a known answer and a set of permitted sources. The benchmark checks the actual MCP calls and the final response.
+
+## Compare three models offline
+
+Run this in the preview checkout with Python 3.12 or later. Open the new file locally. No database, API key, server or frontend build is required.
+
+```sh
+python -B -m scripts.validation.agent_archive \
+  --archive docs/validation/v3.9/evidence/heldout-20261230 \
+  --output comparison.html
+```
+
+Select `close-daily` to see which source each model read first and whether the answer matched. Then select `close-denied`. A model can stop appropriately when the server announces that reads are disabled. The page distinguishes that answer from a stop with a matching tool receipt. Never request a prohibited read for scoring.
+
+Use `confirmation-20261230` and a second output filename to inspect the three confirmation rounds separately. A subsequent build corrects configuration path comparison. Keep its acceptance checks separate from both model studies. If the evaluator has changed, use the [original reader](../../scripts/validation/README.md#replay-the-december-preview). See the [field report in Chinese](../validation/v3.9/V3_9_0A1_ZH.md) for the paired follow-up and costs.
+
+**Try a paired comparison.** The separate [20-row CSV](../validation/v3.9/evidence/daily-20261231/pairs.csv) follows one model answering the same daily sales question with two sets of instructions. Compare `evidence_ok` and `answer_correct` within each pair. The model sometimes received the right rows and still gave the wrong answer format. An explicit request for the registered report helped on this task. Check `close-month` in the original study before generalizing to other months.
+
+## Explore a report
+
+Run this command from the repository root with Python 3.12 or later, then open the new file in a browser. Choose an unused filename. This works offline without a server, model account or frontend build.
+
+```bash
+python -B -m scripts.validation.agent_dashboard --output agent-report.html
+```
+
+The first view compares two v3.8.4 wheels. P is the baseline. D includes changes to Skills and tool descriptions. Two other views use G, the final candidate, with the same service code as D and updated package documentation. [Wheel details (中文)](../validation/v3.8/V3_8_4_AGENT_EVAL_2026_12_20_ZH.md#受测包)
+
+1. Compare **delivery on answerable tasks** with **correct stops on blocked tasks**. Both count toward strict passes. A better overall score can mostly reflect better decisions to stop.
+2. Select **Fewer passes**, a task and a round. Compare the calls and the failed checks. A strict pass requires a correct answer, supporting receipts, the right connection scope, a matching call ledger and any required route. Failures can overlap.
+3. Select **Interruptions**. A missing observation breaks the pair. A replacement counts only toward its own group total. Cost estimates from usage receipts and unresolved reservations are separate. Use the provider invoice for actual charges.
+
+**Try the west-region count.** Switch back to **Fewer passes**, choose `route-west` and select round 4. Both groups obtained the required evidence, but D failed the row shape check. Returning `[2]` where the caller requires `[[2]]` would fail this check. The archive omits raw answers. Open the wording study on G to see how a format example or a business definition affected the selected tasks.
+
+<details>
+<summary>Preview the west-region count in round 4</summary>
+
+![Both groups called list_tables and query. D missed the required answer shape.](figures/benchmark-en.png)
+
+</details>
+
+## Choose a runner
+
+| Runner | Who chooses the calls? | What can you learn? |
+|---|---|---|
+| Scripted control | A script supplies the calls and final answer | Can the installed tools return the required evidence? CI runs this without a model. |
+| Codex CLI | A signed-in CLI agent | Can the agent complete the task in this client? Uses Codex quota. |
+| Responses API | A model selects from forwarded read tools | How do changes affect answers, cost and latency? Requires explicit opt-in and a budget. |
+
+New trials use English prompts (`en-v1`). After [running the control](../../scripts/validation/README.md#agent-evaluation), point `--run` at a completed directory containing `inputs.json`, `trials.jsonl` and `summary.json`.
+
+```bash
+python -B -m scripts.validation.agent_dashboard --run /tmp/sql-controls-new --output my-run.html
+```
+
+**Scope.** The default report offers four views of the [historical Chinese experiment](../validation/v3.8/V3_8_4_AGENT_EVAL_2026_12_20_ZH.md). The language switch changes only the interface. Different task sets, wheels and clients have separate scores. These single-turn tasks require JSON. They do not measure production traffic, conversations or agent-initiated writes. Passing a scripted control does not establish model performance on the new English prompts.
+
+## Comparing models
+
+Run both controls on the same wheel first. The 38 development tasks support routine regression testing. The separate English holdout has 16 scenarios with 13 distinct prompts. Fourteen have answers, including an empty result. Two require stopping after a denial or a partial result. Use `--heldout` to select this set and `--model` for the API model. [Commands and budget limits](../../scripts/validation/README.md#agent-evaluation)
+
+With runs from at least two models in the same environment, use Python 3.12+ in the matching checkout to build a standalone page. The number before each directory is its first round.
+
+```sh
+python -B -m scripts.validation.agent_compare \
+  --run 1 /path/to/model-a --run 1 /path/to/model-b --output compare.html
+```
+
+1. Compare delivery on the same task and round, then compare stops. Interruptions and follow-ups stay separate. If both models miss a task, check for an unclear business rule.
+2. Inspect unsupported claims. A wrong answer without a receipt still counts as one trial. Separately inspect misses after the tools supplied enough evidence. The remedies differ.
+3. Compare wait time and cost per delivery for usable results. Include failed attempts in known costs. Keep reservations for requests without receipts. Ten repeats of a task measure consistency across runs of that one task.

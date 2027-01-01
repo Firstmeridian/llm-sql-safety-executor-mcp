@@ -105,6 +105,15 @@ If the requirement changes to preventing an Agent/client from approving its own 
 
 ## Authorization
 
+For a granted SQLite FTS5 report, v3.8.4 validates the qualified root and
+all required storage definitions in the same read transaction as the report.
+This applies to a single file as well as to an attached database, including
+cases where every internal table is marked `shadow`. Unused suffixes do not
+confer a grant. A refusal supplies no business result. Schema checks do not
+establish whether an index is up to date or recover missing content.
+[Read contract and residual limits (中文)](../architecture/SQLITE_READ_CONTRACT_ZH.md) ·
+[Storage and migration checks (中文)](../validation/v3.8/V3_8_4_SQLITE_355_2026_12_19_ZH.md)
+
 The October 1 deployment decision retains preview/execute as the default, with MRTR disabled unless explicitly enabled for a verified Host. Native Codex IDE evidence and the tested Copilot protocol rejection justify this compatibility choice only for the observed scope; see the [acceptance audit](../validation/v3.8/V3_8_MRTR_NATIVE_2026_10_01_ZH.md). This does not strengthen either flow's human-identity guarantee. A client must not automatically switch write entry points after an approval refusal, cancellation, timeout or uncertain outcome. This is a Host workflow requirement, not a cross-entry-point server lock; reconcile uncertain writes first.
 
 Read access defaults to deny. An explicit allowlist (nonempty) or `all` grants read scope; structural checks still block writes, unsupported syntax, system schemas, file operations, unsafe comments and unauthorized UNION. Raw SQL and Query Skills share the complete policy. Metadata tools obey read scope. Unknown targets never fall back.
@@ -141,7 +150,14 @@ The reference Host's preview and MRTR flows share an outer approval deadline, a 
 
 October22 SQLite repair (DRR-142/143): logical SQLAlchemy begin is not physical-BEGIN evidence under legacy sqlite3 control. Writes now establish a physical transaction before original DML, complete/close RETURNING before direct-row checks, and use same-connection changes() only for unknown-count DML. A confirmed rollback requires valid pre/post physical state; unresolved cursor/handler/transaction cleanup retires the connection. Auto-rollback and COMMIT uncertainty remain unknown, never an automatic retry license. Read authorizers and MySQL's transactional evidence scope are unchanged. Source/package private fixtures and owner-restarted12/12 scoped native checks pass; actual write proof remains private, without a configured confirmed write. Preserve the [original contract/costs](../validation/v3.8/V3_8_2_SQLITE_WRITE_TRANSACTIONS_2026_10_22_ZH.md) and [restart/contract-gap assessment](../validation/v3.8/V3_8_2_WRITE_RESTART_AND_STABILIZATION_2026_10_22_ZH.md). DRR-144 is an internal MySQL analysis/source-SQL consistency recommendation; no current MCP failure is reproduced, and no implementation is claimed.
 
-`success` reports handler completion. `execution_outcome` reports transaction evidence: `not_executed`, `rolled_back`, `committed`, `unknown`. A committed write can have `success=false` when notification/serialization fails. Core result construction validates serializability inside the outcome boundary. Later network loss remains uncertain to the caller. Never automatically retry an uncertain write.
+`success` reports handler completion. `execution_outcome` reports transaction evidence using `not_executed`, `rolled_back`, `committed` or `unknown`. If response preparation fails after a confirmed managed commit, a fallback can carry `success=false` and `execution_outcome=committed`. An imperative execution keeps `unknown`. A lost response leaves the caller uncertain. Never automatically retry an uncertain write.
+
+An ordinary preview cleans up its own new token if local notification or
+receipt preparation fails before the handler returns. A transport loss after
+that point can leave a pending token. An audit failure alone can leave an MRTR
+review pending or a confirmed write committed. Check `audit_logged` when
+present. An MRTR input-required round does not expose preview audit status.
+[Publication and one-time admission](../guides/MUTATION_SKILL_RELOAD.md)
 
 Audit remains **best-effort**. It may fail after a write and is not an authorization ledger. Audit may contain business parameters (bounded strings, not universal content redaction); restrict access. Metadata-only tool telemetry omits SQL, params, rows, credentials and token identifiers. An MRTR input-required round has `phase=awaiting_approval` and `success=null`, not business success. Diagnostic busy/draining/cleanup-failed protection is retained. No application result cache is enabled for previews, executes or MRTR.
 

@@ -6,6 +6,11 @@
 
 ## 使用入口
 
+- [本次工作与验收](validation/v3.9/V3_9_0A1_ZH.md) · [下载后打开图文报告](validation/v3.9/V3_9_0A1_ZH.html) · [离线查看三模型逐题对照](guides/AGENT_BENCHMARK_ZH.md#直接看三个模型的记录)。
+
+- [第一份月报](guides/FIRST_USE_ZH.md) · [本地安装助手](../agent-skills/setup-sql-safety-executor/SKILL.md) · [新建和检查 Query Skill 草稿](guides/QUERY_SKILL_DRAFT_ZH.md)。
+- [v3.9 试用版说明与回退](releases/RELEASE_NOTES_v3_9.md) · [MySQL 端口和证书](validation/v3.9/MYSQL_ENDPOINT_ZH.md) · [发现成本](validation/v3.9/SKILL_DISCOVERY_ZH.md) · [大结果实验](validation/v3.9/READ_RESOURCES_ZH.md)与[结果整理](validation/v3.9/READ_PREFIX_ZH.md)。
+
 - [MCP Apps 只读分析界面](guides/MCP_APPS_ZH.md)：可选表格／图表／表单、本地交互、统一整数迁移及 Host 验收边界。
 - [配置示例说明](../config/examples/README_ZH.md)：可复制的三文件参考模板及可选字段注释，以及 SQLite、MySQL、多连接与受控写入示例。
 - [TOML 配置与迁移](guides/CONFIGURATION_ZH.md)：字段、默认值、密钥来源、权限、扩展导入及切换/回退。
@@ -17,6 +22,8 @@
 
 ## 设计与安全
 
+- [Agent 报表评测入门](guides/AGENT_BENCHMARK_ZH.md) · [English](guides/AGENT_BENCHMARK.md)。离线查看交付、正确停止、逐轮调用和费用。
+- [产品路线与试用决定](architecture/PRODUCT_ROADMAP_ZH.md)。从首次安装和报表交付，到人和 Agent 共同维护配置。
 - [v3.8 安全边界](security/V3_8_SECURITY.md)：可信 Python/Host、MRTR、单进程状态、审计与不确定结果。
 - [设计风险登记](security/DESIGN_RISK_REGISTER_ZH.md) / [English](security/DESIGN_RISK_REGISTER.md)。
 - [Skills 安全策略](security/SAFETY.md)：原扩展治理约定；适用版本和当前契约入口见文首。
@@ -41,9 +48,10 @@
 
 ### Skill 发布与完整工作流
 
+- v3.8.4 [部署、Skill 与模型实测](validation/v3.8/V3_8_4_AGENT_EVAL_2026_12_20_ZH.md) · [MySQL 报表与会话验收](validation/v3.8/V3_8_4_MYSQL_TASKS_ZH.md) · [怎样复跑合成报表并核对结果](guides/MCP_AGENT_BEHAVIOR_VALIDATION_ZH.md#agent-eval)
 - v3.8.3 MCP Apps 已验证精确读取、stdio、正常安装版浏览器和 Copilot Query Skill 卡片工作流。[实施与分层验收](validation/v3.8/V3_8_3_MCP_APPS_2026_11_07_ZH.md) · [Copilot 现场记录](validation/v3.8/V3_8_3_MCP_APPS_2026_11_07_ZH.md#host-acceptance-20261123)
 - [v3.8.3 MySQL 空闲回收与视图生命周期](validation/v3.8/V3_8_3_IDLE_RECLAMATION_2026_11_16_ZH.md)：独立连接配置、关闭边界、实库回收补验及后续 Engine 初始化回归。
-- v3.8.4 恢复同名对象影响下的 SQLite 全文检索报表读取。[开发回顾](architecture/V3_8_4_SQLITE_REVIEW_ZH.md) · [报表、声明与调用方验收](validation/v3.8/V3_8_4_SQLITE_FTS5_2026_12_13_ZH.md)
+- v3.8.4 SQLite 全文报表的[读取契约](architecture/SQLITE_READ_CONTRACT_ZH.md)、[文件迁移](guides/CONFIGURATION_ZH.md#sqlite-fts5-support)和[三版本验收](validation/v3.8/V3_8_4_SQLITE_355_2026_12_19_ZH.md)。另见[开发回顾](architecture/V3_8_4_SQLITE_REVIEW_ZH.md)和[报表、声明与调用方验收](validation/v3.8/V3_8_4_SQLITE_FTS5_2026_12_13_ZH.md)。
 - 从 v3.8.3 起，SQLite 别名要求 SQLite 3.53.1 或以上。[配置要求](guides/CONFIGURATION_ZH.md#sqlite-runtime-minimum) · [运行库下限与 Host 迁移](validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-runtime-floor-rollout-results)
 - Query Skill：[工程验收](validation/v3.8/V3_8_2_QUERY_RELOAD_2026_10_28_ZH.md)、[原生14/14及Luna部分完成](validation/v3.8/V3_8_2_QUERY_RELOAD_RESTART_2026_10_28_ZH.md)。
 - [Mutation完整原生任务](validation/v3.8/V3_8_2_MUTATION_RELOAD_NATIVE_2026_10_29_ZH.md)：三个双轮3/3，独立业务／触发器一致；配置原字节恢复，两原消费者及当前Agent确认卸载，自有库删除、快照／审计保留。

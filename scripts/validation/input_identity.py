@@ -12,7 +12,7 @@ from pathlib import Path
 from collections.abc import Set
 
 
-RUNTIME_SUFFIXES = {'.py', '.md', '.html', '.js', '.css', '.json', '.svg', '.txt'}
+RUNTIME_SUFFIXES = {'.py', '.md', '.html', '.js', '.css', '.json', '.svg', '.txt', '.sql', '.toml'}
 FRONTEND_SUFFIXES = {'.ts', '.tsx', '.js', '.mjs', '.cjs', '.css', '.html', '.json', '.md'}
 FRONTEND_OUTPUTS = {'node_modules', 'dist', '.cache', 'test-results', 'playwright-report'}
 
@@ -55,7 +55,11 @@ def validation_identity(root: Path) -> dict[str, str]:
         ('tests', {'.py', '.yml', '.yaml'}),
         ('tests/fixtures', {'.sql', '.md', '.json', '.html', '.csv', '.txt', '.js', '.ts', '.css'}),
         ('skills', {'.py', '.sql', '.md'}),
-        ('scripts/validation', {'.py', '.yml', '.yaml'}),
+        ('agent-skills', {'.md', '.yaml'}),
+        ('config/examples', {'.toml'}),
+        ('examples', {'.py'}),
+        ('scripts/dev', {'.py'}),
+        ('scripts/validation', {'.py', '.yml', '.yaml', '.html'}),
         ('.github/workflows', {'.py', '.yml', '.yaml'}),
         ('frontend', FRONTEND_SUFFIXES),
     )
@@ -67,7 +71,12 @@ def validation_identity(root: Path) -> dict[str, str]:
         ).items():
             name = directory if relative == '.' else directory + '/' + relative
             result[name] = digest
-    for relative in ('scripts/verify_installed.py', '.gitignore', 'frontend/.gitignore'):
+    # The build embeds the English README and license. Deployment tests run
+    # examples from both READMEs.
+    # Checkout attributes can change the contents of an otherwise identical tree.
+    for relative in ('scripts/verify_installed.py', 'scripts/setup_sqlite_demo.py',
+                     'sample_data/demo.db', 'mcp_config.json', '.gitignore', 'frontend/.gitignore',
+                     '.gitattributes', 'README.md', 'README_ZH.md', 'LICENSE'):
         path = root / relative
         if path.is_file():
             result[relative] = file_identity(path)

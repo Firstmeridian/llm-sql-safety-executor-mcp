@@ -48,10 +48,16 @@ def test_matching_identity_still_does_not_authorize_automatic_reuse():
 @pytest.mark.parametrize('relative', [
     'skills/sample/mutation.py', 'skills/sample/query.sql',
     'skills/sample/skill_def.md', 'skills/sample/references/transitions.md',
+    'agent-skills/setup-sql-safety-executor/SKILL.md', 'agent-skills/setup-sql-safety-executor/agents/openai.yaml',
     'tests/fixtures/scoped/query.sql', 'tests/fixtures/scoped/skill_def.md',
     'tests/fixtures/apps/read-results.json', 'tests/fixtures/apps/export.csv',
     'frontend/src/main.ts', 'frontend/package.json', 'frontend/package-lock.json',
     'frontend/vite.config.ts', 'frontend/tests/viewer.spec.ts',
+    'scripts/validation/agent_eval/scoring.py', 'scripts/validation/mysql_reports.py',
+    'scripts/validation/agent_dashboard.html',
+    'config/examples/sqlite/connections.toml', 'config/examples/mutation/skills.toml',
+    'examples/manual_mutation_approval.py', 'scripts/dev/restart_codex_mcp.py',
+    'sample_data/demo.db', 'scripts/setup_sqlite_demo.py',
     'scripts/verify_installed.py',
 ])
 @pytest.mark.parametrize('operation', ['modify', 'add', 'remove'])
@@ -138,8 +144,10 @@ def test_nested_broken_link_without_suffix_still_binds_routing(tmp_path):
     assert set(before) == set(after) == {'skills/sample/active'}
 
 
-@pytest.mark.parametrize('relative', ['.gitignore', 'frontend/.gitignore'])
-def test_packaging_ignore_rules_are_release_inputs(tmp_path, relative):
+@pytest.mark.parametrize('relative', [
+    '.gitignore', 'frontend/.gitignore', '.gitattributes', 'README.md', 'README_ZH.md', 'LICENSE', 'mcp_config.json',
+])
+def test_checkout_rules_and_package_metadata_are_release_inputs(tmp_path, relative):
     target = tmp_path / relative
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text('node_modules/\n')
@@ -421,13 +429,13 @@ def test_output_reuse_is_refused(tmp_path):
 
 
 def test_stale_artifact_cannot_pass_on_exit_code_and_counts_alone(tmp_path, monkeypatch):
-    artifact = {'passed': True, 'calls': [None]*128, 'resources': {'stale.py': 'old'},
-                'disposable_schema_removed': True, 'transactional_business_truth_unchanged': True}
-    (tmp_path/'mysql_reads.json.gz').write_bytes(gzip.compress(json.dumps(artifact).encode()))
+    artifact = {'expected': 'after', 'records': [None]*74, 'resources': {'stale.py': 'old'},
+                'data_unchanged': True}
+    (tmp_path/'sqlite_reads.json.gz').write_bytes(gzip.compress(json.dumps(artifact).encode()))
     monkeypatch.setattr(gate.subprocess, 'run', lambda *a, **k: SimpleNamespace(returncode=0))
     report = {'profile': 'release', 'checks': {}, 'fingerprint': identity()}
     with pytest.raises(AssertionError, match='Artifact product identity'):
-        gate.execute('mysql_reads', ['not-executed'], tmp_path, report, {})
+        gate.execute('sqlite_reads', ['not-executed'], tmp_path, report, {})
 
 
 def test_optimized_python_cannot_disable_contract_assertions(tmp_path):
@@ -462,7 +470,58 @@ def test_dependency_and_source_changes_trigger_explicit_live_workflow(event):
     workflow = yaml.load((gate.ROOT/'.github/workflows/release-contracts.yml').read_text(), Loader=yaml.BaseLoader)
     assert 'workflow_dispatch' in workflow['on']
     assert {'pyproject.toml', 'uv.lock', '.python-version', '.github/workflows/ci.yml',
-            'src/**', 'skills/**', 'tests/fixtures/**', 'tests/test_fts_*.py', 'frontend/**',
-            'scripts/verify_installed.py', '.gitignore'} <= set(workflow['on'][event]['paths'])
+            'src/**', 'skills/**', 'agent-skills/**', 'tests/**', 'frontend/**', 'scripts/validation/**',
+            'scripts/verify_installed.py', '.gitignore', '.gitattributes', 'README.md', 'README_ZH.md',
+            'config/examples/**', 'examples/**', 'scripts/dev/**', 'sample_data/demo.db',
+            'scripts/setup_sqlite_demo.py', 'mcp_config.json',
+            'LICENSE'} <= set(workflow['on'][event]['paths'])
     steps = workflow['jobs']['release-contracts']['steps']
     assert any('--profile release --mysql-env' in step.get('run', '') for step in steps)
+
+
+def test_sqlite_ci_rejects_unexplained_skips():
+    from scripts.validation.sqlite_compatibility import SkipCheck
+
+    report = SimpleNamespace(skipped=True, nodeid="tests/test_fts_module_collisions_v383.py::test_report",
+                             longrepr="SQLite 3.54.1 does not have the fts4 module")
+    full = SkipCheck(set())
+    full.pytest_runtest_logreport(report)
+    assert full.unexpected == [report.nodeid]
+    slim = SkipCheck({"fts4"})
+    slim.pytest_runtest_logreport(report)
+    assert not slim.unexpected
+    report.longrepr = "unrelated skip"
+    slim.pytest_runtest_logreport(report)
+    slim.pytest_collectreport(SimpleNamespace(skipped=True, nodeid="other.py", longrepr="skipped module"))
+    assert slim.unexpected == [report.nodeid, "other.py"]
+
+
+def test_sqlite_ci_checksum_failure_preserves_existing_library(tmp_path, monkeypatch):
+    from scripts.validation import build_ci_sqlite
+
+    library = tmp_path / "libsqlite3.so.0"
+    library.write_bytes(b"previous")
+    def download(args, **kwargs):
+        assert args[0] == "curl" and args[-1].endswith("/sqlite-amalgamation-3550000.zip")
+        Path(args[args.index("--output") + 1]).write_bytes(b"unexpected archive")
+
+    monkeypatch.setattr(build_ci_sqlite.subprocess, "run", download)
+    monkeypatch.setattr("sys.argv", ["build_ci_sqlite.py", str(tmp_path), "--version", "3.55.0", "--full"])
+    with pytest.raises(SystemExit, match="Unexpected SQLite archive"):
+        build_ci_sqlite.main()
+    assert library.read_bytes() == b"previous"
+
+
+def test_onboarding_assets_are_runtime_inputs(tmp_path):
+    from scripts.validation.input_identity import runtime_identity
+
+    root = tmp_path / "onboarding" / "templates"
+    root.mkdir(parents=True)
+    for name in ("query.sql", "skill_def.md", "server.toml"):
+        path = root / name
+        relative = path.relative_to(tmp_path).as_posix()
+        path.write_text("original")
+        before = runtime_identity(tmp_path)
+        assert relative in before
+        path.write_text("updated")
+        assert before[relative] != runtime_identity(tmp_path)[relative]

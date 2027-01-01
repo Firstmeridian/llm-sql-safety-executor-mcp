@@ -33,12 +33,19 @@ class _CheckBase(BaseModel):
     cleanup_failed: bool = False
 
 
-class ConnectedCheck(_CheckBase):
+class _FinishedCheck(_CheckBase):
+    elapsed_ms: float | None = Field(
+        default=None, ge=0, exclude_if=lambda value: value is None,
+        description="Worker time for a completed probe, including setup and disposal. Excludes queue time.",
+    )
+
+
+class ConnectedCheck(_FinishedCheck):
     status: Literal["connected"]
     connected: Literal[True]
 
 
-class FailedCheck(_CheckBase):
+class FailedCheck(_FinishedCheck):
     status: Literal["failed"]
     connected: Literal[False]
     error: str
@@ -203,6 +210,7 @@ class ConnectionDiagnostics:
                 time.monotonic(),
             )
         started.set()
+        start = time.perf_counter()
         try:
             result = self._probe(config)
         except Exception as exc:
@@ -215,6 +223,8 @@ class ConnectionDiagnostics:
                 connected=False,
                 error="Database connection check failed.",
             )
+        if isinstance(result, (ConnectedCheck, FailedCheck)):
+            result = result.model_copy(update={"elapsed_ms": round(1000 * (time.perf_counter() - start), 3)})
         if result.cleanup_failed:
             with self._lock:
                 self._cleanup_failed = True

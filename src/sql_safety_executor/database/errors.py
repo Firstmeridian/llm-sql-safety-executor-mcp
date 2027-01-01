@@ -1,6 +1,5 @@
 """Typed read failures with fixed public categories, independent of SQL text."""
 
-import sqlite3
 from typing import Final
 
 MINIMUM_SQLITE_VERSION: Final = (3, 53, 1)
@@ -35,10 +34,15 @@ _MESSAGES = {
 }
 
 _HINTS = {
+    SQLITE_RUNTIME_UNSUPPORTED: "Ask the operator to run 'python -m sql_safety_executor doctor sqlite' with the Host's Python interpreter.",
     "session_semantics_unavailable": "Keep the same connection; ask the maintainer to check its SQL mode and connection initialization.",
     "view_scope_unresolved": "Keep the same connection; use a supported reviewed view or ask the maintainer to review its dependency structure.",
     "relation_scope_unresolved": "Keep the same connection; use a builtin table function in the default schema or an explicitly authorized FTS5 root.",
-    "virtual_relation_unsupported": "Keep the same connection; use supported JSON table functions or an authorized FTS5 table, or ask the maintainer to review the virtual module.",
+    "virtual_relation_unsupported": (
+        "No result. If the user permits alternatives, check list_skills if available on the same connection. "
+        "Verify independent authorization, period, batch and calculation before using another report. "
+        "Otherwise report the result as unavailable and ask the maintainer to review the virtual relation."
+    ),
     "unknown_table": "Use list_tables() to discover authorized tables on the same connection.",
     "unknown_column": "Use describe_table() to check columns on the same connection.",
     "unknown_function": "Use a function supported by the returned db_type; check the SQL dialect.",
@@ -58,6 +62,8 @@ class DatabaseQueryError(RuntimeError):
         self.hint = _HINTS.get(error_code)
         message = _MESSAGES[error_code]
         if error_code == SQLITE_RUNTIME_UNSUPPORTED:
+            import sqlite3
+
             message = message.format(
                 actual=sqlite3.sqlite_version,
                 minimum=".".join(map(str, MINIMUM_SQLITE_VERSION)),
@@ -91,6 +97,8 @@ def classify_database_error(error: Exception, db_type: str) -> DatabaseQueryErro
         }.get(code) if code is not None else None
         return DatabaseQueryError(category or "database_query_failed")
     if db_type == "sqlite":
+        import sqlite3
+
         code = getattr(original, "sqlite_errorcode", None)
         primary = code & 0xff if type(code) is int else None
         category = {

@@ -47,6 +47,13 @@ account needs disposable-schema/trigger privileges. SQLite always runs. These
 are application-level records, not full protocol frames, model trials or proof
 that the current Host reloaded. See the [Mutation contract](../../docs/guides/MUTATION_SKILL_RELOAD.md).
 
+Also test a publication inside a call. [Query lifecycle tests](../../tests/test_query_skill_lifecycle.py)
+compare returned values with the selected definition while readiness changes.
+[Mutation receipt tests](../../tests/test_mutation_receipts.py) cover pending and
+consumed tokens, audit and notification failures, and the same uncertain
+commit error with two different durable database states. Inspect the row
+independently before drawing conclusions about a write.
+
 ```bash
 uv run --frozen python scripts/validation/release_gate.py --profile fast --source src --output /tmp/contracts-fast-new
 ```
@@ -155,7 +162,7 @@ covers, how the query reaches it, and the evidence SQLite supplies for that
 read. For counts, vary where the aggregate runs (top level or inside a CTE),
 direct and view-derived grants, ordinary tables and built-in catalogs, and
 same-named objects in different schemas. Record the observed callback source,
-schema and column on both runtimes. A filter that reads a named column can
+schema and column on each test runtime. A filter that reads a named column can
 produce a different callback from an unfiltered row count.
 
 Give each changed decision at least one fixture combining its conditions
@@ -187,8 +194,8 @@ unexplained denials and the cases outside the matrix separately.
 The previous wheel establishes whether behavior changed. If both wheels deny
 a query that the grants should allow, retain its expected native rows and
 track the discrepancy until resolved. Keep a minimal case for each repaired
-combination and its grant controls in a module run by the dual-runtime CI job.
-Close the review with the reviewed combinations checked on both runtimes,
+combination and its grant controls in a module run by the SQLite CI job.
+Close the review with the reviewed combinations checked on each applicable build,
 known discrepancies identified, and any remaining untested scope stated.
 
 For view-only count cases, grant access only to the view. Use views over an
@@ -217,25 +224,35 @@ trigger sources and ungranted views in the denial checks.
 [Merged candidate results](../../docs/validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-count-sources-merged-validation)
 
 On pushes and pull requests, `sqlite-authorizer-compatibility` builds one
-wheel and tests it at the selected SQLite floor (3.53.1) and on a newer
-release (3.54.1). The floor uses uv-managed CPython 3.12.14. The newer run
-uses Ubuntu 24.04's dynamically linked CPython and a temporary shared library
-built from the checksum-verified SQLite release. Its library path applies only
-to that test process and its children. Each run prints the loaded SQLite
-version, source ID and installed package path, then exercises the same
-regression modules. This suite includes reopened FTS5 file fixtures,
-cross-schema FTS5 reports and source-collision controls. At both supported
-versions the public report queries check three cases that motivated the floor:
+wheel and tests it on three SQLite builds. The connection floor remains
+3.53.1. Each step prints the actual version, source ID, registered modules
+and installed package path before running the selected regression modules.
+
+| Build | Purpose | Required coverage |
+| --- | --- | --- |
+| 3.53.1, uv-managed CPython 3.12.14 | Floor and earlier shadow classification | Full suite, no skips |
+| 3.54.1, slim | A build without the optional collision modules | Core modules and all applicable tests |
+| 3.55.0, full | Schema-local shadow classification and new FTS5 file layouts | Full suite, no skips, plus file exchange with the floor |
+
+The last two steps use Ubuntu 24.04's dynamically linked CPython with
+temporary libraries built from checksum-verified releases. Each library
+path applies only to its test process and children. Every build needs
+`fts5`, `fts5vocab`, `rtree` and `rtree_i32` for the suite. The runner
+fails on any skip outside the module collision tests or without a matching
+missing module in `PRAGMA module_list`. These are CI prerequisites.
+The service checks the SQLite version when acquiring a connection.
+
+The suite includes reopened FTS5 files, cross-schema reports, catalog and
+source-collision controls. Public queries check three cases that motivated the floor:
 independent CTE counts, counts
 inside an outer TEMP view, and a direct table grant combined with a grant
 on a view in another schema. Each must return the two native counts.
-The floor job requires six modules in the running interpreter's
+Full jobs require six additional modules in the running interpreter's
 `PRAGMA module_list`: `dbstat`, `fts3tokenize`, `fts4aux`, `geopoly`, `fts3`
 and `fts4`. For each module, a reopened file fixture exercises the same
 granted FTS5 report with a same-named or renamed object in the main database.
 The adapter, public query and registered Query Skill must agree with the
-expected detail rows, count and top-ranked hit. The newer job runs every
-case its build supports and skips cases for absent modules.
+expected detail rows, count and top-ranked hit.
 The FTS3/4 cases also exercise FTS5 indexes with `columnsize=0` or
 `content='',contentless_delete=1` and check the IDs and count of matching rows.
 For modules that accept zero arguments, keep the report and grant fixed
@@ -254,18 +271,38 @@ must return both complete counts on the same fixture. This tests a specified
 route. Model-led recovery needs separate evidence.
 [SQLite developer review (中文)](../../docs/architecture/V3_8_4_SQLITE_REVIEW_ZH.md)
 
-Use the installed wheel's Python with
-`-I scripts/validation/sqlite_compatibility.py 3.53.1 --require-fts-collision-modules`
-to reproduce the floor job. Pass `3.54.1` without the module requirement to
-reproduce the slim newer job. For the full newer runtime, enable FTS3/4,
-DBSTAT and Geopoly alongside the existing CI build options and pass
-`3.54.1 --require-fts-collision-modules`. Each run prints the registered
-modules. Add `--runtime-only` to check runtime prerequisites alone.
+Keep expected rows, refusal codes and transaction checks separate. A healthy
+count cannot prove a stored label is readable. Change one unrelated object
+while keeping the report fixed. Check malformed storage with and without a
+name collision, including the single-file case. Assert that the transaction
+covers the storage checks and the read, that direct access stays denied, and
+that an unused suffix grants no access. Keep the business expectation
+independent of the parser under test.
+
+For a Linux reproduction, install the same wheel and test dependencies in
+two environments. Set `FLOOR_PY` and `SYSTEM_PY` to their absolute Python
+paths and use a fresh temporary `BUILD_DIR`. Start without library overrides.
+
+```bash
+"$FLOOR_PY" -I scripts/validation/sqlite_compatibility.py 3.53.1 --require-fts-collision-modules
+"$SYSTEM_PY" -I scripts/validation/build_ci_sqlite.py "$BUILD_DIR/slim" --version 3.54.1
+LD_LIBRARY_PATH="$BUILD_DIR/slim" "$SYSTEM_PY" -I scripts/validation/sqlite_compatibility.py 3.54.1
+"$SYSTEM_PY" -I scripts/validation/build_ci_sqlite.py "$BUILD_DIR/full" --version 3.55.0 --full
+LD_LIBRARY_PATH="$BUILD_DIR/full" "$SYSTEM_PY" -I scripts/validation/sqlite_compatibility.py 3.55.0 --require-fts-collision-modules
+LD_LIBRARY_PATH="$BUILD_DIR/full" "$SYSTEM_PY" -I scripts/validation/sqlite_fts_files.py --floor-python "$FLOOR_PY"
+```
+
+The file test creates disposable databases, exchanges old and new layouts,
+and distinguishes a rename performed on the new runtime from an already
+incomplete old file. Each reader checks IDs, labels, NULLs, counts and
+unchanged file bytes. For a full 3.54.1 control, build that release in a
+separate directory with `--full` and require all collision modules.
+Add `--runtime-only` to the compatibility runner for a prerequisite check.
 For the full release matrix, use a build with all six modules. The release
 gate rejects skipped regression cases apart from its designated MySQL tests.
 Fast tests, the Apps browser bridge and the installed-wheel release gate run
 at the floor. Their Python environments are checked with `--runtime-only`.
-[CI workflow](../../.github/workflows/ci.yml) · [SQLite 3.54.1 release](https://sqlite.org/releaselog/3_54_1.html)
+[CI workflow](../../.github/workflows/ci.yml) · [SQLite 3.55.0 release](https://sqlite.org/releaselog/3_55_0.html) · [Local validation (中文)](../../docs/validation/v3.8/V3_8_4_SQLITE_355_2026_12_19_ZH.md)
 
 The release workflow also installs its wheel on Ubuntu's SQLite 3.45.1 and
 checks the public tools with a disposable MySQL service. A SQLite query must
@@ -278,9 +315,10 @@ Historical 3.45.1 compatibility results remain available for comparison.
 
 ## Explicit release acceptance
 
-The configured test account must permit creating/dropping disposable databases,
-triggers and disconnecting its own fixture sessions. Running this profile
-explicitly authorizes those temporary fixtures; use a dedicated test service.
+Use a dedicated MySQL test service. The test account needs permission to
+create and drop disposable databases, create triggers and views (`CREATE VIEW`),
+and disconnect its own fixture sessions. Running this profile authorizes those
+temporary fixtures.
 Only exact schemas/sessions owned by the harness are removed. Existing business
 tables, grants, repository configuration and global server settings are unchanged.
 
@@ -295,9 +333,18 @@ running this profile. It creates an ephemeral MySQL 8.0 service; its actual
 version is evidence, rather than assuming a rolling image tag stays unchanged.
 
 CI can instead pass `--mysql-env` with `RELEASE_MYSQL_HOST`, `RELEASE_MYSQL_USER`
-and `RELEASE_MYSQL_PASSWORD`. This generates temporary TOMLs, references the
-password by environment variable and removes the files afterward. The current
-adapter uses MySQL's default port. No private configuration is committed.
+and `RELEASE_MYSQL_PASSWORD`. The temporary release configuration reads the
+password from the environment. The isolated read clients use a private
+temporary password file. Both are removed afterward. The current adapter
+uses MySQL's default port. No private configuration is committed.
+
+The `mysql_reads` stage runs 128 read and metadata checks plus 64 calls for
+the [monthly report](../../skills/sample-monthly-sales-report/query.sql).
+Each protocol and transport exercises view discovery, a public query and a
+registered Query Skill. Assertions distinguish missing amounts, zero amounts,
+empty months and denied requests. Two live session profiles verify SQL mode
+after connection retirement and idle pool reclamation. Only the elapsed idle
+time is simulated. See the [MySQL acceptance report (Chinese)](../../docs/validation/v3.8/V3_8_4_MYSQL_TASKS_ZH.md).
 
 Release runs deterministic regression, SQLite semantics/controlled reads/writes,
 MySQL/InnoDB writes/uncertain outcomes and MySQL result/metadata contracts. It
@@ -320,13 +367,25 @@ reviewed for publication.
 Every run captures Python implementation/version/platform, actual linked SQLite
 version/compile options, installed distribution versions (including transitive
 packages), product resources, validation scripts/tests/workflows and dependency
-file hashes. The existing `validation` identity also includes recursive root
-`skills/**` Python/SQL/Markdown files (including referenced Markdown) and static
-`tests/fixtures/**` SQL/Markdown inputs. Additions and deletions change that
-identity as well as edits. Bytecode, audit logs and private connection TOMLs are
+file hashes. The `validation` identity covers checkout attributes and ignore
+rules, both root READMEs, the license, and recursive root
+`skills/**` Python/SQL/Markdown files (including referenced Markdown),
+`agent-skills/**` Markdown and YAML, and the selected static fixtures under
+`tests/fixtures/**`. Runtime inputs include the bundled SQL and TOML
+templates. The validation identity also covers the public TOML templates
+under `config/examples/`, the demo database and setup script, the Host template,
+and Python files in `examples/` and `scripts/dev/` used by tests. Keep private
+copies outside the public example tree. Additions and deletions change that
+identity as well as edits. Both HTML templates in `scripts/validation` are included.
+Keep generated dashboards outside these inputs. Bytecode, audit logs and private connection TOMLs are
 not collected by this file manifest. Live write evidence records actual MySQL
 version/isolation/engine settings. Equal product hashes alone do not justify
 evidence reuse.
+
+The generated local `skills/SKILLS.md` is ignored by Git but included in
+the validation identity whenever present. A clean checkout can therefore have
+the same wheel and a different validation identity. Compare the file lists
+and run release acceptance in the checkout intended for publication.
 
 Directory-link targets are also part of validation identity, including linked
 input roots; selected file links retain both their target and content identity.
@@ -348,20 +407,411 @@ product/test/Skill/fixture/lockfile or distribution changes conservatively reque
 Unknown/transitive packages follow the same rule. Run release acceptance afresh
 before release, including after runtime/database upgrades without a lockfile diff.
 
-`.github/workflows/ci.yml` runs deterministic regression on pushes/PRs.
-For both `push` and `pull_request`, B37 adds `src/**` and `skills/**` triggers to
-`.github/workflows/release-contracts.yml`, so source and Skill/demo definition
-changes trigger the existing normally installed-wheel release gate: deterministic
-regression, SQLite contracts and explicit live MySQL/InnoDB/result/metadata
-contracts. Existing dependency/validation triggers and manual dispatch remain,
-including `pyproject.toml`, `uv.lock`, `.python-version`, both CI workflows,
-`scripts/validation/**`, `tests/test_contract_sentinels.py` and
-`tests/test_release_gate.py`. The input-fingerprint follow-up also adds
-`tests/fixtures/**` to both events. Changes to `tests/test_fts_*.py` also
-trigger full release validation on both events. The gate tests assert these paths. A trigger
-is not a passing gate, and fast regression is not live acceptance. A PR outside
-these paths can still require release acceptance. Repository branch protection/
-release approval remains the maintainer's responsibility.
+`ci.yml` runs deterministic regression and synthetic controls on pushes and
+pull requests. [Release contracts](../../.github/workflows/release-contracts.yml)
+also run on changes to `src/**`, `skills/**`, **all of `tests/**`**, `frontend/**`,
+`scripts/validation/**`, `scripts/verify_installed.py`, `.gitignore`, `.gitattributes`,
+`config/examples/**`, `examples/**`, `scripts/dev/**`, `scripts/setup_sqlite_demo.py`,
+`sample_data/demo.db`, `mcp_config.json`, `README.md`, `README_ZH.md`, `LICENSE`, `pyproject.toml`,
+`uv.lock`, `.python-version` or either workflow. Manual dispatch remains available.
+Check the installed-wheel and live MySQL results before release, even when a
+change falls outside these path filters.
+
+The Linux CI job also runs `git ls-files -z | python3 -I scripts/validation/checkout_paths.py`
+on the checked-out revision. This checks Windows reserved names, invalid file
+names and paths that collide after Unicode normalization and case folding.
+Use the staged index when running it locally. It cannot check OS path length,
+interpreter availability or native startup. The repository uses LF for text
+to preserve the exact bytes of bundled assets and signed-off evidence.
+
+## Fresh installation
+
+Build from a clean Git checkout. With Python 3.12+ verify the actual sdist
+and wheel against the checkout. The check requires all referenced files
+in the Git index. Run it before publishing.
+
+```sh
+uv build
+python -B -m scripts.validation.distribution
+```
+
+The [source selection](../../pyproject.toml) retains the runtime, both
+READMEs, normal tests, the Apps sources and licenses, examples, current
+validation entry points, offline benchmark evidence and the four archived
+inputs required by `semantics_matrix.py`. Historical attachments linked
+from old reports and one-off `scripts/review_v381` experiments need the
+corresponding full Git checkout. The verifier checks the current checkout
+and does not prove a build is from a particular commit. Use a clean,
+reviewed revision and compare the wheel digest separately.
+
+Use a clean checkout, uv and a managed Python. CI exercises the same
+[first use](../../docs/guides/FIRST_USE.md) on Linux, Windows and macOS.
+
+```sh
+uv python install --no-bin --no-registry 3.12.14
+uv run --no-project --managed-python --python 3.12.14 python -BI scripts/validation/first_use_install.py
+```
+
+The test builds a local wheel, downloads platform-specific locked dependencies
+with hash checks, installs the wheel offline with pip and uv tool, and also
+tests a locked non-editable checkout. Each route uses a disposable directory.
+It checks both launcher names, the interpreter and its SQLite library,
+initialization, a real stdio report and generated client entries. It never
+edits an existing Host. Timings cover verification after installation.
+Record a blocked launcher, a failed download and an incorrect report
+separately. Check real Host loading and download time in user studies.
+
+### First report from an existing database
+
+Run from the checkout with the Python from a **non-editable wheel install**.
+The [database trial](first_database.py) creates a populated SQLite file before
+calling `init sqlite`. It checks the resulting configuration, compares all
+three client entry formats, then launches the generated command from another
+directory. CI runs this path without model credentials. It does not edit or
+restart a user's client.
+
+```sh
+python -B -m scripts.validation.first_database
+```
+
+On Linux, add `--mysql-basedir /path/to/mysql` to also test `init mysql` on a
+temporary local MySQL 8.0 server. Use an unprivileged account, OpenSSL and
+a trusted installation with `sbin/mysqld`. This reuses the
+[loopback fixture](mysql_endpoint.py) with an ephemeral port, certificate
+and read-only account. The only inputs are the local installation and the
+synthetic orders. The separate [TLS checks](../../docs/validation/v3.9/MYSQL_ENDPOINT_ZH.md)
+cover certificate and transport errors.
+
+The single-connection probe must complete, connect and release its resources.
+A connected result with a cleanup error fails this check.
+Both backends must count three orders when only two amounts are known.
+Check a day with all amounts unknown, an actual zero and a month with no
+orders independently. For this integer column, the MySQL sum is a decimal
+string in the receipt and the SQLite sum is an integer. Compare each to its
+own expected type as well as the business value.
+
+## Agent evaluation
+
+[Quick tour](../../docs/guides/AGENT_BENCHMARK.md) · [中文](../../docs/guides/AGENT_BENCHMARK_ZH.md)
+
+Fresh trials use English prompts (`en-v1`). The runner saves the prompt set,
+per-task SHA-256 values and, where applicable, the wording variant in
+`inputs.json`. Keep the original Unicode ledger label. Establish a new baseline
+for each language before attributing a score change to the MCP server.
+
+Use a fresh, normally installed wheel and a matching checkout. From the
+repository root, set `PY` to the **absolute** path to that environment's Python
+and `WHEEL` to the exact wheel file. SQLite must support FTS5. Choose a new
+output directory for each experiment.
+
+```bash
+"$PY" -m sql_safety_executor doctor sqlite --require-module fts5
+"$PY" -B -m scripts.validation.agent_eval --wheel "$WHEEL" \
+  --runner control --all --output /tmp/sql-controls-new
+"$PY" -B -m scripts.validation.agent_eval --wheel "$WHEEL" \
+  --runner control --heldout --output /tmp/sql-controls-heldout
+```
+
+CI runs both free controls. `--all` selects 38 development tasks. `--heldout`
+selects an independent [16-scenario set](agent_eval/heldout.py), including
+two cases that require a stop. It has 13 distinct prompts. Keep different
+data or grants with repeated prompts as separate scenarios. Once the results
+have informed changes, use a fresh holdout for the next independent estimate.
+Each task gets a new database, configuration and
+stdio server. The script supplies the expected final answer and checks it
+against real tool receipts. This verifies the fixture, read path and grader.
+It supplies no evidence of a model's ability to choose a tool. These checks
+are separate from the seven release stages.
+
+Two optional experiments use the same fixture generator and scorer. Run them
+only in a dedicated environment where sending the synthetic tasks and tool
+responses to the model provider is allowed. Omit `--all` for the six-task
+smoke set. Use `--tasks sales-auto sales partial` to select specific cases.
+
+```bash
+# Requires a signed-in Codex CLI. Use a profile with no extra servers.
+"$PY" -B -m scripts.validation.agent_eval --wheel "$WHEEL" \
+  --runner codex --repeats 3 --output /tmp/sql-cli-new
+
+# Paid. Supply OPENAI_API_KEY through the environment only.
+"$PY" -B -m scripts.validation.agent_eval --wheel "$WHEEL" \
+  --runner api --repeats 3 --budget-usd 1 --output /tmp/sql-api-new
+```
+
+The CLI adapter uses [non-interactive Codex](https://developers.openai.com/codex/noninteractive/)
+with an empty working directory and reads MCP events. The API adapter exposes
+up to eight read tools using [Responses function calling](https://developers.openai.com/api/docs/guides/function-calling/),
+defaults to GPT-6 Luna with low reasoning effort, and allows at most nine requests
+per trial. It does not forward the API key to the server. It sends tool
+descriptions and synthetic results to the provider with `store: false`.
+The API adapter forwards five core read tools for every fixture. When Skills
+are enabled it also forwards `list_skills`, `get_skill_detail` and
+`execute_query_skill`.
+Neither runner should receive a production configuration. CLI events do not
+establish the served model revision or actual charge. Compare each runner to
+its own baseline.
+
+The API budget applies to **one process**. Verify the
+[standard token prices](https://developers.openai.com/api/docs/pricing/)
+before a run. Select a reviewed model with `--model`. The minimum budget is
+one request reservation. The maximum per process is USD 20.
+
+| Model | Reservation per request (USD) |
+|---|---:|
+| `gpt-6-luna` (default) | 0.35 |
+| `gpt-6.1-terra` | 3.50 |
+| `gpt-6.2-sol` | 7.00 |
+
+The adapter replaces a reservation with an estimate from the usage receipt.
+A missing receipt retains the
+reservation. Two unresolved requests stop the run. Retain `charges.jsonl`
+and include outstanding reservations when planning another run. Check the
+provider's bill separately. Never treat a missing reply as a free call.
+When sharing a budget across runs, serialize launches and subtract both
+known costs and unresolved reservations across all processes before choosing
+the next process cap. The adapter cannot enforce an account-wide budget.
+
+Keep `inputs.json`, `trials.jsonl` and `summary.json` together. API requests
+that raise `TimeoutError`, `ConnectionError` or `http.client.IncompleteRead`
+mark that trial as unmeasured and cause a nonzero exit. An HTTP error
+response, a network or DNS error outside those classes, a CLI process failure
+or an MCP startup error can stop the run before it writes a summary. Keep the
+partial directory. Check its completed trial IDs and request ledger before
+starting a fresh directory with the missing tasks. Count a reservation even
+if no trial row exists. Do not rerun a measured miss to replace its score.
+
+A live model miss is a measurement. Any control miss fails CI. Report
+first-read correctness, complete delivery, correct abstention, unsupported
+answers and recovery after an actual refusal
+separately. A query on a stale snapshot can return the right numbers by
+coincidence. Check `by_task` for missing trials and the first failed answer
+condition. The top-level `known_usd_per_delivery` includes receipted usage
+before a disconnect if the runner wrote a trial row. Group costs only
+include measured trials. A hard interruption may leave a charge without a
+trial. For a whole campaign, divide the total of all receipts (including
+those requests) by the number of delivered answers, and report unresolved
+reservations separately. The archive uses
+`including_unrecorded_requests.known_nanos` for the former total.
+See the [scoring rules](../../docs/guides/MCP_AGENT_BEHAVIOR_VALIDATION_ZH.md#agent-eval)
+and [task definitions](agent_eval/tasks.py).
+
+### View results offline
+
+For a **cross-model comparison**, use two or more API models with
+`--heldout` on the same installed wheel, environment and checkout.
+The integer preceding each directory is the first global round in it.
+Rotate model order between rounds. A resumed subset uses its original
+round number and only previously unattempted tasks. A separate
+`--supplement ROUND DIR` can describe a follow-up to an interrupted task.
+It never replaces the original in a paired result.
+
+```bash
+python -B -m scripts.validation.agent_compare \
+  --run 1 /path/to/model-a --run 1 /path/to/model-b --output comparison.html
+```
+
+Retain the request ledger for each run. The comparison checks the fixture,
+grader, task and prompt hashes, replays accounting and verifies the summaries.
+It accepts interrupted batches with valid logs. Missing or unpaired
+observations stay visible. An incorrect claim may also have no supporting
+receipt. Inspect overlap before adding counts.
+
+Use `agent_archive` to share the comparison for offline review. Both
+commands below use the same checkout as the original trial. Include only
+dedicated synthetic runs. The command checks the field list, prompts,
+runtime identity, costs and summary counts before creating a new directory.
+Inspect the exported files before committing them. Raw logs, file paths
+outside the checkout, arguments, final replies and API keys are not inputs.
+
+```bash
+python -B -m scripts.validation.agent_archive --pack /tmp/new-study \
+  --run 1 /path/to/model-a --run 1 /path/to/model-b \
+  --control /tmp/sql-controls-new --control /tmp/sql-controls-heldout
+python -B -m scripts.validation.agent_archive --archive /tmp/new-study \
+  --output /tmp/review.html
+```
+
+`manifest.json` records identities, digests and model pairs. The command
+recomputes totals from `batches.json.gz` and compares them with the manifest
+and `by-task.csv`. Costs use billionths of a US dollar. The archive can
+establish internal consistency. It cannot regrade discarded conversations,
+authenticate the author or replace the provider's billing statement.
+Each observed original round contributes 16 possible slots per model.
+An omitted task is missing here even if deliberately excluded. A round with
+no recorded requests on any model is outside that denominator. Preserve
+the original schedule separately, together with the exact replay commit.
+Compare a correct stop with and without a matching tool receipt separately.
+For example, an initialization message can already say that reads are
+disabled. No extra call is needed to avoid claiming a result. The original
+strict score still requires evidence from the tools.
+
+For a **single development run** (`en-v1`) or the historical dashboard,
+use the following commands.
+
+Run from the repository root. Each output must be a new file in an existing
+directory. Python 3.12+ and the checkout suffice. These commands make no
+network requests, open no application databases and never launch a model.
+
+```bash
+python -B -m scripts.validation.agent_dashboard --output archive.html
+python -B -m scripts.validation.agent_dashboard --run /tmp/sql-controls-new --output control.html
+```
+
+The first command verifies the archive and shows four selected Chinese r2
+experiments. Each replacement stays outside the original pairs. The second
+checks the trial order, coverage and stored summary for one completed English
+run. Use trusted output from this runner. These checks cannot authenticate
+a directory or regrade a discarded answer. For the local view, estimates
+cover recorded trials only. Keep the API request ledger for reconciliation.
+The CI browser check uses the existing Playwright install and Chromium
+with `node frontend/tests/agent-dashboard.mjs archive.html control.html`.
+The cross-model page uses synthetic data created by
+`python -B -m tests.test_agent_compare comparison.html` in a development
+environment. Exercise it with
+`node frontend/tests/agent-comparison.mjs comparison.html synthetic`.
+It expects the full 38-task, one-round English control.
+
+### Replay the December preview
+
+The two paid comparisons in the [v3.9.0a1 report](../../docs/validation/v3.9/V3_9_0A1_ZH.md)
+used distinct wheels. The final configuration fix was verified on a third
+build. Replay the paid comparisons separately with the exact reader, task and
+Skill definitions from `81ee13b2fabbcc4465b98f95093c6e0f9da2c06d`.
+The following offline commands need this commit in the local Git history.
+The current checkout supplies the evidence. The old checkout supplies only
+the validation code and the monthly Skill. Neither launches a server.
+
+```sh
+root="$PWD/docs/validation/v3.9/evidence"
+reader="$(mktemp -d)"
+git archive 81ee13b2fabbcc4465b98f95093c6e0f9da2c06d -- \
+  scripts/validation skills/sample-monthly-sales-report-sqlite | tar -xf - -C "$reader"
+for sample in heldout-20261230 confirmation-20261230; do
+  (cd "$reader" && python -B -m scripts.validation.agent_archive \
+    --archive "$root/$sample" --output "$sample.html") || break
+done
+echo "$reader"
+```
+
+In the unchanged preview checkout, or in its source distribution, use the
+[single-command version](../../docs/guides/AGENT_BENCHMARK.md#compare-three-models-offline).
+CI verifies both manifests and summaries. It also checks the HTML values,
+links, responsive layout and print views in offline Chromium. Keep the
+reader pinned when changing the development tasks. Use a new archive and
+prompt identity for a new study.
+
+### Compare two requests for the same daily report
+
+This follow-up uses the December closing data. The natural request accepts
+either a direct query or the registered report. The second request asks for
+the registered route. The desired values and connection stay fixed. The
+two scripted controls exercise the registered template with different
+instructions. Independent tests compare the direct query with the template
+and distinguish NULL, zero and no orders.
+
+```sh
+"$PY" -B -m scripts.validation.agent_daily --variant natural-first \
+  --runner control --wheel "$WHEEL" --output /tmp/daily-control-new
+```
+
+For a metered follow-up, alternate `natural-first` and `registered-first`
+between pairs and record a unique output directory per pair. Specify
+`--runner api`, the model and the per-run budget explicitly. Compare
+the tools used, receipt and final answer within each pair. Do not merge
+caller variants with the original comparison. The follow-up question
+was chosen after looking at the first results.
+
+The [December pairs](../../docs/validation/v3.9/evidence/daily-20261231/pairs.csv)
+contain two trials per round, in execution order. Group by `mode` to sum
+`calls`, `api_requests` and `cost_nanos`. Divide the last total by one
+billion for USD. `read_status` records the sequence of read outcomes without
+retaining SQL or model text. The offline [report test](../../frontend/tests/first-use-report.mjs)
+checks the counts against the displayed table. This small CSV supports
+recounting the trials. It cannot explain an individual SQL error or prove
+the effect of the wording on other tasks.
+
+### Compare English caller wording
+
+Use separate new directories for the seven-task blocks. The clarified block
+adds either a scalar row example or a fixture-specific refund definition.
+Keep the same wheel and task order. Alternate block order across rounds.
+
+```bash
+"$PY" -B -m scripts.validation.agent_eval.caller_study --variant original \
+  --runner control --wheel "$WHEEL" --output /tmp/sql-original-new
+"$PY" -B -m scripts.validation.agent_eval.caller_study --variant clarified \
+  --runner control --wheel "$WHEEL" --output /tmp/sql-clarified-new
+```
+
+The controls supply the answers. To measure model behavior, explicitly select
+`--runner api` with a separate budget for each block and account for all blocks.
+
+### Check the archived experiment offline
+
+Run from the current checkout with Python 3.12 or newer. No model, database
+or credentials are needed for this step.
+
+```bash
+python -B -m scripts.validation.verify_agent_evidence \
+  docs/validation/v3.8/evidence/agent_eval_20261220
+```
+
+This command verifies digests, checks task order and attempt counts, and
+recalculates group and task totals from the stored grades. It accounts for
+reservations without a trial row, including requests interrupted between
+tool calls. The optional flag compares the second revision of the evaluation
+inputs with the working tree. Omit it to check the archive independently
+after editing the tasks. The archive omits raw responses. Regrading a model
+answer, establishing the origin of the archive and checking the invoice
+require separate evidence. The [validation report (中文)](../../docs/validation/v3.8/V3_8_4_AGENT_EVAL_2026_12_20_ZH.md)
+identifies the packages, protocols, unanswered requests and measured limits.
+
+Only the original checkout matches the **Chinese** r2 task hashes. Use the
+following export to reproduce the descriptive comparison without switching
+branches. The commit must be available locally. The comparison calls
+`verify(..., check_inputs=True)` before calculating the statistics. This is
+the input comparison performed by the verifier's `--check-inputs` option.
+It checks the primary round and task pairs, records unpaired observations,
+separates different forms of recovery, and reports both fixture and prompt
+weighting. This second step requires the original task text.
+
+```bash
+study=docs/validation/v3.8/evidence/agent_eval_20261220
+old=$(mktemp -d)
+git archive 125997c2a0729c8dff0b22cf6b759128eb37f904 -- scripts/validation/agent_eval \
+  scripts/validation/agent_task_boundaries.py scripts/validation/verify_agent_evidence.py \
+  skills/sample-monthly-sales-report-sqlite "$study" | tar -xf - -C "$old"
+python -BI "$old/$study/compare.py"
+```
+
+To repeat the historical discovery and retrieval check, use the G wheel
+and its installed interpreter with the export above. It builds disposable synthetic
+databases, checks the server call ledger and makes no model requests.
+The [archived results](../../docs/validation/v3.8/evidence/agent_eval_20261220/route-control.json)
+record separate aliases for these steps. An answer with the correct count
+can still fail when discovery used a different connection.
+
+```bash
+"$PY" -BI "$old/$study/route_check.py" "$WHEEL"
+```
+
+The [archived caller study](../../docs/validation/v3.8/evidence/agent_eval_20261220/caller_study.py)
+imports tasks from its surrounding checkout. Run it only from the export
+above to avoid mixing the old clarifications with new prompts. It reuses seven
+fixtures selected after reviewing the original trials. To repeat
+one block, use the installed wheel's interpreter and a new output directory.
+Keep the two variants separate and alternate their order across rounds.
+
+```bash
+"$PY" -BI "$old/$study/caller_study.py" --variant clarified \
+  --wheel "$WHEEL" --output /tmp/sql-zh-caller-clarified-new
+```
+
+The default runs the scripted control. To measure the model under the
+original wording, select `--variant original` and explicitly add `--runner api`
+and a per-block budget as above. Use the same model settings and fixture
+order for both arms. Budget for all blocks, including interrupted calls,
+before submitting a new one. These trials do not replace the original scores.
 
 ## Portable sentinels
 

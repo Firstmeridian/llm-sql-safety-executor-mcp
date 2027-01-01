@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import os
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from types import MappingProxyType
 from typing import Any, Mapping
@@ -20,6 +20,15 @@ from .models import ConnectionsFile, SecretSource, ServerFile, Skills, SkillsFil
 class ConfigError(ValueError):
     """Only sanitized file/field/category information may cross this boundary."""
 
+    def __init__(self, message: str, *, issues: tuple[tuple[str, str], ...] = ()):
+        super().__init__(message)
+        self.issues = issues
+
+    @classmethod
+    def at(cls, file: Path, field: str, code: str) -> "ConfigError":
+        message = f"{field}: {code}" if field else code
+        return cls(f"{file}: {message}", issues=((field, code),))
+
 
 @dataclass(frozen=True)
 class AppConfig:
@@ -29,6 +38,9 @@ class AppConfig:
     connections: Mapping[str, DatabaseConfig]
     sources: Mapping[str, str]
     explanation: Mapping[str, Any]
+    # A host may need variable names. Keep references separate from explain,
+    # checks and repr so they are exposed only by an explicit local export.
+    password_refs: Mapping[str, tuple[str, str]] = field(default_factory=dict, repr=False)
 
 
 def _read(path: Path, schema):
@@ -36,20 +48,22 @@ def _read(path: Path, schema):
         with path.open("rb") as stream:
             raw = tomllib.load(stream)
     except (OSError, UnicodeError, tomllib.TOMLDecodeError) as exc:
-        raise ConfigError(f"{path}: configuration_file_{type(exc).__name__}") from None
+        raise ConfigError.at(path, "", f"configuration_file_{type(exc).__name__}") from None
     # Literal[1] alone accepts True/1.0 through Python equality.
     if type(raw.get("schema_version")) is not int or raw["schema_version"] != 1:
-        raise ConfigError(f"{path}: schema_version: unsupported_version")
+        raise ConfigError.at(path, "schema_version", "unsupported_version")
     try:
         return schema.model_validate(raw), raw
     except ValidationError as exc:
-        errors = [
-            f"{'.'.join(map(str, e['loc']))}: {e['type']}"
-            for e in exc.errors(
-                include_input=False, include_context=False, include_url=False
-            )
-        ]
-        raise ConfigError(f"{path}: " + "; ".join(errors)) from None
+        errors = exc.errors(include_input=False, include_context=False, include_url=False)
+        fields = [f"{'.'.join(map(str, e['loc']))}: {e['type']}" for e in errors]
+        # Extra keys can themselves contain user input. Only the parent
+        # field is needed for the structured diagnostic.
+        issues = tuple(
+            (".".join(map(str, e["loc"][:-1] if e["type"] == "extra_forbidden" else e["loc"])), e["type"])
+            for e in errors
+        )
+        raise ConfigError(f"{path}: " + "; ".join(fields), issues=issues) from None
 
 
 def _path(value: str, source: Path) -> str:
@@ -59,43 +73,48 @@ def _path(value: str, source: Path) -> str:
     )
 
 
-def _secret(source: SecretSource, file: Path, field: str) -> SecretStr:
+def _secret(source: SecretSource, file: Path, field: str) -> tuple[SecretStr, tuple[str, str] | None]:
+    """Capture a reference to exactly the source read during this load."""
+    ref = None
     try:
         if source.value is not None:
             value = source.value.get_secret_value()
         elif source.env is not None:
+            ref = ("env", source.env)
             value = os.environ[source.env]
         else:
             assert source.file is not None
-            with Path(_path(source.file, file)).open("rb") as stream:
+            ref = ("file", _path(source.file, file))
+            with Path(ref[1]).open("rb") as stream:
                 raw = stream.read(65537)
             if len(raw) > 65536:
                 raise ValueError("secret_too_large")
             value = raw.decode("utf-8")
         if not value:
             raise ValueError("empty_secret")
-        return SecretStr(value)
-    except (OSError, KeyError, UnicodeError, ValueError):
-        raise ConfigError(f"{file}: {field}: secret_unavailable_or_invalid") from None
+        return SecretStr(value), ref
+    except (OSError, KeyError, UnicodeError, ValueError, RuntimeError):
+        raise ConfigError.at(file, field, "secret_unavailable_or_invalid") from None
 
 
 def _flatten(value, prefix=""):
+    if isinstance(value, (SecretSource, SecretStr)):
+        yield prefix, "<redacted>"
+        return
     if isinstance(value, BaseModel):
         value = {
             field.alias or name: getattr(value, name)
             for name, field in type(value).model_fields.items()
         }
-    if isinstance(value, SecretSource):  # kept for callers passing raw objects
-        yield prefix, "<redacted>"
-    elif isinstance(value, dict):
+    if isinstance(value, dict):
         for key, child in value.items():
             path = f"{prefix}.{key}" if prefix else key
-            if key == "password":
+            # A connection may itself be named "password". Only redact
+            # secret fields, otherwise its policy would disappear from plan.
+            if key == "password" and prefix != "connections":
                 yield path, "<redacted>"
             else:
                 yield from _flatten(child, path)
-    elif isinstance(value, SecretStr):
-        yield prefix, "<redacted>"
     elif isinstance(value, (tuple, list)):
         # Structured relation arrays must remain JSON-safe in offline explain;
         # their display projection is never reparsed into authorization keys.
@@ -116,7 +135,7 @@ def load_config(path: str | Path) -> AppConfig:
     connections_path = Path(_path(server.files.connections, main))
     connections, raw_connections = _read(connections_path, ConnectionsFile)
     if server.server.default_connection not in connections.connections:
-        raise ConfigError(f"{main}: server.default_connection: unknown_connection")
+        raise ConfigError.at(main, "server.default_connection", "unknown_connection")
     skills_path = (
         Path(_path(server.files.skills, main)) if server.files.skills else main
     )
@@ -130,9 +149,7 @@ def load_config(path: str | Path) -> AppConfig:
         alias not in connections.connections
         for alias in skills.mutation.allowed_connections
     ):
-        raise ConfigError(
-            f"{skills_path}: skills.mutation.allowed_connections: unknown_connection"
-        )
+        raise ConfigError.at(skills_path, "skills.mutation.allowed_connections", "unknown_connection")
     skills = skills.model_copy(
         update={
             "directory": _path(skills.directory, skills_path),
@@ -142,7 +159,7 @@ def load_config(path: str | Path) -> AppConfig:
         }
     )
     if skills.enabled and not Path(skills.directory).is_dir():
-        raise ConfigError(f"{skills_path}: skills.directory: directory_not_found")
+        raise ConfigError.at(skills_path, "skills.directory", "directory_not_found")
     observability = server.observability.model_copy(
         update={
             "telemetry": server.observability.telemetry.model_copy(
@@ -159,6 +176,7 @@ def load_config(path: str | Path) -> AppConfig:
     )
     server = server.model_copy(update={"observability": observability})
     configs = {}
+    password_refs: dict[str, tuple[str, str]] = {}
     explanation = {}
     sources = {}
     for model, raw, file in (
@@ -171,6 +189,10 @@ def load_config(path: str | Path) -> AppConfig:
         for field, value in _flatten(model, prefix):
             explanation[field] = value
             sources[field] = str(file) if field in explicit else "builtin_default"
+    # Compare the same targets we loaded. Two server files can spell a
+    # reference identically while pointing at different deployments.
+    explanation["files.connections"] = str(connections_path)
+    explanation["files.skills"] = str(skills_path) if server.files.skills else None
     for alias, connection in connections.connections.items():
         case_sensitive = connection.type == "mysql"
         relations = frozenset(
@@ -179,7 +201,7 @@ def load_config(path: str | Path) -> AppConfig:
         )
         semantics = DialectContext(connection.type)
         if any(not semantics.valid_name(ref.name, "relation") or ref.schema is not None and not semantics.valid_name(ref.schema, "schema") for ref in relations):
-            raise ConfigError(f"{connections_path}: connections.{alias}.read: invalid_relation_name")
+            raise ConfigError.at(connections_path, f"connections.{alias}.read", "invalid_relation_name")
         policy = ConnectionPolicy(
             allow_union=connection.read.allow_union,
             allowed_tables=frozenset({"*"})
@@ -218,14 +240,29 @@ def load_config(path: str | Path) -> AppConfig:
         )
         if connection.mysql:
             values["mysql_sql_mode"] = connection.mysql.sql_mode
+            if connection.mysql.tls_ca is not None:
+                from sql_safety_executor.database.mysql import MySQLTLSDriverError, mysql_tls_context
+
+                tls_field = f"connections.{alias}.mysql.tls_ca"
+                try:
+                    ca = _path(connection.mysql.tls_ca, connections_path)
+                    mysql_tls_context(ca)
+                except (ImportError, MySQLTLSDriverError):
+                    raise ConfigError.at(connections_path, tls_field, "mysql_tls_requires_pymysql_1_2") from None
+                except (OSError, ValueError, RuntimeError):
+                    raise ConfigError.at(connections_path, tls_field, "tls_ca_unavailable_or_invalid") from None
+                values["mysql_tls_ca"] = ca
+                explanation[tls_field] = ca
             field = f"connections.{alias}.mysql.password"
+            password, ref = _secret(connection.mysql.password, connections_path, field)
+            if ref is not None:
+                password_refs[alias] = ref
             values.update(
                 mysql_user=connection.mysql.user,
                 mysql_host=connection.mysql.host,
+                mysql_port=connection.mysql.port,
                 mysql_database=connection.mysql.database,
-                mysql_password=_secret(
-                    connection.mysql.password, connections_path, field
-                ),
+                mysql_password=password,
             )
             sources[field] = "secret:" + (
                 "value"
@@ -255,6 +292,7 @@ def load_config(path: str | Path) -> AppConfig:
         MappingProxyType(configs),
         MappingProxyType(sources),
         MappingProxyType(explanation),
+        MappingProxyType(password_refs),
     )
 
 
@@ -286,5 +324,10 @@ def explain_config(config: AppConfig) -> dict[str, Any]:
         if config.skills.enabled
         else "skills.enabled=false or no files.skills reference",
         "mrtr_enabled": config.skills.mutation.mrtr.enabled,
+        "publication": {
+            "mode": "legacy" if config.skills.publication is None else "explicit",
+            "query": config.skills.publication_enabled("query"),
+            "mutation": config.skills.publication_enabled("mutation"),
+        },
     }
     return result

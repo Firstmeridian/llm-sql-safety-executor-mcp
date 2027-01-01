@@ -10,7 +10,6 @@ from typing import Mapping, cast
 from .base import DatabaseAdapter
 from .models import DatabaseConfig
 from .mysql import MySQLAdapter
-from .sqlite import SQLiteAdapter
 
 logger = logging.getLogger(__name__)
 CONNECTION_ID_PATTERN = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
@@ -22,6 +21,8 @@ def create_adapter(
     if config.db_type == "mysql":
         adapter = MySQLAdapter(config, diagnostic=diagnostic)
     elif config.db_type == "sqlite":
+        from .sqlite import SQLiteAdapter
+
         adapter = SQLiteAdapter(config=config, diagnostic=diagnostic)
     else:
         raise ValueError("Unsupported database type")

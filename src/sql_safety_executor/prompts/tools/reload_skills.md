@@ -1,4 +1,4 @@
-Publish deployed Skill changes from the configured directory. Choose skill_type explicitly for Mutation updates; the default query reload preserves Mutation code and previews. Ordinary discovery/execution use the loaded snapshot without reloading files.
+Publish deployed Skill changes from the configured directory for a kind enabled by this instance. When Query publication is enabled, omitting skill_type reloads Query definitions and preserves Mutation code and previews. Mutation publication always requires an explicit skill_type of "mutation". Ordinary discovery and execution use the loaded snapshot without reloading files.
 
 Validate a candidate, then atomically add, update, disable or remove the selected kind. Failure keeps the previous catalog and previews. Mutation reload imports trusted Python entry code; unchanged entries are reused. It is not a sandbox or shared-dependency reload, and publication cannot undo module top-level side effects.
 

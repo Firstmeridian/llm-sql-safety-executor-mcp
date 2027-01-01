@@ -1,0 +1,2 @@
+For a registered report, first use list_skills on the selected connection unless the exact name is known. Use execute_query_skill with the declared parameters. Do not substitute raw SQL for a required report.
+If a read fails and the user permits alternatives, check list_skills on the same connection for an independently authorized equivalent. Confirm the period, batch and calculation from the description or trusted context before reading it. A table name alone cannot establish equivalence. If none qualifies, report that the result is unavailable.

@@ -8,7 +8,7 @@ from fastmcp import Client
 
 from sql_safety_executor import create_server, load_config
 from sql_safety_executor.database.errors import DatabaseQueryError
-from sql_safety_executor.database.sqlite_virtual import fts5_definition
+from sql_safety_executor.database.sqlite_virtual import fts5_definition, fts5_shadow_ddl_matches
 from tests.test_v38_config import bundle as bundle
 
 
@@ -439,35 +439,60 @@ def test_invalid_duplicate_fts_options_are_not_equivalent(options):
     assert error.value.error_code == "virtual_relation_unsupported"
 
 
+@pytest.mark.parametrize(("collision", "options"), [
+    pytest.param("table", "", id="ordinary-table"),
+    pytest.param("renamed", "", id="unrelated-table"),
+    pytest.param("table", ",columnsize=1,columnsize=1", id="repeated-storage-flag"),
+    pytest.param("rtree", ",loc=1", id="rtree-with-prefix"),
+])
+async def test_reopen_rejects_unverified_fts_storage_before_report(file_report, collision, options):
+    server, adapter, truth = file_report(collision, options=options, altered=True)
+    assert truth["report-count"] == [(3,)]
+    policy = server.gateway_runtime.registry.get_config("demo").policy
+    with adapter._engine.connect() as db:
+        raw = db.connection.dbapi_connection
+    sql = REPORTS["report-count"]
+    trace = []
+    raw.set_trace_callback(trace.append)
+    try:
+        with pytest.raises(DatabaseQueryError) as error:
+            adapter.execute_read(sql, policy=policy)
+        assert error.value.error_code == "virtual_relation_unsupported"
+    finally:
+        raw.set_trace_callback(None)
+    assert sql not in trace
+    assert not raw.in_transaction
+    async with Client(server) as client:
+        for tool, args in (("query", {"sql": sql}),
+                           ("execute_query_skill", {"skill_name": "report-count", "params": {}})):
+            result = (await client.call_tool(tool, args)).structured_content
+            assert result.get("error_code") == "virtual_relation_unsupported", result
+
+
 @pytest.mark.parametrize(("collision", "options", "main_column"), [
     pytest.param("table", "", "n", id="ordinary-table"),
     pytest.param("table", ",columnsize=1,columnsize=1", "n", id="repeated-storage-flag"),
     pytest.param("rtree", ",loc=1", "id", id="rtree-with-prefix"),
 ])
-async def test_reopen_keeps_unverified_fts_storage_and_ungranted_reads_denied(
-    file_report, collision, options, main_column,
-):
-    server, adapter, truth = file_report(collision, options=options, altered=True)
-    assert truth["report-count"] == [(3,)]
+async def test_reopen_keeps_ungranted_reads_denied(file_report, collision, options, main_column):
+    server, adapter, _ = file_report(collision, options=options, altered=True)
     policy = server.gateway_runtime.registry.get_config("demo").policy
     async with Client(server) as client:
-        for sql, code in (
-            (REPORTS["report-count"], "virtual_relation_unsupported"),
-            (f"SELECT {main_column} FROM main.documents", "table_access_denied"),
-            ("SELECT n FROM aux.documents", "table_access_denied"),
-            ("SELECT block FROM aux.documents_data", "table_access_denied"),
+        for sql in (
+            f"SELECT {main_column} FROM main.documents",
+            "SELECT n FROM aux.documents",
+            "SELECT block FROM aux.documents_data",
         ):
             with pytest.raises(DatabaseQueryError) as error:
                 adapter.execute_read(sql, policy=policy)
-            assert error.value.error_code == code
+            assert error.value.error_code == "table_access_denied"
             result = (await client.call_tool("query", {"sql": sql})).structured_content
-            assert result.get("error_code") == code, result
-        result = (await client.call_tool("execute_query_skill", {"skill_name": "report-count", "params": {}})).structured_content
-        assert result.get("error_code") == "virtual_relation_unsupported", result
+            assert result.get("error_code") == "table_access_denied", result
 
 
 @pytest.mark.parametrize(("collision", "options"), [
     pytest.param("table", "", id="ordinary-table"),
+    pytest.param("renamed", "", id="unrelated-table"),
     pytest.param("rtree", ",col=0,loc=1", id="rtree-with-prefixes"),
 ])
 def test_file_fts_projection_proof_and_execution_share_read_snapshot(file_report, collision, options):
@@ -487,3 +512,48 @@ def test_file_fts_projection_proof_and_execution_share_read_snapshot(file_report
                for sql, in_transaction in trace)
     assert trace[-1][0] == "ROLLBACK"
     assert not raw.in_transaction
+
+
+@pytest.mark.parametrize("options,accepted", [
+    (",content='',contentless_unindexed=1,locale=1", {"c1, c3", "c1, c3, l0, l2"}),
+    (",content='',contentless_unindexed=1", {"c1, c3"}),
+    (",locale=1", {"c0, c1, c2, c3, l0, l2"}),
+])
+def test_content_layout_follows_file_creator_not_reader(options, accepted):
+    definition = "CREATE VIRTUAL TABLE docs USING fts5(a,b UNINDEXED,c,d UNINDEXED" + options + ")"
+    contract = fts5_definition(definition)
+    assert contract is not None
+    shape = dict(contract.shadow_layout)["_content"]
+    candidates = {"c1, c3", "c1, c3, l0, l2", "c0, c1, c2, c3, l0, l2",
+                  "c1", "c1, c3, l0", "c1, c3, l1, l2", "c1, c3, extra"}
+    for fields in candidates:
+        ddl = f"CREATE TABLE 'docs_content'(id INTEGER PRIMARY KEY, {fields})"
+        assert fts5_shadow_ddl_matches("docs_content", shape, ddl) == (fields in accepted)
+
+
+@pytest.mark.parametrize("collision", ["table", "renamed"])
+@pytest.mark.parametrize("options,rename", [
+    (",content='',contentless_unindexed=1", False),
+    # Earlier SQLite builds cannot populate this combination or reliably
+    # rename stored UNINDEXED content. Keep their file shapes covered above.
+    *([
+        (",content='',contentless_unindexed=1,locale=1", False),
+        (",locale=1,contentless_unindexed=1,content=''", True),
+    ] if sqlite3.sqlite_version_info >= (3, 55, 0) else []),
+])
+async def test_reopened_unindexed_labels_match_search(file_report, collision, options, rename):
+    root = "original" if rename else "documents"
+    setup = (
+        f"CREATE VIRTUAL TABLE {root} USING fts5(body,label UNINDEXED{options});"
+        f"INSERT INTO {root}(rowid,body,label) VALUES(17,'sun','a'),(25,'moon','b'),(91,'sun sun',NULL);"
+        + ("ALTER TABLE original RENAME TO documents;" if rename else "")
+        + "CREATE VIEW report AS SELECT rowid AS id, label FROM documents WHERE documents MATCH 'sun';"
+    )
+    reports = {"report-count": REPORTS["report-count"], "report-hits": "SELECT id,label FROM aux.report ORDER BY id"}
+    server, adapter, native = file_report(collision, setup_sql=setup, reports=reports)
+    policy = server.gateway_runtime.registry.get_config("demo").policy
+    async with Client(server) as client:
+        await assert_report_entries(client, adapter, policy, reports, native, {
+            "report-count": [{"v": 2}],
+            "report-hits": [{"id": 17, "label": "a"}, {"id": 91, "label": None}],
+        })

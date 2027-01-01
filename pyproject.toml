@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "llm-sql-safety-executor-mcp"
-version = "3.8.4"
+version = "3.9.0a1"
 description = "A database safety gateway with explicit policies and one-time mutation proposals"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -21,6 +21,7 @@ dependencies = [
 
 [project.scripts]
 sql-safety-executor = "sql_safety_executor.cli:main"
+llm-sql-safety-executor-mcp = "sql_safety_executor.cli:main"
 
 [dependency-groups]
 dev = ["pytest>=9,<10", "pytest-asyncio>=1,<2", "pyright[nodejs]>=1.1", "build>=1.2", "websockets>=15,<18"]
@@ -29,9 +30,36 @@ dev = ["pytest>=9,<10", "pytest-asyncio>=1,<2", "pyright[nodejs]>=1.1", "build>=
 packages = ["src/sql_safety_executor"]
 
 [tool.hatch.build.targets.sdist]
+# Build and test offline without packing a developer's checkout or a second
+# copy of each historical release. Keep the fixtures the offline tools read.
+include = [
+  "/.gitattributes", "/.gitignore", "/.github/workflows/*.yml",
+  "/LICENSE", "/README.md", "/README_ZH.md", "/REFACTORING_LOG*.md",
+  "/pyproject.toml", "/uv.lock", "/mcp_config.json", "/sample_data/demo.db",
+  "/src/sql_safety_executor/**", "/tests/**", "/config/examples/**", "/examples/**",
+  "/agent-skills/setup-sql-safety-executor/**",
+  "/skills/sample-monthly-sales-report/**", "/skills/sample-monthly-sales-report-sqlite/**",
+  "/skills/sample-update-order-status/**", "/skills/sample-reset-order-to-pending/**",
+  "/scripts/*.py", "/scripts/dev/*.py", "/scripts/validation/**",
+  "/frontend/**", "/readme_pic/*.png",
+  "/docs/*.md", "/docs/architecture/*.md", "/docs/guides/*.md", "/docs/guides/figures/*.png",
+  "/docs/releases/*.md", "/docs/security/*.md", "/docs/history/*.md",
+  "/docs/history/config/legacy.env.example*",
+  "/docs/validation/v*/*.md", "/docs/validation/v3.9/*.html",
+  "/docs/validation/v3.8/cte_analysis_2026_10_15/adjacent_audit.json.gz",
+  "/docs/validation/v3.8/cte_analysis_2026_10_15/boundary_context_audit.json.gz",
+  "/docs/validation/v3.8/cte_analysis_2026_10_15/impact_matrix.json.gz",
+  "/docs/validation/v3.8/cte_analysis_2026_10_15/header_scan_matrix.json.gz",
+  "/docs/validation/v3.8/evidence/agent_eval_20261220/**",
+  "/docs/validation/v3.9/evidence/*/batches.json.gz",
+  "/docs/validation/v3.9/evidence/*/by-task.csv",
+  "/docs/validation/v3.9/evidence/*/manifest.json",
+  "/docs/validation/v3.9/evidence/daily-20261231/pairs.csv",
+]
 exclude = [
   "/frontend/node_modules/**",
   "/frontend/dist/**",
+  "/frontend/.cache/**",
   "/frontend/test-results/**",
   "/frontend/playwright-report/**",
 ]

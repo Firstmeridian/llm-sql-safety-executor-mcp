@@ -90,7 +90,7 @@ async def test_stored_view_sibling_cte_aggregate_through_mcp(review_server, tmp_
     pytest.param('n INTEGER, "" TEXT', sqlite3.SQLITE_DENY, id="empty-column"),
 ])
 def test_stored_view_cte_count_proof_cannot_borrow_sibling_dependency(schema, definition, expected):
-    context = DialectContext("sqlite", "main")
+    context = DialectContext("sqlite", default_schema="main")
     policy = grant("main.report")
     analysis = analyze_sql("SELECT total, m FROM main.report", context)
     bound = RelationReference("bound_base", "main")
@@ -119,7 +119,7 @@ def test_stored_view_cte_count_proof_cannot_borrow_sibling_dependency(schema, de
 
 
 def test_stored_view_cte_count_rejects_a_same_named_query_source():
-    context = DialectContext("sqlite", "main")
+    context = DialectContext("sqlite", default_schema="main")
     sql = "WITH x AS (SELECT 1) SELECT total FROM main.report CROSS JOIN x"
     with sqlite3.connect(":memory:") as database:
         database.executescript(
@@ -140,7 +140,7 @@ def test_stored_view_cte_edges_leave_schema_qualified_names_physical():
         "x AS (SELECT n FROM q), other AS (SELECT n FROM main.q) "
         "SELECT x.n FROM x CROSS JOIN other"
     )
-    analysis = analyze_sql(definition, DialectContext("sqlite", "main"), view_definition=True)
+    analysis = analyze_sql(definition, DialectContext("sqlite", default_schema="main"), view_definition=True)
     assert analysis.complete
     assert {(use.source, use.name) for use in analysis.cte_uses} == {
         ("x", "q"), (None, "x"), (None, "other"),
@@ -183,7 +183,7 @@ def test_missing_database_is_not_a_blanket_cte_name_exception():
 
 
 def test_qualified_view_count_requires_catalog_proof_for_the_exact_dependency():
-    context = DialectContext("sqlite", "main")
+    context = DialectContext("sqlite", default_schema="main")
     policy = grant("main.report")
     analysis = analyze_sql("SELECT COUNT(*) FROM main.report", context)
     target = RelationReference("hidden", "main")
@@ -209,7 +209,7 @@ def test_qualified_view_count_requires_catalog_proof_for_the_exact_dependency():
 
 @pytest.mark.parametrize("schema", [None, "main"], ids=["schema-less", "qualified"])
 def test_named_supplemental_count_is_limited_to_its_view_branch(schema):
-    context = DialectContext("sqlite", "main")
+    context = DialectContext("sqlite", default_schema="main")
     policy = grant("main.left_report", "main.right_report")
     analysis = analyze_sql(
         "SELECT COUNT(1) FROM main.left_report UNION ALL SELECT COUNT(1) FROM main.right_report",
@@ -250,7 +250,7 @@ def test_named_supplemental_count_is_limited_to_its_view_branch(schema):
 
 @pytest.mark.parametrize("schema", [None, "main"], ids=["schema-less", "qualified"])
 def test_named_supplemental_count_keeps_real_empty_columns_ambiguous(schema):
-    context = DialectContext("sqlite", "main")
+    context = DialectContext("sqlite", default_schema="main")
     policy = grant("main.report")
     analysis = analyze_sql("SELECT COUNT(1) FROM main.report", context)
     target = RelationReference("hidden", "main")
@@ -267,7 +267,7 @@ def test_named_supplemental_count_keeps_real_empty_columns_ambiguous(schema):
 
 
 def test_named_supplemental_count_rejects_a_view_name_shared_by_its_cte():
-    context = DialectContext("sqlite", "main")
+    context = DialectContext("sqlite", default_schema="main")
     policy = grant("main.report")
     analysis = analyze_sql("SELECT COUNT(1) FROM main.report", context)
     target = RelationReference("hidden", "main")
@@ -285,7 +285,7 @@ def test_named_supplemental_count_rejects_a_view_name_shared_by_its_cte():
 
 
 def test_named_json_count_alias_is_limited_to_the_reachable_attached_branch():
-    context = DialectContext("sqlite", "main")
+    context = DialectContext("sqlite", default_schema="main")
     policy = grant("main.main_report", "aux.aux_report")
     analysis = analyze_sql(
         "SELECT COUNT(1) FROM main.main_report UNION ALL SELECT COUNT(1) FROM aux.aux_report",
@@ -309,7 +309,7 @@ def test_named_json_count_alias_is_limited_to_the_reachable_attached_branch():
 
 
 def test_attached_json_count_alias_cannot_grant_column_or_shadow_reads():
-    context = DialectContext("sqlite", "main")
+    context = DialectContext("sqlite", default_schema="main")
     policy = grant("aux.report")
     analysis = analyze_sql("SELECT COUNT(*) FROM aux.report", context)
     alias = RelationReference("json_each", "aux")
@@ -339,7 +339,7 @@ def test_attached_json_count_alias_cannot_grant_column_or_shadow_reads():
 
 
 def test_qualified_count_proof_does_not_treat_a_real_empty_column_as_synthetic():
-    context = DialectContext("sqlite", "main")
+    context = DialectContext("sqlite", default_schema="main")
     policy = grant("main.report")
     analysis = analyze_sql("SELECT * FROM main.report", context)
     target = RelationReference("hidden", "main")
@@ -357,7 +357,7 @@ def test_qualified_count_proof_does_not_treat_a_real_empty_column_as_synthetic()
     ("rtree(id, minimum, maximum)", "id", sqlite3.SQLITE_DENY),
 ], ids=["fts5", "fts5-empty-name", "unrecognized-module"])
 def test_qualified_virtual_view_count_requires_verified_module_and_columns(definition, column, expected):
-    context = DialectContext("sqlite", "main")
+    context = DialectContext("sqlite", default_schema="main")
     policy = grant("main.report")
     analysis = analyze_sql("SELECT COUNT(*) FROM main.report", context)
     target = RelationReference("indexed_rows", "main")
@@ -366,6 +366,7 @@ def test_qualified_virtual_view_count_requires_verified_module_and_columns(defin
             f"CREATE VIRTUAL TABLE indexed_rows USING {definition};"
             f'CREATE VIEW report AS SELECT "{column}" FROM indexed_rows;'
         )
+        database.execute("BEGIN")
         guard = build_read_guard(database, policy, context, analysis, count_reads=frozenset({target}))
         assert guard.authorize(sqlite3.SQLITE_READ, "indexed_rows", column, "main", "report") == sqlite3.SQLITE_OK
         assert guard.authorize(sqlite3.SQLITE_READ, "indexed_rows", "", "main", None) == expected
@@ -377,18 +378,11 @@ def test_qualified_count_retry_uses_one_read_snapshot(adapter, monkeypatch):
 
     adapter.execute_write("CREATE VIEW counted AS SELECT n FROM hidden", {})
     seen_transactions = []
-    native_authorize = SQLiteReadGuard.authorize
-
-    def qualified(self, action, first, second, schema, source):
-        if (action, first, second, schema, source) == (sqlite3.SQLITE_READ, "hidden", "", None, None):
-            schema = "main"  # Exercise the 3.53.1 callback on older SQLite too.
-        return native_authorize(self, action, first, second, schema, source)
 
     def track_transaction(connection, *args, **kwargs):
         seen_transactions.append(connection.in_transaction)
         return build_read_guard(connection, *args, **kwargs)
 
-    monkeypatch.setattr(SQLiteReadGuard, "authorize", qualified)
     monkeypatch.setattr(adapter_module, "build_read_guard", track_transaction)
     assert adapter.execute_read("SELECT COUNT(*) FROM main.counted", policy=grant("main.counted")) == [(1,)]
     assert seen_transactions == [False, True]

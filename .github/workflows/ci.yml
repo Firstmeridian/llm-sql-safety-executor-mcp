@@ -5,9 +5,30 @@ permissions:
 env:
   FLOOR_CPYTHON: cpython-3.12.14-linux-x86_64-gnu
 jobs:
+  first-use:
+    name: First report on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025, macos-15]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4 # v10.1.0
+        with:
+          version: '0.12.19'
+          enable-cache: false
+      - name: Local wheel via pip and uv tool, then non-editable locked checkout
+        run: |
+          uv python install --no-bin --no-registry 3.12.14
+          uv run --no-project --managed-python --python 3.12.14 python -BI scripts/validation/first_use_install.py
+
   sqlite-authorizer-compatibility:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -16,6 +37,8 @@ jobs:
         with:
           version: '0.12.19'
           enable-cache: true
+          # The validate job installs the complete dev group and saves the shared cache.
+          save-cache: false
       - name: Install one wheel for the floor and the system-linked Python
         id: install
         shell: bash
@@ -37,11 +60,20 @@ jobs:
         run: |
           "$RUNNER_TEMP/sqlite-floor/bin/python" -I scripts/validation/sqlite_compatibility.py \
             3.53.1 --require-fts-collision-modules
-      - name: Newer SQLite 3.54.1 authorizer regressions
+      - name: SQLite 3.54.1 slim authorizer regressions
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
-          /usr/bin/python3.12 scripts/validation/build_ci_sqlite.py "$RUNNER_TEMP/sqlite-library"
-          LD_LIBRARY_PATH="$RUNNER_TEMP/sqlite-library" "$RUNNER_TEMP/sqlite-system/bin/python" -I scripts/validation/sqlite_compatibility.py 3.54.1
+          /usr/bin/python3.12 scripts/validation/build_ci_sqlite.py "$RUNNER_TEMP/sqlite-354" --version 3.54.1
+          LD_LIBRARY_PATH="$RUNNER_TEMP/sqlite-354" "$RUNNER_TEMP/sqlite-system/bin/python" -I \
+            scripts/validation/sqlite_compatibility.py 3.54.1
+      - name: SQLite 3.55.0 authorizer regressions with all six FTS collision modules
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          /usr/bin/python3.12 scripts/validation/build_ci_sqlite.py "$RUNNER_TEMP/sqlite-355" --version 3.55.0 --full
+          LD_LIBRARY_PATH="$RUNNER_TEMP/sqlite-355" "$RUNNER_TEMP/sqlite-system/bin/python" -I \
+            scripts/validation/sqlite_compatibility.py 3.55.0 --require-fts-collision-modules
+          LD_LIBRARY_PATH="$RUNNER_TEMP/sqlite-355" "$RUNNER_TEMP/sqlite-system/bin/python" -I \
+            scripts/validation/sqlite_fts_files.py --floor-python "$RUNNER_TEMP/sqlite-floor/bin/python"
 
   validate:
     runs-on: ubuntu-24.04
@@ -49,6 +81,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+      - name: Check portable file names and case collisions
+        shell: bash
+        run: git ls-files -z | python3 -I scripts/validation/checkout_paths.py
       - uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f # v6.1.0
         with:
           node-version: '24.19.0'
@@ -67,6 +102,7 @@ jobs:
         with:
           version: '0.12.19'
           enable-cache: true
+          save-cache: true
       - name: Select and verify the runtime used by fast and browser tests
         run: |
           uv python install --no-bin "$FLOOR_CPYTHON"
@@ -94,13 +130,15 @@ jobs:
           fi
       - name: Retain deterministic contract report
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: contracts-fast
           path: /tmp/contracts-fast/
           if-no-files-found: warn
       - run: uv run --frozen pyright
       - run: uv build
+      - name: Verify source inputs and wheel contents against the checkout
+        run: .venv/bin/python -B -m scripts.validation.distribution
       - name: Verify installed wheel outside repository
         shell: bash
         run: |
@@ -110,3 +148,41 @@ jobs:
           uv pip sync --python /tmp/sql-safety-wheel/bin/python /tmp/server-requirements.txt
           uv pip install --python /tmp/sql-safety-wheel/bin/python --no-deps dist/*.whl
           /tmp/sql-safety-wheel/bin/python scripts/verify_installed.py
+      - name: Start the emitted client entry and read a pre-existing SQLite fixture
+        run: /tmp/sql-safety-wheel/bin/python -B -m scripts.validation.first_database
+      - name: Exercise synthetic read tasks without a model or API credentials
+        run: |
+          /tmp/sql-safety-wheel/bin/python -B -m scripts.validation.agent_eval \
+            --runner control --all --wheel dist/*.whl --output "$RUNNER_TEMP/agent-controls"
+          /tmp/sql-safety-wheel/bin/python -B -m scripts.validation.agent_eval \
+            --runner control --heldout --wheel dist/*.whl --output "$RUNNER_TEMP/agent-heldout-controls"
+          /tmp/sql-safety-wheel/bin/python -B -m scripts.validation.agent_daily \
+            --runner control --variant natural-first --wheel dist/*.whl --output "$RUNNER_TEMP/daily-control"
+      - name: Check offline benchmark reports in Chromium
+        run: |
+          /tmp/sql-safety-wheel/bin/python -B -m scripts.validation.agent_dashboard \
+            --output "$RUNNER_TEMP/archive.html"
+          /tmp/sql-safety-wheel/bin/python -B -m scripts.validation.agent_dashboard \
+            --run "$RUNNER_TEMP/agent-controls" --output "$RUNNER_TEMP/control.html"
+          node frontend/tests/agent-dashboard.mjs "$RUNNER_TEMP/archive.html" "$RUNNER_TEMP/control.html"
+          .venv/bin/python -B -m tests.test_agent_compare "$RUNNER_TEMP/comparison.html"
+          node frontend/tests/agent-comparison.mjs "$RUNNER_TEMP/comparison.html" synthetic
+      - name: Select the original reader, prompts and grading rules for the December comparison
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: 81ee13b2fabbcc4465b98f95093c6e0f9da2c06d
+          path: .report-reader
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/validation
+            skills/sample-monthly-sales-report-sqlite
+      - name: Replay v3.9 preview evidence and verify the first-use report offline
+        run: |
+          root="$PWD/docs/validation/v3.9"
+          for sample in heldout-20261230 confirmation-20261230; do
+            (cd .report-reader && /tmp/sql-safety-wheel/bin/python -B -m scripts.validation.agent_archive \
+              --archive "$root/evidence/$sample" --output "$RUNNER_TEMP/$sample.html")
+            node frontend/tests/agent-comparison.mjs "$RUNNER_TEMP/$sample.html"
+          done
+          node frontend/tests/first-use-report.mjs "$root/V3_9_0A1_ZH.html" \
+            "$root/evidence/heldout-20261230" "$root/evidence/confirmation-20261230"

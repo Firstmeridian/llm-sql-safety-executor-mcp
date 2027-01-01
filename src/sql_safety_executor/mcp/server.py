@@ -11,7 +11,7 @@ prepare_framework()
 
 import inspect
 from contextlib import asynccontextmanager
-from typing import Annotated, get_type_hints
+from typing import Annotated, Literal, get_type_hints
 
 from fastmcp import Context, FastMCP
 from fastmcp.exceptions import ToolError
@@ -64,6 +64,22 @@ def _handler(function, runtime):
             default = runtime.config.skills.discovery.default_detail
         if function.__name__ == "list_skills" and name == "available_only":
             default = runtime.config.skills.discovery.available_only
+        if function is reload_skills and name == "skill_type":
+            skills = runtime.config.skills
+            # Keep the legacy schema when the publication table is omitted.
+            if skills.publication is not None:
+                if not skills.publication_enabled("query"):
+                    # Omitting the argument must never trigger a Python import.
+                    annotation = Annotated[
+                        Literal["mutation"],
+                        Field(description="Publish trusted Mutation code and invalidate affected previews."),
+                    ]
+                    default = inspect.Parameter.empty
+                elif not skills.publication_enabled("mutation"):
+                    annotation = Annotated[
+                        Literal["query"],
+                        Field(description="Publish Query changes and preserve Mutation code and previews."),
+                    ]
         if name == "sql":
             maximum = runtime.config.server.limits.sql_chars
             annotation = Annotated[
@@ -127,9 +143,13 @@ def create_server(config: AppConfig) -> FastMCP:
                     skill_tools.list_skills,
                     skill_tools.get_skill_detail,
                     skill_tools.execute_query_skill,
-                    reload_skills,
                 ]
             )
+            if (
+                config.skills.publication_enabled("query")
+                or config.skills.publication_enabled("mutation")
+            ):
+                functions.append(reload_skills)
             if config.skills.mutation.enabled:
                 functions.append(mutations.execute_mutation_skill)
         for function in functions:

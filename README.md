@@ -1,12 +1,14 @@
 # LLM Database Safety Gateway - MCP Service
 
-![Version](https://img.shields.io/badge/version-3.8.4-blue)
+![Version](https://img.shields.io/badge/version-3.9.0a1-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Python](https://img.shields.io/badge/python-3.12+-blue?logo=python)
 ![MCP](https://img.shields.io/badge/MCP-Protocol-orange)
 ![AutoGen](https://img.shields.io/badge/Framework-AutoGen-blueviolet?logo=microsoft)
 
 English | [中文](README_ZH.md)
+
+**v3.9.0a1 preview** · [Install and get your first report](docs/guides/FIRST_USE.md) from a local wheel or this checkout. The demo needs no hand-written TOML, real database or client changes. This preview has not been released on PyPI. [Migration and rollback](docs/releases/RELEASE_NOTES_v3_9.md).
 
 > [Introduction](#introduction) | 
 > [Quick Start](#quick-start) | 
@@ -19,7 +21,7 @@ English | [中文](README_ZH.md)
 
 > **v3.8 deployment update**: FastMCP 4, explicit three-file TOML, an installed package and instance-owned state; optional managed MRTR is disabled by default. Legacy `.env` configuration and root launch scripts are retired. See [migration](docs/guides/CONFIGURATION_ZH.md), [implementation decisions](docs/architecture/V3_8_IMPLEMENTATION_ZH.md) and [validation scope](docs/validation/v3.8/V3_8_VALIDATION_ZH.md).
 
-> **v3.8.4** restores SQLite counts, ranked searches and detail rows through granted FTS5 views when another schema contains a same-named object. SQLite connections require SQLite 3.53.1 or later. [Developer review (中文)](docs/architecture/V3_8_4_SQLITE_REVIEW_ZH.md) · [Release notes](docs/releases/RELEASE_NOTES_v3_8.md)
+> **v3.8.4** checks the storage behind granted SQLite FTS5 reports in the same read transaction as the query. SQLite connections require the server's Python to load SQLite 3.53.1 or later. [Check your interpreter or install a separate one](#sqlite-quickstart). Before migrating an FTS5 file, reopen a copy and check search hits, counts and stored labels. [SQLite support and migration](docs/releases/RELEASE_NOTES_v3_8.md#sqlite-fts5-support) · [Developer review (中文)](docs/architecture/V3_8_4_SQLITE_REVIEW_ZH.md)
 
 > **v3.8.3 MCP Apps** adds optional database result tables with Host themes, precise numeric display, configurable columns and charts. Filter, sort and prepare exports locally. Query Skill reruns use the existing `execute_query_skill` tool through the Host and refresh the current card. Enable `[apps] enabled=true`. Public read results tag integers beyond JavaScript's safe range. The SQLite report card and in-card reruns were verified on VS Code 1.147.0 with Copilot Chat 0.75.0. [Apps guide](docs/guides/MCP_APPS.md) · [Host acceptance](docs/validation/v3.8/V3_8_3_MCP_APPS_2026_11_07_ZH.md#host-acceptance-20261123)
 
@@ -192,6 +194,8 @@ Skills Scenario: unknown Skill → list_skills(search=..., detail_level="compact
                   "db_type": "mysql", "connection_id": "trade_analysis_mysql", "idempotent": true, "skill_version": "1.0.0" }
     }
     ```
+
+  The table shows legacy behavior when `[skills.publication]` is omitted. From v3.9.0a1, adding that section defaults both `query` and `mutation` to false. Disabling both removes the `reload_skills` tool, as in the new report demo.
 
   | Level | Configuration | `skills.enabled` | `skills.mutation.enabled` | Available Tools | Permission |
   |:---:|------|:---:|:---:|------|------|
@@ -497,16 +501,17 @@ In recent updates, multiple efficiency optimizations have been carried out for t
 
 **If the only response is a denial, tell the user the report result is unknown.** A
 successful report can return zero rows. It can also count orders whose amounts
-are all NULL. Use an alternative query or registered Query Skill only if it is
-independently authorized on the same connection within the original scope and has been
-verified to answer the same question. Report the source of a complete result
-and track any confirmed false denial on the original query.
-[Report recovery criteria](scripts/validation/README.md#prioritize-findings-by-the-user-task)
+are all NULL. If the user specifies a required report, stay with it. If the user
+allows alternatives, verify the same connection, scope, period, batch and
+calculation before using an independently authorized query or Query Skill.
+Report the source of a complete result and track any confirmed false denial.
+These are caller responsibilities. The server checks the grants for each call.
+[Report recovery criteria](scripts/validation/README.md#prioritize-findings-by-the-user-task) · [Reproduce the synthetic agent tasks](scripts/validation/README.md#agent-evaluation)
 
 - **We recommend starting with GitHub Copilot in VS Code.** GitHub Copilot in VS Code is a mature AI agent tool. Earlier trials used GPT-5 mini. Choose a model within your current account allowance and start with a test database to control risk and cost.
 - **Another benefit of using GitHub Copilot is that it empowers this coding-assistant AI with database access capabilities,** allowing it to understand the target database's structure and data distribution. This leads to better development assistance and suggestions when writing code.
-- **When using GitHub Copilot, you can add a prompt reminder such as "To make the data and reasoning accurate and sufficient, query step by step and refine the answer over multiple queries."** This nudges the AI toward a multi-step refinement process similar to a ReAct workflow, which is especially useful for complex tasks.
-- **When using GitHub Copilot, explicitly attach the "#sql-safety-executor-mcp" tool so the model is reminded to prioritize it.** 
+- **Describe the decision you need to make.** Specify the connection, period and calculation. If a registered report is required, name it and ask for its source. Use an existing complete result to format the answer. If information is missing, check whether the existing grants cover it.
+- In GitHub Copilot, select tools from the server entry you actually enabled. The generated entry defaults to `sql-safety`. The manual example below uses `sql-safety-executor-mcp`.
 
     ![tools](readme_pic/tools.png)
 
@@ -519,30 +524,81 @@ and track any confirmed false denial on the original query.
 
 ## Quick Start
 
+<a id="sqlite-quickstart"></a>
+
+### A read-only report from the installed package
+
+With 3.9.0a1 installed, run these commands in a writable location. Choose a fresh directory name. The executable is `sql-safety-executor`. The package name `llm-sql-safety-executor-mcp` also works.
+
+**Stop on any error.** If `my-demo` exists, pick a new name in all three paths to avoid connecting your client to an old database. Before PowerShell 7, omit the trailing `&&` and run one line at a time, checking that `$LASTEXITCODE` is zero before continuing.
+
+```sh
+sql-safety-executor doctor sqlite &&
+sql-safety-executor init demo --dir my-demo &&
+sql-safety-executor doctor demo --dir my-demo &&
+sql-safety-executor config host --config my-demo/server.toml --format codex
+```
+
+Expect five January orders, 1,709.93 in revenue and an empty February. The last command only prints a snippet. Use `--format vscode` for VS Code. Confirm the report again in your actual client after connecting. [Three installation paths, existing databases and troubleshooting](docs/guides/FIRST_USE.md) · [Optional setup assistant](agent-skills/setup-sql-safety-executor/SKILL.md)
+
+### Explore the SQLite example in a checkout
+
+Already installed this version? Run `python -m sql_safety_executor doctor sqlite` with the Python you plan to use in the Host. It prints the executable and SQLite version without loading your configuration or opening a database file. Add `--require-module fts5` for full-text reports. **MySQL-only deployments can skip this check.**
+
+This separate checkout example uses `config/examples/sqlite` and `sample_data/demo.db` with Skills disabled. `list_tables` shows `orders` and `products`. The allowlist also names `users`, which is absent from this file. Use matching source. For existing databases, start with `init sqlite` or `init mysql`.
+
+For a fresh install or an older system SQLite, install [uv](https://docs.astral.sh/uv/getting-started/installation/) and run the following in the repository root. Use a new `.venv-mcp` directory to keep your current `.venv`. The example uses a managed Python build and runtime dependencies only. The first install downloads Python and packages.
+
+**Linux / macOS**
+
+```bash
+uv python install --no-bin 3.12.14
+UV_PROJECT_ENVIRONMENT=.venv-mcp uv sync --frozen --managed-python --python 3.12.14 --no-dev --no-editable
+.venv-mcp/bin/python -m sql_safety_executor doctor sqlite
+.venv-mcp/bin/python -m sql_safety_executor config check --config config/examples/sqlite/server.toml
+```
+
+**Windows** (run in a fresh PowerShell session)
+
+```powershell
+uv python install --no-bin --no-registry 3.12.14
+$env:UV_PROJECT_ENVIRONMENT = ".venv-mcp"
+uv sync --frozen --managed-python --python 3.12.14 --no-dev --no-editable
+.\.venv-mcp\Scripts\python.exe -m sql_safety_executor doctor sqlite
+.\.venv-mcp\Scripts\python.exe -m sql_safety_executor config check --config config/examples/sqlite/server.toml
+```
+
+Check each command before continuing. The managed CPython 3.12.14 builds we tested on Linux x86_64 and Windows x64 both loaded SQLite 3.53.1. Other builds may differ. `config check` validates TOML and secret references offline. Keep the virtual environment path printed by `doctor` when configuring [VS Code](#vscode-stdio) or [another Host](#configuring-mcp-client).
+
+If you update source files at the same version, add `--reinstall-package llm-sql-safety-executor-mcp` to the sync command and restart the service. [uv cache behavior](https://docs.astral.sh/uv/concepts/cache/) · [pip and offline installation (中文)](docs/guides/CONFIGURATION_ZH.md#sqlite-runtime-minimum)
+
+<a id="vscode-stdio"></a>
+
 ### Quickly Call MCP Service using VS Code
+
+**Trying the installed monthly report?** Keep the entry printed by `sql-safety-executor config host --config my-demo/server.toml --format vscode`. Follow the [client instructions](docs/guides/FIRST_USE.md#host) and allow `list_skills` and `execute_query_skill`. The manual JSON below points to the separate `config/examples/sqlite` checkout example. Both use the alias `demo`, but only the installed demo registers the monthly report.
 
 GitHub Copilot Chat in VS Code can call this project's SQL tools. For a new Copilot harness setup, use the guided flow below and select a Copilot configuration destination. The manual JSON example covers an editor-managed Local setup. For the interactive Viewer, see the [real-host walkthrough (Chinese)](docs/guides/MCP_APPS_HOST_ACCEPTANCE_ZH.md).
 
 #### 1. Preparation
-*   Use a VS Code version with MCP support, Python ≥3.12, and uv.
-*   For the SQLite example, choose a Python that loads SQLite ≥3.53.1. Run `uv run python -c "import sqlite3; print(sqlite3.sqlite_version)"` in the project environment before configuring the Host.
+*   Follow the [SQLite setup](#sqlite-quickstart) or use your own Python 3.12+ installation with the package and [configuration](#configuration).
 *   Use the built-in **GitHub Copilot Chat** in VS Code 1.116 or later; older supported VS Code versions may require a compatible standalone extension. See the [official change](https://code.visualstudio.com/updates/v1_116#_github-copilot-is-now-builtin).
-*   Ensure project dependencies are installed (run `uv sync --frozen --group dev` in the project path).
-*   Check the SQLite example with `uv run sql-safety-executor config check --config config/examples/sqlite/server.toml`; create your own TOMLs using [Configuration](#configuration) for real targets.
 
 #### 2. Editor-managed Local Configuration File
-Create a new folder `.vscode` in the project root directory (create if it doesn't exist), and create a file `mcp.json` inside it.
+Open or create `.vscode/mcp.json` in the project root.
 
 #### 3. Fill in Configuration (Critical Step)
-Copy the following content into `mcp.json` (if `mcp.json` already exists, append the configuration to it; VS Code respects `mcp.json` for MCP Server recognition). **Be sure to modify it to your actual absolute path**:
+Use the example below for a new file. For an existing file, merge the `sql-safety-executor-mcp` entry into `servers`. **Replace both absolute paths** with paths on the system where the Host launches the process.
 
 ```json
 {
   "servers": {
     "sql-safety-executor-mcp": {
       "type": "stdio",
-      "command": "/absolute/path/to/project/.venv/bin/sql-safety-executor",
+      "command": "/absolute/path/to/project/.venv-mcp/bin/python",
       "args": [
+        "-m",
+        "sql_safety_executor",
         "serve",
         "--config",
         "/absolute/path/to/project/config/examples/sqlite/server.toml"
@@ -553,9 +609,9 @@ Copy the following content into `mcp.json` (if `mcp.json` already exists, append
 ```
 
 **Configuration Details:**
-*   `command`: the absolute path of `sql-safety-executor` in the environment where this package is installed.
-*   `args`: `serve --config` followed by the absolute main TOML path. The example uses the bundled SQLite configuration; select your own `server.toml` for deployment.
-*   No `cwd` is needed to discover `.env`; paths inside TOML are resolved relative to their declaring file.
+*   Set `command` to the absolute path of the checked Python. On Windows, for example, use `C:/project/.venv-mcp/Scripts/python.exe`.
+*   Keep `-m sql_safety_executor serve --config` as separate arguments followed by the absolute path to the main TOML file. Replace the demo configuration with your own for deployment.
+*   Paths inside TOML are relative to their declaring file. The service does not load `.env`.
 *   VS Code `.vscode/mcp.json` uses top-level `servers`. Native Copilot configuration uses top-level `mcpServers`. See the [VS Code MCP configuration reference](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
 
 **You can also configure via VS Code GUI: (Recommended)**
@@ -564,7 +620,7 @@ Copy the following content into `mcp.json` (if `mcp.json` already exists, append
 2. Open VS Code Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`).
 3. Type and select `MCP: Add Server`. 
 
-    ![MCP: Add Server](readme_pic/MCP:AddServer_en.png)
+    ![MCP: Add Server](readme_pic/MCP-AddServer_en.png)
 4. Add the above content step by step following the guide (please modify according to actual path).
 
 Choose a destination for the active session. For a new personal Copilot setup, select **Global → Copilot Global** when offered. Verify the saved location and command/args. The original screenshots show the editor-managed workflow. [VS Code guided setup](https://code.visualstudio.com/docs/agent-customization/mcp-servers)
@@ -573,15 +629,17 @@ Choose a destination for the active session. For a new personal Copilot setup, s
 1.  Restart VS Code, or use the Command Palette to reload the window.
 2.  Open GitHub Copilot Chat, ensure it is in Plan or Agent mode.
 3.  Click the **Tool Icon** next to the model selection box below the input field.
-4.  You should be able to see `sql-safety-executor` and its provided tools (e.g., `query`, `list_tables`). Ensure they are all checked. 
+4.  Find the server you just configured and enable `list_tables` and `query` for this demo.
 
     ![Add tools](readme_pic/Addtools.png)
-5.  Send a question directly in the conversation: "List all tables" or "Query the first 5 rows of the users table".
+5.  Ask the agent to list the tables on `demo`.
 
     ![ask](readme_pic/ask.png)
 6.  Then you can see the MCP tool being called.  
 
     ![answer](readme_pic/answer_en.png)
+
+To verify the running service with the repository's SQLite example, ask the Host to call `query` on `demo` with `SELECT sqlite_version() AS runtime, COUNT(*) AS n FROM orders`. Compare the returned version with `doctor` and check for five orders.
 
 Note: start with a disposable database and choose a model within your current account allowance. A user-supplied Copilot trial was rejected by the MCP 2026-07-28 requirement before any form appeared; interactive MRTR remains unverified, and tool visibility does not prove support. See [validation](docs/validation/v3.8/V3_8_VALIDATION_ZH.md).
 
@@ -590,26 +648,18 @@ Note: start with a disposable database and choose a model within your current ac
 *   **Path Error**: Windows users please note backslash escaping in JSON (e.g., `C:\\Users\\...`).
 
 ### MCP Service Usage
+
+These independent commands use the environment above. On Windows substitute `.\.venv-mcp\Scripts\python.exe` for `.venv-mcp/bin/python`. For development, install the `dev` group separately before running [tests](#testing).
+
 ```bash
-# Install dependencies including MCP support
-uv sync --frozen --group dev
+# Query the bundled database through the application
+.venv-mcp/bin/python scripts/query.py --config config/examples/sqlite/server.toml 'SELECT COUNT(*) AS n FROM orders'
 
-# Check the SQLite example offline
-uv run sql-safety-executor config check --config config/examples/sqlite/server.toml
-# For real targets, prepare explicit TOMLs as described below
+# Inspect a new stdio process without probing database connectivity
+.venv-mcp/bin/python scripts/inspect_mcp.py --config config/examples/sqlite/server.toml
 
-# Start MCP Server
-uv run sql-safety-executor serve --config config/examples/sqlite/server.toml
-
-# Run the default hermetic pytest suite
-# This collects tests/ only, ignores .env, and uses safe SQLite defaults.
-uv run pytest -q
-
-# Optional live/manual smoke check: internal functions against configured DB
-uv run python scripts/query.py --config config/examples/sqlite/server.toml 'SELECT 1 AS value'
-
-# Optional: inspect protocol, tools and configured targets without database probes
-uv run python scripts/inspect_mcp.py --config config/examples/sqlite/server.toml
+# Manual launch only. The stdio service waits for a client.
+.venv-mcp/bin/python -m sql_safety_executor serve --config config/examples/sqlite/server.toml
 ```
 
 ### AutoGen Multi-Agent Example
@@ -620,7 +670,7 @@ The AutoGen example retains its multi-Agent team (PlanningAgent, SQLExecutorAgen
 python3 -m venv .venv-autogen
 .venv-autogen/bin/pip install -r examples/autogen/requirements.txt
 .venv-autogen/bin/python -m examples.autogen.autogen_sql_agent_new \
-  --server-python /absolute/path/to/project/.venv/bin/python \
+  --server-python /absolute/path/to/project/.venv-mcp/bin/python \
   --config /absolute/path/to/project/config/examples/sqlite/server.toml \
   "List all tables and describe their structure"
 ```
@@ -628,15 +678,18 @@ python3 -m venv .venv-autogen
 See the [example guide](examples/autogen/README.md) for isolation and validation scope; live AutoGen/model compatibility is not claimed.
 
 ### Configuring MCP Client
-Add the server to your MCP-compatible client configuration (e.g., VS Code, Claude Desktop, or other MCP clients):
+
+Use this example for clients that expect a top-level `mcpServers` object. For [VS Code's `.vscode/mcp.json`](#vscode-stdio), use `servers`. For Codex, see the [TOML example](docs/guides/CONFIGURATION_ZH.md#host-stdio).
 
 ```json
 {
   "mcpServers": {
     "sql-safety-executor-mcp": {
       "type": "stdio",
-      "command": "/absolute/path/to/project/.venv/bin/sql-safety-executor",
+      "command": "/absolute/path/to/project/.venv-mcp/bin/python",
       "args": [
+        "-m",
+        "sql_safety_executor",
         "serve",
         "--config",
         "/absolute/path/to/project/config/examples/sqlite/server.toml"
@@ -646,9 +699,9 @@ Add the server to your MCP-compatible client configuration (e.g., VS Code, Claud
 }
 ```
 
-- Replace `/absolute/path/to/project` with your actual project path.
-- The server reads explicit TOML and secret references; it does not load the old `.env`.
-- Use the executable in the actual v3.8 environment, or its Python with `-m sql_safety_executor serve --config ...`.
+- Set `command` to the absolute virtual environment Python path from the [runtime check](#sqlite-quickstart). On Windows it may look like `C:/project/.venv-mcp/Scripts/python.exe`.
+- Replace the last argument with the absolute path to the demo or deployment `server.toml`. The Host process needs access to the referenced files and any required environment variables.
+- Reconnect after saving and call `list_connections` in the Host. For the demo, use the [five-order check](#vscode-stdio) to verify the running process.
 
 ## Configuration
 
@@ -665,7 +718,7 @@ The repository provides three files you can copy together. Their active settings
 Run this from the repository root to check the sample. After copying, pass your new `server.toml` path.
 
 ```bash
-uv run sql-safety-executor config check --config config/examples/reference/server.toml
+.venv-mcp/bin/python -m sql_safety_executor config check --config config/examples/reference/server.toml
 ```
 
 The following fragments assume files under the repository's `config/` directory. Merge fragments for the same file without repeating table declarations. Adjust relative paths when copying templates from another directory.
@@ -688,6 +741,8 @@ tool_timeout_seconds = 120
 Each `connections.<id>` explicitly declares `type = "mysql"` or `type = "sqlite"` and exactly the matching backend section. Database identity and credentials do not inherit from another connection.
 
 ### MySQL Configuration (type = "mysql")
+
+Optional `mysql.port` selects a port. Set `mysql.tls_ca` to a trusted PEM file for verified TLS with PyMySQL ≥ 1.2. Omitting it preserves driver defaults. [Configuration example](docs/guides/FIRST_USE.md#mysql)
 
 In `config/connections.toml`:
 ```toml
@@ -881,8 +936,8 @@ Legacy preview/execute does not itself open an approval form: a Host must collec
 
 - Skill audit params are truncated for log size, not key/value redacted. Treat skill parameters as business audit data and do not pass secrets, tokens, credentials, or sensitive personal data as skill params.
 - Mutation audit is attempted automatically when mutation skills are enabled, but audit write failures do not block the operation. Query skill audit remains opt-in (`skills.audit.queries=false` by default) to avoid surprising read-query parameter logs. v3.5 audit entries may include a safe `connection_id` alias and actual `db_type`; they still do not contain DSNs, hosts, passwords, SQLite file paths, SQL text, or returned rows.
-- Pre-token parameter/validation rejection and audit write failures can return a normal tool result with `audit_logged=false`. Once imperative execute has consumed a valid token, a later dynamic validation rejection attempts a best-effort execute audit. Managed confirmation performs no dynamic Skill validation. The JSONL file remains a visibility aid, not a fail-closed transaction control.
-- If a write commits but context notification or response construction later fails, the existing success audit is retained without a contradictory failure record. When a fallback response is deliverable it says `success=false, execution_outcome=committed`; complete response loss remains unknown to the client. Either case is terminal and the token remains consumed.
+- Invalid static parameters can raise a tool error before an audit receipt exists. Dynamic validation failures attempt an audit. Check `audit_logged` in the returned metadata separately from the business result. Managed confirmation performs no dynamic Skill validation.
+- If notification or response preparation fails after execution, the fallback can return `success=false` while preserving the runner's evidence. A confirmed managed commit retains `execution_outcome=committed`. Imperative execution retains `unknown`. Any existing success audit stands. A lost response leaves the caller uncertain. The consumed token stays consumed. Reconcile the outcome before any further action.
 - The process-local preview-token store supports the stdio deployment. Custom transport embedding remains within a trusted single-process boundary. Multi-user authenticated HTTP mutation, cross-worker execution, and cross-replica execution are outside the current design; the server never falls back to stateless token acceptance.
 - `skills.audit.path`, `observability.telemetry.path`, and `observability.logging.path` are local files. In production, place them on trusted storage with restricted permissions and external rotation/retention, such as `logrotate`, platform logging, cron cleanup, or a managed log sink. A typical starting point is daily or size-based rotation, compression, and 14-90 days retention depending on compliance needs.
 
@@ -901,26 +956,26 @@ These are edits to the named fields, not fragments to append repeatedly to the s
 | Audit Query Skills | `skills.audit.queries=true`; may record business parameters, not returned rows |
 | Managed MRTR | After write authorization, enable `skills.mutation.mrtr.enabled=true` and verify actual Host support |
 
-For example, allow the two demo mutations on `analytics_demo_sqlite`: set `skills.enabled=true`, `skills.mutation.enabled=true` and `skills.mutation.allowed_connections=["analytics_demo_sqlite"]` in skills.toml, then add to connections.toml:
-```toml
-[connections.analytics_demo_sqlite.mutation]
-enabled = true
-skills = ["sample-update-order-status", "sample-reset-order-to-pending"]
-```
+Keep `analytics_demo_sqlite` read-only. It points to the bundled `sample_data/demo.db`. The [mutation example](config/examples/mutation/connections.toml) uses a separate `demo_write` connection to `local_data/mutation-demo.db`. Only `sample-update-order-status` is granted there. To try the reset Skill, explicitly add `sample-reset-order-to-pending` to the mutation list for that disposable connection in your private copy.
 
 **Demo Skills schema**:
 
-The bundled sales report, status update and reset Skills use the demo profile and a compatible orders table. Use a separate disposable database:
+The sales, status update and reset Skills in the repository use the demo profile and a compatible orders table. For the [SQLite mutation example](config/examples/README.md#controlled-mutation-example), prepare a disposable database and supply the path to your private parameters file. Approval writes to this database.
+
 ```bash
-uv run python scripts/setup_sqlite_demo.py --output local_data/mutation-demo.db
-# MySQL: only use a dedicated demo target
-uv run python scripts/setup_demo_db.py --config /path/server.toml --connection-id mysql_demo
-uv run python -m examples.manual_mutation_approval \
+.venv-mcp/bin/python scripts/setup_sqlite_demo.py --output local_data/mutation-demo.db
+.venv-mcp/bin/python -m examples.manual_mutation_approval \
   --config config/examples/mutation/server.toml --flow preview \
-  --skill sample-update-order-status --params-file /path/params.json
+  --skill sample-update-order-status --connection-id demo_write --params-file /path/params.json
 ```
 
-SQLite setup refuses to overwrite an existing file. MySQL setup still needs explicit `--drop-existing` or `--seed-existing` to modify an existing orders table. The public [mutation template](config/examples/mutation/server.toml) disables MRTR by default.
+SQLite setup refuses to overwrite an existing file. The public [mutation template](config/examples/mutation/server.toml) disables MRTR by default.
+
+For a separate, disposable MySQL target, replace the configuration path and connection alias below. The setup script requires `--drop-existing` or `--seed-existing` to modify an existing orders table.
+
+```bash
+.venv-mcp/bin/python scripts/setup_demo_db.py --config /path/server.toml --connection-id mysql_demo
+```
 
 Additional protections include `strict_input_validation=True`, `mask_error_details=True`, tool timeouts and raw SQL length limits. Deliberate safe validation failures remain actionable to callers.
 
@@ -929,6 +984,10 @@ Additional protections include `strict_input_validation=True`, `mask_error_detai
 See [mcp_config.json](mcp_config.json) for the portable template. Private `config/*.toml`, `config/secrets/` and `mcp_config.local.json` are ignored by Git; do not commit real credentials. The [configuration guide](docs/guides/CONFIGURATION_ZH.md) covers field mappings, defaults, SDK imports and cutover/rollback. Check TOML, stop the old process, and start with matching new dependencies and entry points; rollback also requires matching code, dependencies and configuration.
 
 ## Changelog
+
+### v3.9.0a1 First use, publication controls and diagnostics
+
+[First use](docs/guides/FIRST_USE.md) · [Local drafts](docs/guides/QUERY_SKILL_DRAFT.md) · [Agent evaluation](docs/guides/AGENT_BENCHMARK.md) · [Release notes](docs/releases/RELEASE_NOTES_v3_9.md)
 
 ### v3.8.2 Dialect semantics and execution checks (October 16, 2026)
 
@@ -1460,7 +1519,7 @@ Output:
   "db_type": "sqlite",
   "query": "SELECT COUNT(*) as total FROM orders",
   "data": [
-    {"total": 150}
+    {"total": 5}
   ],
   "row_count": 1
 }
@@ -1806,8 +1865,14 @@ Usage: List pre-defined skills (query and mutation), with optional search, categ
 Query Skill availability also preflights the cached SQL against the resolved
 connection's full static execution policy, including UNION and parsed table
 scope. A template denied on one connection remains discoverable on another
-authorized connection. Static preflight performs no database I/O; enabled
-schema readiness may still do so, and execution repeats the checks.
+authorized connection. Preflight does not run the report SQL. Some MySQL
+targets need a connection to establish session semantics. Enabled readiness
+checks can also read metadata. Execution repeats the checks.
+
+Search uses literal substrings. If a translation or category matches no
+catalog entry, try listing once without those filters on the same connection.
+Keep the availability setting. An empty catalog result tells you nothing
+about the number of rows in a report.
 
 In summary/full output, `configured_connection_ids` means the subset of that
 Skill's declared `connection_ids` present in this deployment; it is not the
@@ -1927,11 +1992,13 @@ Usage: Execute a pre-defined mutation (write) skill through the two-phase previe
 
 **Note**: Requires `skills.enabled=true` and `skills.mutation.enabled=true`. Follows validate → preview → execute pattern.
 
-Input:
+Prepare the [disposable database](config/examples/README.md#controlled-mutation-example) first. In a fresh `demo_write` database, order 1 starts as `pending`.
+
 ```json
 {
   "skill_name": "sample-update-order-status",
-  "params": {"order_id": 42, "new_status": "shipped"},
+  "connection_id": "demo_write",
+  "params": {"order_id": 1, "new_status": "confirmed"},
   "confirm": false
 }
 ```
@@ -1997,12 +2064,13 @@ Usage: prepare an immutable managed single-statement proposal, collect approval 
 
 **Requirements**: `skills.mutation.mrtr.enabled=true`, Skills and writes enabled, complete target authorization, MCP `2026-07-28` and client form elicitation. The tool is absent by default. Unsupported protocols and imperative Skills are explicitly refused; existing preview/execute remains available.
 
-Input:
+Enable MRTR in a private copy of the [mutation example](config/examples/README.md#controlled-mutation-example). This separate trial requires order 1 to be `pending`. If you already approved the change, use a fresh disposable database.
+
 ```json
 {
   "skill_name": "sample-update-order-status",
-  "params": {"order_id": 42, "new_status": "shipped"},
-  "connection_id": "analytics_demo_sqlite"
+  "params": {"order_id": 1, "new_status": "confirmed"},
+  "connection_id": "demo_write"
 }
 ```
 
@@ -2149,7 +2217,8 @@ returned   → (terminal state)
 1. **Preview** (`confirm=false`, default) — look before you leap:
 ```json
 {"skill_name": "sample-update-order-status",
- "params": {"order_id": 42, "new_status": "shipped"},
+ "connection_id": "demo_write",
+ "params": {"order_id": 1, "new_status": "confirmed"},
  "confirm": false}
 ```
 Returns the SQL that would be executed, its expected impact, and a random
@@ -2158,7 +2227,8 @@ Returns the SQL that would be executed, its expected impact, and a random
 2. **Execute** (`confirm=true`) — write after confirmation and token validation:
 ```json
 {"skill_name": "sample-update-order-status",
- "params": {"order_id": 42, "new_status": "shipped"},
+ "connection_id": "demo_write",
+ "params": {"order_id": 1, "new_status": "confirmed"},
  "confirm": true,
  "preview_token": "<token returned by preview>"}
 ```
@@ -2483,9 +2553,11 @@ For current acceptance, use the [contract validation entry points](scripts/valid
 
 **October 22 local verification:** the normally installed wheel passed **3541 tests/four initial optional skips**, then **860 application calls** and the **four actual MySQL tests with zero skips**. The GitHub Hosted release workflow has not yet run. These checks do not establish new model-token or performance benefits; see [evidence and limits](docs/validation/v3.8/V3_8_2_PORTABLE_RELEASE_GATES_2026_10_22_ZH.md). Earlier dated results below retain their original scope.
 
+Use a separate environment for development. These commands run from the repository root in a POSIX shell.
+
 ```bash
-uv run pytest -q -rs
-uv run pyright
+UV_PROJECT_ENVIRONMENT=.venv-dev uv run --frozen --managed-python --python 3.12.14 pytest -q -rs
+UV_PROJECT_ENVIRONMENT=.venv-dev uv run --frozen --managed-python --python 3.12.14 pyright
 uv build
 ```
 
@@ -2499,12 +2571,14 @@ Later [live review and native reconnection tests](docs/validation/v3.8/V3_8_LIVE
 
 ### Test Scripts
 
+These examples use the [runtime environment](#sqlite-quickstart). Substitute the Python executable from your installation.
+
 #### 1. `scripts/query.py` — Core Query Check
 
 Runs the complete read policy shared with MCP and actually accesses the selected database. Use an appropriate test target:
 
 ```bash
-uv run python scripts/query.py --config config/examples/sqlite/server.toml \
+.venv-mcp/bin/python scripts/query.py --config config/examples/sqlite/server.toml \
   --connection-id demo 'SELECT 1 AS value'
 ```
 
@@ -2513,8 +2587,8 @@ uv run python scripts/query.py --config config/examples/sqlite/server.toml \
 Starts a fresh stdio subprocess and displays negotiated protocol, tool definitions, instructions and configured aliases, without actively probing a database or issuing business queries:
 
 ```bash
-uv run python scripts/inspect_mcp.py --config config/examples/sqlite/server.toml --mode auto
-uv run python scripts/inspect_mcp.py --config config/examples/sqlite/server.toml --mode legacy
+.venv-mcp/bin/python scripts/inspect_mcp.py --config config/examples/sqlite/server.toml --mode auto
+.venv-mcp/bin/python scripts/inspect_mcp.py --config config/examples/sqlite/server.toml --mode legacy
 ```
 
 Startup still discovers enabled trusted Skills. For offline configuration only, use `config check/explain`; `scripts/check_prompt_contract.py` checks installed prompts. See the [client guide](docs/guides/TEST_MCP_CLIENT_GUIDE.md).

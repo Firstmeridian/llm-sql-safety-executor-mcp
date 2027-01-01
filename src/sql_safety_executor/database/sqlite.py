@@ -324,6 +324,7 @@ class SQLiteAdapter(DatabaseAdapter):
                 try:
                     plan_reads = frozenset()
                     count_reads = frozenset()
+                    parsed_views = {}
                     catalog_limit = 2048
                     while True:
                         if self._read_request is not None:
@@ -336,6 +337,7 @@ class SQLiteAdapter(DatabaseAdapter):
                                 guard = build_read_guard(sqlite_conn, policy, self.analysis_context, analysis,
                                                          deadline=start_time + timeout, plan_reads=plan_reads,
                                                          count_reads=count_reads,
+                                                         parsed_views=parsed_views,
                                                          catalog_limit=catalog_limit)
                             except SQLiteReadSnapshotRequired as retry:
                                 catalog_limit -= retry.catalog_lookups

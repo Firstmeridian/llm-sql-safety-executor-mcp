@@ -5,6 +5,7 @@ import asyncio
 import json
 import os
 import sqlite3
+import subprocess
 import sys
 import sysconfig
 import tempfile
@@ -85,4 +86,13 @@ if __name__ == "__main__":
         parser.exit(1, f"Expected this environment's installed wheel, imported {package}\n")
     print(f"Installed package: {package}", flush=True)
     with tempfile.TemporaryDirectory(prefix="sqlite-minimum-") as temp:
+        probe = subprocess.run(
+            [sys.executable, "-I", "-m", "sql_safety_executor", "doctor", "sqlite", "--json"],
+            text=True, capture_output=True, cwd=temp,
+        )
+        diagnostic = json.loads(probe.stdout)
+        assert probe.returncode == 1 and diagnostic["ok"] is False
+        assert diagnostic["error"] == "sqlite_runtime_unsupported"
+        assert (diagnostic["sqlite"], diagnostic["minimum"]) == (sqlite3.sqlite_version, "3.53.1")
+        assert not any(Path(temp).iterdir())
         asyncio.run(check_deployments(Path(temp), args.mysql_env))

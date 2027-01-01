@@ -6,6 +6,11 @@ Start with the project [README](../README.md) for the motivation, design, quick 
 
 ## Usage entry points
 
+- [First-use report in Chinese](validation/v3.9/V3_9_0A1_ZH.md) · [Standalone HTML](validation/v3.9/V3_9_0A1_ZH.html) · [Explore the three-model comparison offline](guides/AGENT_BENCHMARK.md#compare-three-models-offline).
+
+- [First monthly report](guides/FIRST_USE.md) · [Optional setup Skill](../agent-skills/setup-sql-safety-executor/SKILL.md) · [Create and check a Query Skill draft](guides/QUERY_SKILL_DRAFT.md).
+- [v3.9 preview and rollback](releases/RELEASE_NOTES_v3_9.md) · Technical studies in Chinese on [MySQL endpoints](validation/v3.9/MYSQL_ENDPOINT_ZH.md), [Skill discovery](validation/v3.9/SKILL_DISCOVERY_ZH.md), [large results](validation/v3.9/READ_RESOURCES_ZH.md) and [memory use](validation/v3.9/READ_PREFIX_ZH.md).
+
 - [MCP Apps read-only analysis](guides/MCP_APPS.md): optional tables/charts/forms, bounded local interactions, exact integer migration and host acceptance boundaries.
 - [Configuration examples](../config/examples/README.md) include a copyable three-file reference with annotated optional fields, plus scenarios for SQLite, MySQL, multiple connections, and controlled mutations.
 - [TOML configuration and migration (Chinese)](guides/CONFIGURATION_ZH.md): fields, defaults, secret sources, permissions, extension imports and cutover/rollback.
@@ -17,6 +22,8 @@ Start with the project [README](../README.md) for the motivation, design, quick 
 
 ## Design and safety
 
+- [Agent benchmark quick tour](guides/AGENT_BENCHMARK.md) · [中文](guides/AGENT_BENCHMARK_ZH.md). Explore delivery, correct stops, tool calls and costs offline.
+- [Product roadmap and preview decisions (中文)](architecture/PRODUCT_ROADMAP_ZH.md). First-use trials, configuration and agent-assisted changes.
 - [v3.8 security boundaries](security/V3_8_SECURITY.md): trusted Python/Host, MRTR, single-process state, audit and uncertain outcomes.
 - [Design risk register](security/DESIGN_RISK_REGISTER.md) / [中文](security/DESIGN_RISK_REGISTER_ZH.md).
 - [Skills security policy](security/SAFETY.md): original extension governance, with its version notice and current-contract links.
@@ -41,9 +48,10 @@ Dated records retain their original acceptance scope, failures and then-pending 
 
 ### Skill publication and full workflows
 
+- v3.8.4 [Installation, Skill changes and model results (中文)](validation/v3.8/V3_8_4_AGENT_EVAL_2026_12_20_ZH.md) · [MySQL report and session checks (中文)](validation/v3.8/V3_8_4_MYSQL_TASKS_ZH.md) · [Run the synthetic read tasks](../scripts/validation/README.md#agent-evaluation)
 - [v3.8.3 MCP Apps implementation and layered verification (Chinese)](validation/v3.8/V3_8_3_MCP_APPS_2026_11_07_ZH.md) covers installed browser, stdio and exact reads, plus the [Copilot Query Skill acceptance](validation/v3.8/V3_8_3_MCP_APPS_2026_11_07_ZH.md#host-acceptance-20261123).
 - [v3.8.3 MySQL idle reclamation and view lifecycle (Chinese)](validation/v3.8/V3_8_3_IDLE_RECLAMATION_2026_11_16_ZH.md): independent pool settings, teardown, live reclamation checks and the subsequent Engine initialization regression.
-- v3.8.4 restores granted SQLite FTS5 reports affected by same-named objects. [Developer review (中文)](architecture/V3_8_4_SQLITE_REVIEW_ZH.md) · [Report, declaration and caller checks (中文)](validation/v3.8/V3_8_4_SQLITE_FTS5_2026_12_13_ZH.md)
+- v3.8.4 SQLite FTS5 reports. [Storage checks and migrations](releases/RELEASE_NOTES_v3_8.md#sqlite-fts5-support) · [Read contract (中文)](architecture/SQLITE_READ_CONTRACT_ZH.md) · [Three-version validation (中文)](validation/v3.8/V3_8_4_SQLITE_355_2026_12_19_ZH.md) · [Developer review (中文)](architecture/V3_8_4_SQLITE_REVIEW_ZH.md) · [Report, declaration and caller checks (中文)](validation/v3.8/V3_8_4_SQLITE_FTS5_2026_12_13_ZH.md)
 - SQLite aliases require SQLite 3.53.1 or later starting with v3.8.3. [Configuration](guides/CONFIGURATION_ZH.md#sqlite-runtime-minimum) · [Runtime floor and Host rollout (中文)](validation/v3.8/V3_8_3_SQLITE_RUNTIME_COMPATIBILITY_2026_11_28_ZH.md#sqlite-runtime-floor-rollout-results)
 - Query Skill: [Engineering acceptance](validation/v3.8/V3_8_2_QUERY_RELOAD_2026_10_28_ZH.md), [native14/14 and partial Luna tasks](validation/v3.8/V3_8_2_QUERY_RELOAD_RESTART_2026_10_28_ZH.md).
 - [Native Mutation workflows](validation/v3.8/V3_8_2_MUTATION_RELOAD_NATIVE_2026_10_29_ZH.md): three two-round tasks3/3, independent rows/triggers agree; exact configs restored, both original consumers/caller confirm unload, owned DB removed; snapshot/audit retained.

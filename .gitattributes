@@ -1,0 +1,6 @@
+# Keep package assets, scripts and recorded checksums stable across checkouts.
+* text=auto eol=lf
+*.db binary
+*.gz binary
+*.png binary
+*.whl binary
