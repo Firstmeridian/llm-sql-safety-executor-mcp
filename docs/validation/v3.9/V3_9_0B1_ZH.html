@@ -351,6 +351,23 @@ result_chars = 16000</code></pre>
       <div><dt>MySQL 8.0.46</dt><dd>4 / 4</dd></div>
       <div><dt data-en="Real user trials">真实用户试验</dt><dd data-en="Unverified">未验证</dd></div>
     </dl>
+    <figure class="matrix" id="calendar-review">
+      <figcaption data-en="Can you check the answer in one tool result?">一份工具回执就能核对日报吗？</figcaption>
+      <p data-en="77 Chinese-language sessions included daily totals, order lists and reports that required stopping. The table shows the daily tasks only. The last column counts correct answers that matched one complete tool result.">77 次中文会话涵盖日报、逐笔明细、指定报表和截断停止。下表只看日报。末列要求答对，且能从一份完整回执逐行核对。</p>
+      <table>
+        <thead><tr><th scope="col" data-en="Prompt">提示</th><th scope="col" data-en="Correct">答对</th><th scope="col" data-en="Direct match">直接核对</th></tr></thead>
+        <tbody>
+          <tr><th scope="row" data-en="A · Plain">A 原题</th><td>3 / 8</td><td>2 / 8</td></tr>
+          <tr><th scope="row" data-en="A · Row hint">A 行定义</th><td>7 / 8</td><td>6 / 8</td></tr>
+          <tr><th scope="row" data-en="B · Row hint">B 行定义</th><td>3 / 6</td><td>3 / 6</td></tr>
+          <tr><th scope="row" data-en="B · All rules">B 三条要求</th><td>6 / 6</td><td>3 / 6</td></tr>
+          <tr><th scope="row" data-en="C · By task">C 逐题提示</th><td>5 / 6</td><td>4 / 6</td></tr>
+        </tbody>
+      </table>
+      <p data-en="In B, the more detailed prompt helped on the sampled daily questions. Three correct answers still required recalculation. On one order list, the agent got all nine rows right but added a summary that missed an order.">B 组增加提示后，六份日报全答对，仍有三份需要另算才能核对。另有一次九笔明细全对，附加的日报却少算一笔。</p>
+      <p data-en="A separate control gave the same two rows by time. The morning had two orders, total zero and mean zero. The evening had one order of 60. If one morning amount is unknown, the daily mean is 30. With two genuine zeros, it is 20. Keep the known count or compute the mean by day. This control used no model.">另做了一对不调用模型的对照。上午两笔，净额和均值都是零。晚上仅一笔 60。若上午有一笔金额未知，全天均价是 30。若上午两笔都为零，全天均价是 20。分时回执相同，需另取已知笔数或直接按天求均值。</p>
+      <p class="minor" data-en="A and B used different orders. Six B sessions ended without a tool call. C also recorded discovery. In all 15 sessions the service returned the tools and the client made calls. Fourteen delivered or stopped with evidence. C cannot explain B’s missing calls. Small repeated samples, reviewed by Codex.">A 和 B 使用不同订单。B 有六次未调用。C 另记工具发现，15 次均返回了工具清单并发生调用，14 次交付或有据停止。C 不能解释 B 的零调用。样本为少量重复题，由 Codex 复核。</p>
+    </figure>
   </div>
 </section>
 <section id="research">

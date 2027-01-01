@@ -153,6 +153,14 @@ The first request calls for `sample-monthly-sales-report-sqlite`. An authorized 
 
 **When asking in your own words, try an optional reminder.** “Before reading, identify what one output row represents. Check whether timestamps need to be grouped or preserved and which dates belong. Keep any required source. Before answering, compare the result with that row definition.” Three orders on one day should produce one daily row and three entries in an itemized list. [Compare the paired trials](../validation/v3.9/reader/pairs.html).
 
+**Pick the one instruction your task needs.** For example,
+
+- For daily totals, “Group by calendar day. Average over orders with known amounts, including zero.”
+- For individual orders, “Keep the order ID and original time for each order. Omit daily totals.”
+- For a required report, “If it is incomplete, explain why you stopped. Quote no partial amounts or counts.”
+
+In one [Chinese-language trial](../validation/v3.9/V3_9_0B1_ZH.md#calendar-review), all nine order details were correct. An extra daily summary missed one order. Check any additional claims against the data too.
+
 <a id="mysql"></a>
 ## 4. Connect your own database
 

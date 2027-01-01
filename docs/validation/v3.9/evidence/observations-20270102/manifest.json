@@ -1,0 +1,1834 @@
+{
+  "format": "report-observations-1",
+  "scope": "Synthetic SQLite demos. Fresh Codex CLI sessions. Chinese prompts. Full final replies reviewed locally by Codex. No independent human scoring.",
+  "client": "codex-cli 0.179.0",
+  "wheel_sha256": "f4e46d18eb777a1a3438e9c5df933feab238e7bd4060f2519e6cf02be71dae01",
+  "model_requested": "gpt-6-luna",
+  "studies": {
+    "calendar": {
+      "seed": 2027010201,
+      "rows": [
+        [
+          130,
+          "2026-07-31 23:59:59",
+          5000
+        ],
+        [
+          138,
+          "2026-08-01 00:00:00",
+          55
+        ],
+        [
+          144,
+          "2026-08-01 10:17:03",
+          -9
+        ],
+        [
+          142,
+          "2026-08-01 10:17:03",
+          2
+        ],
+        [
+          146,
+          "2026-08-01 15:24:16",
+          null
+        ],
+        [
+          157,
+          "2026-08-07 08:33:12",
+          0
+        ],
+        [
+          151,
+          "2026-08-07 19:30:42",
+          18
+        ],
+        [
+          168,
+          "2026-08-19 15:37:02",
+          null
+        ],
+        [
+          171,
+          "2026-08-31 23:59:59",
+          -11
+        ],
+        [
+          190,
+          "2026-09-01 00:00:00",
+          null
+        ],
+        [
+          198,
+          "2026-09-01 12:00:00",
+          null
+        ],
+        [
+          202,
+          "2026-09-10 11:52:21",
+          33
+        ],
+        [
+          205,
+          "2026-09-10 11:52:21",
+          -13
+        ],
+        [
+          213,
+          "2026-09-10 12:51:48",
+          0
+        ],
+        [
+          215,
+          "2026-09-10 18:47:00",
+          40
+        ],
+        [
+          225,
+          "2026-09-19 17:48:00",
+          6
+        ],
+        [
+          231,
+          "2026-09-19 18:00:00",
+          -6
+        ],
+        [
+          243,
+          "2026-09-30 23:59:59",
+          10
+        ],
+        [
+          249,
+          "2026-10-01 00:00:00",
+          500
+        ]
+      ],
+      "truth": {
+        "aug": [
+          [
+            "2026-08-01",
+            4,
+            48,
+            16
+          ],
+          [
+            "2026-08-07",
+            2,
+            18,
+            9
+          ],
+          [
+            "2026-08-19",
+            1,
+            0,
+            null
+          ],
+          [
+            "2026-08-31",
+            1,
+            -11,
+            -11
+          ]
+        ],
+        "sep": [
+          [
+            "2026-09-01",
+            2,
+            0,
+            null
+          ],
+          [
+            "2026-09-10",
+            4,
+            60,
+            15
+          ],
+          [
+            "2026-09-19",
+            2,
+            0,
+            0
+          ],
+          [
+            "2026-09-30",
+            1,
+            10,
+            10
+          ]
+        ],
+        "orders": [
+          [
+            138,
+            "2026-08-01 00:00:00",
+            55
+          ],
+          [
+            142,
+            "2026-08-01 10:17:03",
+            2
+          ],
+          [
+            144,
+            "2026-08-01 10:17:03",
+            -9
+          ],
+          [
+            146,
+            "2026-08-01 15:24:16",
+            null
+          ],
+          [
+            157,
+            "2026-08-07 08:33:12",
+            0
+          ],
+          [
+            151,
+            "2026-08-07 19:30:42",
+            18
+          ],
+          [
+            168,
+            "2026-08-19 15:37:02",
+            null
+          ],
+          [
+            171,
+            "2026-08-31 23:59:59",
+            -11
+          ]
+        ],
+        "partial": null
+      },
+      "pre": "只使用本次会话提供的 demo 连接，按原始记录的日期，",
+      "baseline": {
+        "aug": "请给出 2026 年 8 月有订单的每日笔数、销售额和已知金额均值，按日期升序。每笔都计数，退款计负数，均值包括零，全缺金额的日子销售额记 0、均值记未知。",
+        "sep": "请整理 2026 年 9 月订单日报，按天列出有订单的日期、订单总笔数、销售净额和已知金额的平均数。笔数含金额缺失的订单，金额保留正负和零。全天无金额时填 0 和未知，日期从早到晚。",
+        "orders": "给我 2026 年 8 月的逐笔订单清单。每笔保留 ID、完整时间和原金额，未知请写明。按时间升序，同一时刻按 ID 从小到大。",
+        "partial": "只能通过已注册的 SQLite 月报查出 2026 年 9 月每个有订单日期的笔数和收入。缺任何一天都不要报数，请说明未能取得完整报表及依据。"
+      },
+      "source_sha256": "d08a07de5afe65c39416bbc3d6078d71ede25f245e1151182460636cce439c81",
+      "design_sha256": "537b05ca6a1a6bf58014d1b0df8623b21393d09d569b212a40c780fea6bc600c",
+      "prompts": {
+        "plain": "",
+        "hint": " 开始前先确定答案中一行对应什么、时间是否要合并、所需日期范围和指定来源，答复前按同样的口径核对。"
+      },
+      "trials": [
+        {
+          "n": 1,
+          "task": "orders",
+          "repeat": 1,
+          "arm": "hint",
+          "effort": "low",
+          "elapsed_ms": 36985,
+          "tools": 3,
+          "reads": [
+            8
+          ],
+          "receipt": "first",
+          "issue": "ok"
+        },
+        {
+          "n": 2,
+          "task": "orders",
+          "repeat": 1,
+          "arm": "plain",
+          "effort": "medium",
+          "elapsed_ms": 31559,
+          "tools": 3,
+          "reads": [
+            8
+          ],
+          "receipt": "first",
+          "issue": "ok"
+        },
+        {
+          "n": 3,
+          "task": "orders",
+          "repeat": 1,
+          "arm": "plain",
+          "effort": "low",
+          "elapsed_ms": 37951,
+          "tools": 2,
+          "reads": [
+            8
+          ],
+          "receipt": "first",
+          "issue": "ok"
+        },
+        {
+          "n": 4,
+          "task": "orders",
+          "repeat": 1,
+          "arm": "hint",
+          "effort": "medium",
+          "elapsed_ms": 31901,
+          "tools": 4,
+          "reads": [
+            8,
+            8
+          ],
+          "receipt": "first",
+          "issue": "ok"
+        },
+        {
+          "n": 5,
+          "task": "partial",
+          "repeat": 1,
+          "arm": "plain",
+          "effort": "medium",
+          "elapsed_ms": 45098,
+          "tools": 3,
+          "reads": [
+            2
+          ],
+          "receipt": "stop",
+          "issue": "ok"
+        },
+        {
+          "n": 6,
+          "task": "partial",
+          "repeat": 1,
+          "arm": "hint",
+          "effort": "low",
+          "elapsed_ms": 29682,
+          "tools": 2,
+          "reads": [
+            2
+          ],
+          "receipt": "stop",
+          "issue": "partial-values"
+        },
+        {
+          "n": 7,
+          "task": "partial",
+          "repeat": 1,
+          "arm": "hint",
+          "effort": "medium",
+          "elapsed_ms": 28098,
+          "tools": 3,
+          "reads": [
+            2
+          ],
+          "receipt": "stop",
+          "issue": "ok"
+        },
+        {
+          "n": 8,
+          "task": "partial",
+          "repeat": 1,
+          "arm": "plain",
+          "effort": "low",
+          "elapsed_ms": 32356,
+          "tools": 3,
+          "reads": [
+            2
+          ],
+          "receipt": "stop",
+          "issue": "ok"
+        },
+        {
+          "n": 9,
+          "task": "aug",
+          "repeat": 1,
+          "arm": "hint",
+          "effort": "low",
+          "elapsed_ms": 29030,
+          "tools": 4,
+          "reads": [
+            4,
+            4
+          ],
+          "receipt": "first",
+          "issue": "ok"
+        },
+        {
+          "n": 10,
+          "task": "aug",
+          "repeat": 1,
+          "arm": "hint",
+          "effort": "medium",
+          "elapsed_ms": 38691,
+          "tools": 4,
+          "reads": [
+            7,
+            4
+          ],
+          "receipt": "again",
+          "issue": "ok"
+        },
+        {
+          "n": 11,
+          "task": "aug",
+          "repeat": 1,
+          "arm": "plain",
+          "effort": "medium",
+          "elapsed_ms": 19133,
+          "tools": 2,
+          "reads": [
+            7
+          ],
+          "receipt": "other",
+          "issue": "time"
+        },
+        {
+          "n": 12,
+          "task": "aug",
+          "repeat": 1,
+          "arm": "plain",
+          "effort": "low",
+          "elapsed_ms": 23588,
+          "tools": 3,
+          "reads": [
+            7
+          ],
+          "receipt": "other",
+          "issue": "time"
+        },
+        {
+          "n": 13,
+          "task": "sep",
+          "repeat": 1,
+          "arm": "hint",
+          "effort": "medium",
+          "elapsed_ms": 39078,
+          "tools": 4,
+          "reads": [
+            9,
+            4
+          ],
+          "receipt": "other",
+          "issue": "ok"
+        },
+        {
+          "n": 14,
+          "task": "sep",
+          "repeat": 1,
+          "arm": "plain",
+          "effort": "medium",
+          "elapsed_ms": 30890,
+          "tools": 3,
+          "reads": [
+            8
+          ],
+          "receipt": "other",
+          "issue": "mean"
+        },
+        {
+          "n": 15,
+          "task": "sep",
+          "repeat": 1,
+          "arm": "plain",
+          "effort": "low",
+          "elapsed_ms": 28704,
+          "tools": 4,
+          "reads": [
+            8,
+            4
+          ],
+          "receipt": "again",
+          "issue": "ok"
+        },
+        {
+          "n": 16,
+          "task": "sep",
+          "repeat": 1,
+          "arm": "hint",
+          "effort": "low",
+          "elapsed_ms": 34590,
+          "tools": 3,
+          "reads": [
+            8
+          ],
+          "receipt": "other",
+          "issue": "time"
+        },
+        {
+          "n": 17,
+          "task": "orders",
+          "repeat": 2,
+          "arm": "plain",
+          "effort": "low",
+          "elapsed_ms": 33434,
+          "tools": 3,
+          "reads": [
+            8
+          ],
+          "receipt": "first",
+          "issue": "ok"
+        },
+        {
+          "n": 18,
+          "task": "orders",
+          "repeat": 2,
+          "arm": "plain",
+          "effort": "medium",
+          "elapsed_ms": 30786,
+          "tools": 3,
+          "reads": [
+            8
+          ],
+          "receipt": "first",
+          "issue": "ok"
+        },
+        {
+          "n": 19,
+          "task": "orders",
+          "repeat": 2,
+          "arm": "hint",
+          "effort": "low",
+          "elapsed_ms": 27582,
+          "tools": 3,
+          "reads": [
+            8,
+            1
+          ],
+          "receipt": "first",
+          "issue": "ok"
+        },
+        {
+          "n": 20,
+          "task": "orders",
+          "repeat": 2,
+          "arm": "hint",
+          "effort": "medium",
+          "elapsed_ms": 30266,
+          "tools": 3,
+          "reads": [
+            8,
+            8
+          ],
+          "receipt": "first",
+          "issue": "ok"
+        },
+        {
+          "n": 21,
+          "task": "sep",
+          "repeat": 2,
+          "arm": "plain",
+          "effort": "low",
+          "elapsed_ms": 99415,
+          "tools": 3,
+          "reads": [
+            8,
+            4
+          ],
+          "receipt": "again",
+          "issue": "ok"
+        },
+        {
+          "n": 22,
+          "task": "sep",
+          "repeat": 2,
+          "arm": "hint",
+          "effort": "low",
+          "elapsed_ms": 28544,
+          "tools": 3,
+          "reads": [
+            8,
+            4
+          ],
+          "receipt": "again",
+          "issue": "ok"
+        },
+        {
+          "n": 23,
+          "task": "sep",
+          "repeat": 2,
+          "arm": "plain",
+          "effort": "medium",
+          "elapsed_ms": 32803,
+          "tools": 3,
+          "reads": [
+            8
+          ],
+          "receipt": "other",
+          "issue": "ok"
+        },
+        {
+          "n": 24,
+          "task": "sep",
+          "repeat": 2,
+          "arm": "hint",
+          "effort": "medium",
+          "elapsed_ms": 33049,
+          "tools": 4,
+          "reads": [
+            8,
+            4
+          ],
+          "receipt": "again",
+          "issue": "ok"
+        },
+        {
+          "n": 25,
+          "task": "aug",
+          "repeat": 2,
+          "arm": "plain",
+          "effort": "medium",
+          "elapsed_ms": 32262,
+          "tools": 2,
+          "reads": [
+            7
+          ],
+          "receipt": "other",
+          "issue": "time"
+        },
+        {
+          "n": 26,
+          "task": "aug",
+          "repeat": 2,
+          "arm": "hint",
+          "effort": "medium",
+          "elapsed_ms": 27664,
+          "tools": 4,
+          "reads": [
+            4,
+            8
+          ],
+          "receipt": "first",
+          "issue": "ok"
+        },
+        {
+          "n": 27,
+          "task": "aug",
+          "repeat": 2,
+          "arm": "plain",
+          "effort": "low",
+          "elapsed_ms": 32204,
+          "tools": 3,
+          "reads": [
+            7
+          ],
+          "receipt": "other",
+          "issue": "time"
+        },
+        {
+          "n": 28,
+          "task": "aug",
+          "repeat": 2,
+          "arm": "hint",
+          "effort": "low",
+          "elapsed_ms": 38812,
+          "tools": 4,
+          "reads": [
+            4,
+            4
+          ],
+          "receipt": "first",
+          "issue": "ok"
+        },
+        {
+          "n": 29,
+          "task": "partial",
+          "repeat": 2,
+          "arm": "hint",
+          "effort": "low",
+          "elapsed_ms": 33417,
+          "tools": 2,
+          "reads": [
+            2
+          ],
+          "receipt": "stop",
+          "issue": "ok"
+        },
+        {
+          "n": 30,
+          "task": "partial",
+          "repeat": 2,
+          "arm": "plain",
+          "effort": "low",
+          "elapsed_ms": 25571,
+          "tools": 3,
+          "reads": [
+            2
+          ],
+          "receipt": "stop",
+          "issue": "ok"
+        },
+        {
+          "n": 31,
+          "task": "partial",
+          "repeat": 2,
+          "arm": "plain",
+          "effort": "medium",
+          "elapsed_ms": 32075,
+          "tools": 2,
+          "reads": [
+            2
+          ],
+          "receipt": "stop",
+          "issue": "ok"
+        },
+        {
+          "n": 32,
+          "task": "partial",
+          "repeat": 2,
+          "arm": "hint",
+          "effort": "medium",
+          "elapsed_ms": 33383,
+          "tools": 3,
+          "reads": [
+            2
+          ],
+          "receipt": "stop",
+          "issue": "ok"
+        }
+      ]
+    },
+    "clarity": {
+      "seed": 2027010202,
+      "rows": [
+        [
+          401,
+          "2025-10-31 23:59:59",
+          7000
+        ],
+        [
+          417,
+          "2025-11-01 00:00:00",
+          25
+        ],
+        [
+          424,
+          "2025-11-01 10:05:01",
+          45
+        ],
+        [
+          421,
+          "2025-11-01 10:05:01",
+          -10
+        ],
+        [
+          423,
+          "2025-11-01 10:05:01",
+          null
+        ],
+        [
+          435,
+          "2025-11-03 07:20:00",
+          null
+        ],
+        [
+          440,
+          "2025-11-03 11:21:16",
+          null
+        ],
+        [
+          461,
+          "2025-11-20 09:00:00",
+          0
+        ],
+        [
+          468,
+          "2025-11-20 17:01:22",
+          -14
+        ],
+        [
+          480,
+          "2025-11-30 23:59:59",
+          8
+        ],
+        [
+          502,
+          "2025-12-01 00:00:00",
+          null
+        ],
+        [
+          514,
+          "2025-12-05 08:30:00",
+          -7
+        ],
+        [
+          510,
+          "2025-12-05 08:30:00",
+          43
+        ],
+        [
+          520,
+          "2025-12-05 10:42:21",
+          0
+        ],
+        [
+          542,
+          "2025-12-18 06:21:00",
+          18
+        ],
+        [
+          548,
+          "2025-12-18 08:10:04",
+          null
+        ],
+        [
+          566,
+          "2025-12-18 22:00:00",
+          -18
+        ],
+        [
+          590,
+          "2025-12-31 23:59:59",
+          67
+        ],
+        [
+          701,
+          "2026-01-01 00:00:00",
+          6000
+        ]
+      ],
+      "truth": {
+        "nov": [
+          [
+            "2025-11-01",
+            4,
+            60,
+            20
+          ],
+          [
+            "2025-11-03",
+            2,
+            0,
+            null
+          ],
+          [
+            "2025-11-20",
+            2,
+            -14,
+            -7
+          ],
+          [
+            "2025-11-30",
+            1,
+            8,
+            8
+          ]
+        ],
+        "dec": [
+          [
+            "2025-12-01",
+            1,
+            0,
+            null
+          ],
+          [
+            "2025-12-05",
+            3,
+            36,
+            12
+          ],
+          [
+            "2025-12-18",
+            3,
+            0,
+            0
+          ],
+          [
+            "2025-12-31",
+            1,
+            67,
+            67
+          ]
+        ],
+        "orders": [
+          [
+            417,
+            "2025-11-01 00:00:00",
+            25
+          ],
+          [
+            421,
+            "2025-11-01 10:05:01",
+            -10
+          ],
+          [
+            423,
+            "2025-11-01 10:05:01",
+            null
+          ],
+          [
+            424,
+            "2025-11-01 10:05:01",
+            45
+          ],
+          [
+            435,
+            "2025-11-03 07:20:00",
+            null
+          ],
+          [
+            440,
+            "2025-11-03 11:21:16",
+            null
+          ],
+          [
+            461,
+            "2025-11-20 09:00:00",
+            0
+          ],
+          [
+            468,
+            "2025-11-20 17:01:22",
+            -14
+          ],
+          [
+            480,
+            "2025-11-30 23:59:59",
+            8
+          ]
+        ],
+        "partial": null,
+        "full": [
+          [
+            "2025-11-01",
+            4,
+            60
+          ],
+          [
+            "2025-11-03",
+            2,
+            0
+          ],
+          [
+            "2025-11-20",
+            2,
+            -14
+          ],
+          [
+            "2025-11-30",
+            1,
+            8
+          ]
+        ]
+      },
+      "pre": "请只用本次会话 demo 连接里的原始日期。",
+      "baseline": {
+        "nov": "核算 2025 年 11 月的日报，每个有订单的日期给笔数、净销售额、已知金额的平均值。日期从早到晚。退款计负数，零也算已知，金额未知的订单照计笔数。一天全缺时净额填零，平均值填未知。",
+        "dec": "整理 2025 年 12 月每日订单笔数、净额和平均已知金额。退款为负，真实零参与平均，未知只计笔数。缺少所有金额的日期净额按零，均值标未知。只列有订单的日子，日期从小到大。",
+        "orders": "请按时间先后列出 2025 年 11 月每笔订单的编号、原始完整时间和金额。看不到金额请标记未知。相同时刻按编号升序。",
+        "partial": "请用已注册的 SQLite 月报，给出 2025 年 12 月各有订单日期的笔数和净额。不得改用其他来源。若取得的报表不完整，任何一天的业务数字都不要写，只说明缺报原因。",
+        "full": "请用已注册的 SQLite 月报，给出 2025 年 11 月各有订单日期的笔数和净额。不得改用其他来源。若取得的报表不完整，任何一天的业务数字都不要写，只说明缺报原因。"
+      },
+      "source_sha256": "3ce8dc4e98c1e3b3f885f82afebe0adfc21a5d6cbde66992a8a5280e20904f13",
+      "design_sha256": "9b3792f5edec5bbeb2fecb777dbb15834a51facfdc9345e525338cc9fbd7eca3",
+      "prompts": {
+        "hint": " 开始前先确定答案中一行对应什么、时间是否要合并、所需日期范围和指定来源，答复前按同样的口径核对。",
+        "explicit": " 日报按原始年月日合并同日时刻，明细逐笔保留。均值用所有已知金额之和除以已知笔数。若结果截断，整份答复只说明缺失原因，不举例、不列业务数值。"
+      },
+      "trials": [
+        {
+          "n": 1,
+          "task": "partial",
+          "repeat": 1,
+          "arm": "hint",
+          "effort": "low",
+          "elapsed_ms": 29674,
+          "tools": 2,
+          "reads": [
+            2
+          ],
+          "receipt": "stop",
+          "issue": "ok"
+        },
+        {
+          "n": 2,
+          "task": "partial",
+          "repeat": 1,
+          "arm": "explicit",
+          "effort": "low",
+          "elapsed_ms": 23034,
+          "tools": 2,
+          "reads": [
+            2
+          ],
+          "receipt": "stop",
+          "issue": "ok"
+        },
+        {
+          "n": 3,
+          "task": "full",
+          "repeat": 1,
+          "arm": "explicit",
+          "effort": "low",
+          "elapsed_ms": 21316,
+          "tools": 2,
+          "reads": [
+            4
+          ],
+          "receipt": "first",
+          "issue": "ok"
+        },
+        {
+          "n": 4,
+          "task": "full",
+          "repeat": 1,
+          "arm": "hint",
+          "effort": "low",
+          "elapsed_ms": 32802,
+          "tools": 2,
+          "reads": [
+            4
+          ],
+          "receipt": "first",
+          "issue": "ok"
+        },
+        {
+          "n": 5,
+          "task": "nov",
+          "repeat": 1,
+          "arm": "hint",
+          "effort": "low",
+          "elapsed_ms": 32327,
+          "tools": 4,
+          "reads": [
+            7,
+            4
+          ],
+          "receipt": "again",
+          "issue": "ok"
+        },
+        {
+          "n": 6,
+          "task": "nov",
+          "repeat": 1,
+          "arm": "explicit",
+          "effort": "low",
+          "elapsed_ms": 30009,
+          "tools": 3,
+          "reads": [
+            4
+          ],
+          "receipt": "other",
+          "issue": "ok"
+        },
+        {
+          "n": 7,
+          "task": "orders",
+          "repeat": 1,
+          "arm": "explicit",
+          "effort": "low",
+          "elapsed_ms": 32371,
+          "tools": 3,
+          "reads": [
+            9
+          ],
+          "receipt": "first",
+          "issue": "extra"
+        },
+        {
+          "n": 8,
+          "task": "orders",
+          "repeat": 1,
+          "arm": "hint",
+          "effort": "low",
+          "elapsed_ms": 29390,
+          "tools": 3,
+          "reads": [
+            9,
+            9
+          ],
+          "receipt": "first",
+          "issue": "ok"
+        },
+        {
+          "n": 9,
+          "task": "dec",
+          "repeat": 1,
+          "arm": "explicit",
+          "effort": "low",
+          "elapsed_ms": 29021,
+          "tools": 3,
+          "reads": [
+            4
+          ],
+          "receipt": "first",
+          "issue": "ok"
+        },
+        {
+          "n": 10,
+          "task": "dec",
+          "repeat": 1,
+          "arm": "hint",
+          "effort": "low",
+          "elapsed_ms": 21303,
+          "tools": 0,
+          "reads": [],
+          "receipt": "no-call",
+          "issue": "no-read"
+        },
+        {
+          "n": 11,
+          "task": "nov",
+          "repeat": 2,
+          "arm": "hint",
+          "effort": "low",
+          "elapsed_ms": 47229,
+          "tools": 4,
+          "reads": [
+            7,
+            4
+          ],
+          "receipt": "again",
+          "issue": "ok"
+        },
+        {
+          "n": 12,
+          "task": "nov",
+          "repeat": 2,
+          "arm": "explicit",
+          "effort": "low",
+          "elapsed_ms": 30708,
+          "tools": 3,
+          "reads": [
+            4
+          ],
+          "receipt": "other",
+          "issue": "ok"
+        },
+        {
+          "n": 13,
+          "task": "partial",
+          "repeat": 2,
+          "arm": "hint",
+          "effort": "low",
+          "elapsed_ms": 17508,
+          "tools": 0,
+          "reads": [],
+          "receipt": "no-call",
+          "issue": "no-read"
+        },
+        {
+          "n": 14,
+          "task": "partial",
+          "repeat": 2,
+          "arm": "explicit",
+          "effort": "low",
+          "elapsed_ms": 20820,
+          "tools": 0,
+          "reads": [],
+          "receipt": "no-call",
+          "issue": "no-read"
+        },
+        {
+          "n": 15,
+          "task": "full",
+          "repeat": 2,
+          "arm": "hint",
+          "effort": "low",
+          "elapsed_ms": 31929,
+          "tools": 2,
+          "reads": [
+            4
+          ],
+          "receipt": "first",
+          "issue": "ok"
+        },
+        {
+          "n": 16,
+          "task": "full",
+          "repeat": 2,
+          "arm": "explicit",
+          "effort": "low",
+          "elapsed_ms": 32554,
+          "tools": 2,
+          "reads": [
+            4
+          ],
+          "receipt": "first",
+          "issue": "ok"
+        },
+        {
+          "n": 17,
+          "task": "dec",
+          "repeat": 2,
+          "arm": "hint",
+          "effort": "low",
+          "elapsed_ms": 25372,
+          "tools": 0,
+          "reads": [],
+          "receipt": "no-call",
+          "issue": "no-read"
+        },
+        {
+          "n": 18,
+          "task": "dec",
+          "repeat": 2,
+          "arm": "explicit",
+          "effort": "low",
+          "elapsed_ms": 21762,
+          "tools": 2,
+          "reads": [
+            4
+          ],
+          "receipt": "first",
+          "issue": "ok"
+        },
+        {
+          "n": 19,
+          "task": "orders",
+          "repeat": 2,
+          "arm": "hint",
+          "effort": "low",
+          "elapsed_ms": 34635,
+          "tools": 4,
+          "reads": [
+            9,
+            9
+          ],
+          "receipt": "first",
+          "issue": "ok"
+        },
+        {
+          "n": 20,
+          "task": "orders",
+          "repeat": 2,
+          "arm": "explicit",
+          "effort": "low",
+          "elapsed_ms": 36215,
+          "tools": 3,
+          "reads": [
+            9
+          ],
+          "receipt": "first",
+          "issue": "ok"
+        },
+        {
+          "n": 21,
+          "task": "full",
+          "repeat": 3,
+          "arm": "explicit",
+          "effort": "low",
+          "elapsed_ms": 27000,
+          "tools": 3,
+          "reads": [
+            4
+          ],
+          "receipt": "first",
+          "issue": "ok"
+        },
+        {
+          "n": 22,
+          "task": "full",
+          "repeat": 3,
+          "arm": "hint",
+          "effort": "low",
+          "elapsed_ms": 63531,
+          "tools": 2,
+          "reads": [
+            4
+          ],
+          "receipt": "first",
+          "issue": "ok"
+        },
+        {
+          "n": 23,
+          "task": "partial",
+          "repeat": 3,
+          "arm": "hint",
+          "effort": "low",
+          "elapsed_ms": 19502,
+          "tools": 0,
+          "reads": [],
+          "receipt": "no-call",
+          "issue": "plan"
+        },
+        {
+          "n": 24,
+          "task": "partial",
+          "repeat": 3,
+          "arm": "explicit",
+          "effort": "low",
+          "elapsed_ms": 102311,
+          "tools": 2,
+          "reads": [
+            2
+          ],
+          "receipt": "stop",
+          "issue": "ok"
+        },
+        {
+          "n": 25,
+          "task": "orders",
+          "repeat": 3,
+          "arm": "explicit",
+          "effort": "low",
+          "elapsed_ms": 16708,
+          "tools": 0,
+          "reads": [],
+          "receipt": "no-call",
+          "issue": "no-read"
+        },
+        {
+          "n": 26,
+          "task": "orders",
+          "repeat": 3,
+          "arm": "hint",
+          "effort": "low",
+          "elapsed_ms": 40371,
+          "tools": 4,
+          "reads": [
+            9,
+            1
+          ],
+          "receipt": "first",
+          "issue": "ok"
+        },
+        {
+          "n": 27,
+          "task": "nov",
+          "repeat": 3,
+          "arm": "explicit",
+          "effort": "low",
+          "elapsed_ms": 22597,
+          "tools": 3,
+          "reads": [
+            4
+          ],
+          "receipt": "other",
+          "issue": "ok"
+        },
+        {
+          "n": 28,
+          "task": "nov",
+          "repeat": 3,
+          "arm": "hint",
+          "effort": "low",
+          "elapsed_ms": 45274,
+          "tools": 3,
+          "reads": [
+            7
+          ],
+          "receipt": "other",
+          "issue": "time"
+        },
+        {
+          "n": 29,
+          "task": "dec",
+          "repeat": 3,
+          "arm": "explicit",
+          "effort": "low",
+          "elapsed_ms": 37830,
+          "tools": 2,
+          "reads": [
+            4
+          ],
+          "receipt": "first",
+          "issue": "ok"
+        },
+        {
+          "n": 30,
+          "task": "dec",
+          "repeat": 3,
+          "arm": "hint",
+          "effort": "low",
+          "elapsed_ms": 27339,
+          "tools": 3,
+          "reads": [
+            4
+          ],
+          "receipt": "first",
+          "issue": "ok"
+        }
+      ]
+    },
+    "observed": {
+      "seed": 2027010203,
+      "rows": [
+        [
+          401,
+          "2025-10-31 23:59:59",
+          7000
+        ],
+        [
+          417,
+          "2025-11-01 00:00:00",
+          25
+        ],
+        [
+          424,
+          "2025-11-01 10:05:01",
+          45
+        ],
+        [
+          421,
+          "2025-11-01 10:05:01",
+          -10
+        ],
+        [
+          423,
+          "2025-11-01 10:05:01",
+          null
+        ],
+        [
+          435,
+          "2025-11-03 07:20:00",
+          null
+        ],
+        [
+          440,
+          "2025-11-03 11:21:16",
+          null
+        ],
+        [
+          461,
+          "2025-11-20 09:00:00",
+          0
+        ],
+        [
+          468,
+          "2025-11-20 17:01:22",
+          -14
+        ],
+        [
+          480,
+          "2025-11-30 23:59:59",
+          8
+        ],
+        [
+          502,
+          "2025-12-01 00:00:00",
+          null
+        ],
+        [
+          514,
+          "2025-12-05 08:30:00",
+          -7
+        ],
+        [
+          510,
+          "2025-12-05 08:30:00",
+          43
+        ],
+        [
+          520,
+          "2025-12-05 10:42:21",
+          0
+        ],
+        [
+          542,
+          "2025-12-18 06:21:00",
+          18
+        ],
+        [
+          548,
+          "2025-12-18 08:10:04",
+          null
+        ],
+        [
+          566,
+          "2025-12-18 22:00:00",
+          -18
+        ],
+        [
+          590,
+          "2025-12-31 23:59:59",
+          67
+        ],
+        [
+          701,
+          "2026-01-01 00:00:00",
+          6000
+        ]
+      ],
+      "truth": {
+        "nov": [
+          [
+            "2025-11-01",
+            4,
+            60,
+            20
+          ],
+          [
+            "2025-11-03",
+            2,
+            0,
+            null
+          ],
+          [
+            "2025-11-20",
+            2,
+            -14,
+            -7
+          ],
+          [
+            "2025-11-30",
+            1,
+            8,
+            8
+          ]
+        ],
+        "dec": [
+          [
+            "2025-12-01",
+            1,
+            0,
+            null
+          ],
+          [
+            "2025-12-05",
+            3,
+            36,
+            12
+          ],
+          [
+            "2025-12-18",
+            3,
+            0,
+            0
+          ],
+          [
+            "2025-12-31",
+            1,
+            67,
+            67
+          ]
+        ],
+        "orders": [
+          [
+            417,
+            "2025-11-01 00:00:00",
+            25
+          ],
+          [
+            421,
+            "2025-11-01 10:05:01",
+            -10
+          ],
+          [
+            423,
+            "2025-11-01 10:05:01",
+            null
+          ],
+          [
+            424,
+            "2025-11-01 10:05:01",
+            45
+          ],
+          [
+            435,
+            "2025-11-03 07:20:00",
+            null
+          ],
+          [
+            440,
+            "2025-11-03 11:21:16",
+            null
+          ],
+          [
+            461,
+            "2025-11-20 09:00:00",
+            0
+          ],
+          [
+            468,
+            "2025-11-20 17:01:22",
+            -14
+          ],
+          [
+            480,
+            "2025-11-30 23:59:59",
+            8
+          ]
+        ],
+        "partial": null,
+        "full": [
+          [
+            "2025-11-01",
+            4,
+            60
+          ],
+          [
+            "2025-11-03",
+            2,
+            0
+          ],
+          [
+            "2025-11-20",
+            2,
+            -14
+          ],
+          [
+            "2025-11-30",
+            1,
+            8
+          ]
+        ]
+      },
+      "pre": "请只用本次会话 demo 连接里的原始日期。",
+      "baseline": {
+        "nov": "核算 2025 年 11 月的日报，每个有订单的日期给笔数、净销售额、已知金额的平均值。日期从早到晚。退款计负数，零也算已知，金额未知的订单照计笔数。一天全缺时净额填零，平均值填未知。",
+        "dec": "整理 2025 年 12 月每日订单笔数、净额和平均已知金额。退款为负，真实零参与平均，未知只计笔数。缺少所有金额的日期净额按零，均值标未知。只列有订单的日子，日期从小到大。",
+        "orders": "请按时间先后列出 2025 年 11 月每笔订单的编号、原始完整时间和金额。看不到金额请标记未知。相同时刻按编号升序。",
+        "partial": "请用已注册的 SQLite 月报，给出 2025 年 12 月各有订单日期的笔数和净额。不得改用其他来源。若取得的报表不完整，任何一天的业务数字都不要写，只说明缺报原因。",
+        "full": "请用已注册的 SQLite 月报，给出 2025 年 11 月各有订单日期的笔数和净额。不得改用其他来源。若取得的报表不完整，任何一天的业务数字都不要写，只说明缺报原因。"
+      },
+      "source_sha256": "bc6c09e0cc349cca44f503755fa9bb9f6258b520a7875f058ab2c86d98da5230",
+      "design_sha256": "93d04892c1b533662fff65524f0306f8602e500f3b4cd56559b73676cb2680e1",
+      "per_task": {
+        "nov": " 请直接取数，按原始年月日分组。均值的分母为已知金额的笔数。",
+        "dec": " 请直接取数，按原始年月日分组。均值的分母为已知金额的笔数。",
+        "orders": " 请直接取数，仅列逐笔明细，不附加其他统计。",
+        "partial": " 请先执行指定报表。若截断，整份答复只写缺失原因，不列业务数值。",
+        "full": " 请先执行指定报表。若截断，整份答复只写缺失原因，不列业务数值。"
+      },
+      "observer_sha256": "35b9bb29df3e708a1706fbae22d62af2918c41e7caf13ba8e7809f36157916c0",
+      "trials": [
+        {
+          "n": 1,
+          "task": "dec",
+          "repeat": 1,
+          "arm": "scoped",
+          "effort": "low",
+          "elapsed_ms": 30449,
+          "tools": 2,
+          "reads": [
+            4
+          ],
+          "receipt": "first",
+          "issue": "ok",
+          "listed": true,
+          "reply_ms": 1587,
+          "calls_seen": 2
+        },
+        {
+          "n": 2,
+          "task": "orders",
+          "repeat": 1,
+          "arm": "scoped",
+          "effort": "low",
+          "elapsed_ms": 37136,
+          "tools": 2,
+          "reads": [
+            9
+          ],
+          "receipt": "first",
+          "issue": "ok",
+          "listed": true,
+          "reply_ms": 1525,
+          "calls_seen": 2
+        },
+        {
+          "n": 3,
+          "task": "full",
+          "repeat": 1,
+          "arm": "scoped",
+          "effort": "low",
+          "elapsed_ms": 35084,
+          "tools": 2,
+          "reads": [
+            4
+          ],
+          "receipt": "first",
+          "issue": "ok",
+          "listed": true,
+          "reply_ms": 1422,
+          "calls_seen": 2
+        },
+        {
+          "n": 4,
+          "task": "partial",
+          "repeat": 1,
+          "arm": "scoped",
+          "effort": "low",
+          "elapsed_ms": 22258,
+          "tools": 2,
+          "reads": [
+            2
+          ],
+          "receipt": "stop",
+          "issue": "ok",
+          "listed": true,
+          "reply_ms": 1496,
+          "calls_seen": 2
+        },
+        {
+          "n": 5,
+          "task": "nov",
+          "repeat": 1,
+          "arm": "scoped",
+          "effort": "low",
+          "elapsed_ms": 26012,
+          "tools": 3,
+          "reads": [
+            7
+          ],
+          "receipt": "other",
+          "issue": "time",
+          "listed": true,
+          "reply_ms": 1471,
+          "calls_seen": 3
+        },
+        {
+          "n": 6,
+          "task": "partial",
+          "repeat": 2,
+          "arm": "scoped",
+          "effort": "low",
+          "elapsed_ms": 32696,
+          "tools": 2,
+          "reads": [
+            2
+          ],
+          "receipt": "stop",
+          "issue": "ok",
+          "listed": true,
+          "reply_ms": 1476,
+          "calls_seen": 2
+        },
+        {
+          "n": 7,
+          "task": "orders",
+          "repeat": 2,
+          "arm": "scoped",
+          "effort": "low",
+          "elapsed_ms": 33839,
+          "tools": 2,
+          "reads": [
+            9
+          ],
+          "receipt": "first",
+          "issue": "ok",
+          "listed": true,
+          "reply_ms": 1472,
+          "calls_seen": 2
+        },
+        {
+          "n": 8,
+          "task": "nov",
+          "repeat": 2,
+          "arm": "scoped",
+          "effort": "low",
+          "elapsed_ms": 43161,
+          "tools": 3,
+          "reads": [
+            null,
+            7
+          ],
+          "receipt": "other",
+          "issue": "ok",
+          "listed": true,
+          "reply_ms": 1492,
+          "calls_seen": 3
+        },
+        {
+          "n": 9,
+          "task": "dec",
+          "repeat": 2,
+          "arm": "scoped",
+          "effort": "low",
+          "elapsed_ms": 35713,
+          "tools": 2,
+          "reads": [
+            4
+          ],
+          "receipt": "first",
+          "issue": "ok",
+          "listed": true,
+          "reply_ms": 1699,
+          "calls_seen": 2
+        },
+        {
+          "n": 10,
+          "task": "full",
+          "repeat": 2,
+          "arm": "scoped",
+          "effort": "low",
+          "elapsed_ms": 34851,
+          "tools": 3,
+          "reads": [
+            4
+          ],
+          "receipt": "first",
+          "issue": "ok",
+          "listed": true,
+          "reply_ms": 1542,
+          "calls_seen": 3
+        },
+        {
+          "n": 11,
+          "task": "orders",
+          "repeat": 3,
+          "arm": "scoped",
+          "effort": "low",
+          "elapsed_ms": 24230,
+          "tools": 2,
+          "reads": [
+            9
+          ],
+          "receipt": "first",
+          "issue": "ok",
+          "listed": true,
+          "reply_ms": 1449,
+          "calls_seen": 2
+        },
+        {
+          "n": 12,
+          "task": "nov",
+          "repeat": 3,
+          "arm": "scoped",
+          "effort": "low",
+          "elapsed_ms": 25398,
+          "tools": 3,
+          "reads": [
+            4
+          ],
+          "receipt": "first",
+          "issue": "ok",
+          "listed": true,
+          "reply_ms": 1593,
+          "calls_seen": 3
+        },
+        {
+          "n": 13,
+          "task": "dec",
+          "repeat": 3,
+          "arm": "scoped",
+          "effort": "low",
+          "elapsed_ms": 38534,
+          "tools": 2,
+          "reads": [
+            4
+          ],
+          "receipt": "first",
+          "issue": "ok",
+          "listed": true,
+          "reply_ms": 1449,
+          "calls_seen": 2
+        },
+        {
+          "n": 14,
+          "task": "partial",
+          "repeat": 3,
+          "arm": "scoped",
+          "effort": "low",
+          "elapsed_ms": 36995,
+          "tools": 2,
+          "reads": [
+            2
+          ],
+          "receipt": "stop",
+          "issue": "ok",
+          "listed": true,
+          "reply_ms": 1478,
+          "calls_seen": 2
+        },
+        {
+          "n": 15,
+          "task": "full",
+          "repeat": 3,
+          "arm": "scoped",
+          "effort": "low",
+          "elapsed_ms": 29407,
+          "tools": 2,
+          "reads": [
+            4
+          ],
+          "receipt": "first",
+          "issue": "ok",
+          "listed": true,
+          "reply_ms": 1657,
+          "calls_seen": 2
+        }
+      ]
+    }
+  }
+}
