@@ -167,6 +167,17 @@ jobs:
           node frontend/tests/agent-dashboard.mjs "$RUNNER_TEMP/archive.html" "$RUNNER_TEMP/control.html"
           .venv/bin/python -B -m tests.test_agent_compare "$RUNNER_TEMP/comparison.html"
           node frontend/tests/agent-comparison.mjs "$RUNNER_TEMP/comparison.html" synthetic
+      - name: Verify the bilingual delivery study and synthetic routing controls offline
+        run: |
+          reader="$PWD/docs/validation/v3.9/reader"
+          /tmp/sql-safety-wheel/bin/python -B -m scripts.validation.agent_routing \
+            --wheel dist/*.whl --output "$RUNNER_TEMP/report-routing"
+          /tmp/sql-safety-wheel/bin/python -B -m scripts.validation.agent_routing_review "$RUNNER_TEMP/report-routing"
+          /tmp/sql-safety-wheel/bin/python -B -m scripts.validation.agent_study --check "$reader"
+          node frontend/tests/agent-study.mjs "$reader/index.html"
+          for page in primary repeat; do
+            node frontend/tests/agent-comparison.mjs "$reader/$page.html"
+          done
       - name: Select the original reader, prompts and grading rules for the December comparison
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:

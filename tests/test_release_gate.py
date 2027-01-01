@@ -55,6 +55,11 @@ def test_matching_identity_still_does_not_authorize_automatic_reuse():
     'frontend/vite.config.ts', 'frontend/tests/viewer.spec.ts',
     'scripts/validation/agent_eval/scoring.py', 'scripts/validation/mysql_reports.py',
     'scripts/validation/agent_dashboard.html',
+    'docs/validation/v3.9/reader/index.html',
+    'docs/validation/v3.9/evidence/client-20270101/trials.jsonl',
+    'docs/validation/v3.9/evidence/heldout-20261230/batches.json.gz',
+    'docs/validation/v3.9/evidence/terms-20270101/pairs.csv',
+    'docs/validation/v3.9/evidence/routing-20270101/study.json',
     'config/examples/sqlite/connections.toml', 'config/examples/mutation/skills.toml',
     'examples/manual_mutation_approval.py', 'scripts/dev/restart_codex_mcp.py',
     'sample_data/demo.db', 'scripts/setup_sqlite_demo.py',
@@ -474,6 +479,7 @@ def test_dependency_and_source_changes_trigger_explicit_live_workflow(event):
             'scripts/verify_installed.py', '.gitignore', '.gitattributes', 'README.md', 'README_ZH.md',
             'config/examples/**', 'examples/**', 'scripts/dev/**', 'sample_data/demo.db',
             'scripts/setup_sqlite_demo.py', 'mcp_config.json',
+            'docs/validation/v3.9/evidence/**', 'docs/validation/v3.9/reader/**',
             'LICENSE'} <= set(workflow['on'][event]['paths'])
     steps = workflow['jobs']['release-contracts']['steps']
     assert any('--profile release --mysql-env' in step.get('run', '') for step in steps)

@@ -20,6 +20,8 @@ Work locally. Use a fresh environment. Keep the demo, deployment files and clien
 
 Use `init demo --dir <new-dir> --json`. The parent must already exist. For every `init`, stop if the command failed, including when the directory already exists. Only use the configuration path returned by a successful command. Run `config check --config <server.toml> --json`, then `doctor demo --dir <new-dir> --json`. Take the January daily rows and February result from this actual receipt. If any step fails, report the failing step, code and next check. A refused or missing result is never an empty month. Do not replace failed checks with expected values.
 
+Compare the CLI and temporary MCP SQLite versions when the receipt includes them. If the child reports `sqlite_runtime_unsupported`, retry with a managed Python whose own SQLite meets the minimum. Keep the same environment constraints as the client. A working CLI or temporary server still leaves the running Host unverified.
+
 If `local_signalling_restricted` is returned, the temporary server has not started. Keep the demo and explain what local process support is needed. Do not change sandbox settings. If an isolated Codex trial specifically requires this server on startup, offer `--format codex --codex-required` and explain that a failed launch can block that session. Keep everyday entries optional.
 
 ## Connect an existing database only when requested

@@ -111,6 +111,7 @@ def _display(args, data: dict) -> None:
         print("Use --format vscode for VS Code or --format json for mcpServers clients.")
     elif args.command == "doctor":
         print(f"Temporary MCP verified: demo / {data['skill']} ({data['orders']} orders)")
+        print(f"SQLite (minimum {data['minimum']}): CLI {data['cli_sqlite']}, temporary MCP {data['temporary_mcp_sqlite']}")
         print("Date        Orders  Revenue  Average")
         for row in data["january"]:
             print(f"{row['date']}  {row['order_count']:>6}  {row['revenue']:>7.2f}  {row['avg_order_value']:>7.2f}")
@@ -155,7 +156,8 @@ def run(args: argparse.Namespace) -> int:
                 _display(args, result)
         return 0
     if as_json:
-        print(json.dumps({"format_version": 1, "ok": False, "errors": errors}))
+        scope = {"running_host": "unverified"} if args.command == "doctor" else {}
+        print(json.dumps({"format_version": 1, "ok": False, "errors": errors, **scope}))
     else:
         print(errors[0]["hint"], file=sys.stderr)
     return 2

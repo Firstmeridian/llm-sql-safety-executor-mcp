@@ -55,6 +55,9 @@ def validation_identity(root: Path) -> dict[str, str]:
         ('tests', {'.py', '.yml', '.yaml'}),
         ('tests/fixtures', {'.sql', '.md', '.json', '.html', '.csv', '.txt', '.js', '.ts', '.css'}),
         ('skills', {'.py', '.sql', '.md'}),
+        # Replayed by the delivery study, including the pre-rendered pages.
+        ('docs/validation/v3.9/evidence', {'.gz', '.csv', '.json', '.jsonl'}),
+        ('docs/validation/v3.9/reader', {'.html'}),
         ('agent-skills', {'.md', '.yaml'}),
         ('config/examples', {'.toml'}),
         ('examples', {'.py'}),

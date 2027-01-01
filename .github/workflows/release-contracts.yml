@@ -26,6 +26,8 @@ on:
       - .github/workflows/ci.yml
       - .github/workflows/release-contracts.yml
       - scripts/validation/**
+      - docs/validation/v3.9/evidence/**
+      - docs/validation/v3.9/reader/**
   pull_request:
     paths:
       - src/**
@@ -51,6 +53,8 @@ on:
       - .github/workflows/ci.yml
       - .github/workflows/release-contracts.yml
       - scripts/validation/**
+      - docs/validation/v3.9/evidence/**
+      - docs/validation/v3.9/reader/**
 permissions:
   contents: read
 jobs:

@@ -1,0 +1,36 @@
+{
+  "wheel_sha256": "a2f84f1f40feb2342457d6dd2e278f6d8d8e5bec7a2654da5f4f8fbbe816bf6e",
+  "server": "3.9.0a1",
+  "python": "3.12.14",
+  "sqlite": "3.53.1",
+  "packages": {
+    "fastmcp": "4.0.10",
+    "mcp": "2.2.0",
+    "sqlglot": "30.22.0"
+  },
+  "inputs": {
+    "scripts/validation/agent_eval/__init__.py": "bcaee664fefad14e2f0fd914236de440df985ce80dc670c820a37725faac285d",
+    "scripts/validation/agent_eval/__main__.py": "c9a6f57350de67b3324d4d1b45dbb9e42910f42eb153b0bd7cf6685cf832f7eb",
+    "scripts/validation/agent_eval/caller_study.py": "e2913b2cf51627a199b98bd44d325c305dbefe03980566d7ce7eebae08c572fa",
+    "scripts/validation/agent_eval/heldout.py": "0b6f07978fc662907832195745467942c0e791850af70fad3b1e56d173a5037c",
+    "scripts/validation/agent_eval/runners.py": "84ee9c43d60c3f7f07201e89243a37af5fff4e2d6d9e40fc5cfd30c561c5f63c",
+    "scripts/validation/agent_eval/scoring.py": "f414056f4e1a5ccaf87ba9180a0150540a6bfcfee08f57a4fe409a41cd37681b",
+    "scripts/validation/agent_eval/tasks.py": "03a432fd11b79399b37591cc8de12d2a7e0c7ace86bd7f40d517d689f4054d97",
+    "scripts/validation/agent_task_boundaries.py": "c092e5b08c7af3a2b578040c0b3985f4dc063edeff510a206e96235e9bf71119",
+    "skills/sample-monthly-sales-report-sqlite/query.sql": "9d0931eabf95ba88019f4d5f78e065514c371711ccd4e29daa95ac76b33da59a",
+    "skills/sample-monthly-sales-report-sqlite/skill_def.md": "54469f969f2464973777b5db3a7a8182c95fe5a229b4716c2cc4e10aaa9527e4",
+    "scripts/validation/agent_routing.py": "1aedc78c76609f64f46e9e1065bcce9d7edf8e3a6710e3d13b92a9b565865fb5"
+  },
+  "client": "codex-cli 0.179.0",
+  "client_script": "0525620be80a41bc4f78213bbe8a8599aef3bafbba49d11ff2a9a3df7058325e",
+  "cases": [
+    "mixed-A",
+    "mixed-C",
+    "empty-A",
+    "mixed-E",
+    "unavailable-F",
+    "partial-T",
+    "mixed-B",
+    "mixed-D"
+  ]
+}

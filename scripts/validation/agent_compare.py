@@ -345,8 +345,8 @@ def compare_records(runs, supplements=()):
                 views={"all": _view(groups, rounds), **{str(n): _view(groups, {n}) for n in numbers}})
 
 
-def render(report):
-    template = TEMPLATE.read_text(encoding="utf-8")
+def standalone(template, report):
+    """Hash the static script and stylesheet separately from the inert JSON data."""
     check(template.count("/* REPORT_DATA */") == 1, "comparison template")
     for tag in ("style", "script"):
         body = template.split(f"<{tag}>", 1)[1].split(f"</{tag}>", 1)[0]
@@ -354,6 +354,15 @@ def render(report):
         template = template.replace(f"@{tag}-hash@", checksum)
     payload = json.dumps(report, separators=(",", ":"), allow_nan=False).replace("<", r"\u003c")
     return template.replace("/* REPORT_DATA */", payload)
+
+
+def render(report):
+    # Enrich the view after verification. The archived comparison digest and
+    # the measured outcomes do not include presentation-only descriptions.
+    check(report["reviewed"] == REVIEWED, "unexpected task definitions")
+    cases = {key: dict(request=t.request, columns=t.columns, expected=t.answer)
+             for key, t in TASKS.items()}
+    return standalone(TEMPLATE.read_text(encoding="utf-8"), dict(report, cases=cases))
 
 
 def main(argv=None):

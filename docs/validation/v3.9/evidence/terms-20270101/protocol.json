@@ -1,0 +1,20 @@
+{
+  "wheel_sha256": "a2f84f1f40feb2342457d6dd2e278f6d8d8e5bec7a2654da5f4f8fbbe816bf6e",
+  "baseline": "c3877e4381be8cb2eea0577590c9c37522ac96bc5dda84f4232fce07b41e6861",
+  "script": "c919560793a0a35db9bbc43686807bac4c8d422ba7309b5abcf11314524db089",
+  "budget_usd": "1",
+  "description_before": "Generate a SQLite monthly sales summary report including daily revenue, order count, and average order value for a specified month.",
+  "description_after": "SQLite monthly sales by order date, one row per active day in date order. Order count includes refunds, zero amounts and missing amounts. Revenue sums signed known amounts. Average order value excludes missing amounts and rounds to two decimals. For a day with no known amounts, revenue is 0 and the average is null.",
+  "references": [
+    4,
+    5,
+    9,
+    16,
+    26,
+    27,
+    31,
+    35,
+    39,
+    43
+  ]
+}

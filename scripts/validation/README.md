@@ -494,6 +494,24 @@ own expected type as well as the business value.
 
 [Quick tour](../../docs/guides/AGENT_BENCHMARK.md) · [中文](../../docs/guides/AGENT_BENCHMARK_ZH.md)
 
+From the repository root, verify the [delivery study](../../docs/validation/v3.9/reader/index.html) offline with Python 3.12+. To create a separate copy use a new directory. Both commands verify the archived controls, request ledgers, selected synthetic answers and the after-the-fact wording comparison.
+
+```bash
+python -B -m scripts.validation.agent_study --check docs/validation/v3.9/reader
+python -B -m scripts.validation.agent_study --output /tmp/report-study-new
+```
+
+Keep the three HTML files together. The December CLI sample is a reviewed excerpt. The older API studies never stored raw answers. Open the original test and the confirmation separately. The subjects, client and final answer format differ across experiments. See [the research report](../../docs/validation/v3.9/AGENT_DELIVERY_2027_01_01_ZH.md).
+
+For a fresh **unpaid** control pass use the matching installed wheel interpreter and the exact wheel file. Use a short temporary path for tests involving Unix sockets.
+
+```bash
+"$PY" -B -m scripts.validation.agent_routing --wheel "$WHEEL" --output /tmp/report-controls-new
+"$PY" -B -m scripts.validation.agent_routing_review /tmp/report-controls-new
+```
+
+The separate CLI client consumes Codex quota. New API runs require explicit opt-in and a budget. The two live run modes are never enabled in CI. Preserve the byte identity of the recorded scripts when replaying. If changing the evaluator or sample Skill, retain the matching historical checkout for replay and version the next experiment independently.
+
 Fresh trials use English prompts (`en-v1`). The runner saves the prompt set,
 per-task SHA-256 values and, where applicable, the wording variant in
 `inputs.json`. Keep the original Unicode ledger label. Establish a new baseline

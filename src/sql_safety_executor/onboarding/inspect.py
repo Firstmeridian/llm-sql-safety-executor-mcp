@@ -10,6 +10,7 @@ from typing import Any
 
 from ..config import AppConfig, ConfigError, explain_config, load_config
 from ..config.models import ConnectionsFile, ServerFile, SkillsFile
+from .setup import SQLiteRuntimeError
 
 SCHEMAS = {"server": ServerFile, "connections": ConnectionsFile, "skills": SkillsFile}
 HINTS = {
@@ -45,6 +46,17 @@ HINTS = {
 
 
 def problems(error: ConfigError) -> list[dict[str, str]]:
+    if isinstance(error, SQLiteRuntimeError):
+        field, code = error.issues[0]
+        details = error.details
+        runtime = f"CLI SQLite {details['cli_sqlite']}."
+        if details["process"] == "temporary_mcp":
+            version = details.get("temporary_mcp_sqlite", "version unavailable")
+            runtime += f" Temporary MCP reported unsupported SQLite ({version}). Child processes may load a different library."
+        advice = (f"{runtime} Choose a Python distribution with SQLite {details['minimum']} or newer. "
+                  "Repeat doctor sqlite and the failed step with that installation. Your Host remains unverified.")
+        return [{"field": field, "code": code, **details, "hint": advice}]
+
     def hint(field: str, code: str) -> str:
         if field.endswith(".port"):
             return "Use an integer TCP port from 1 to 65535."
