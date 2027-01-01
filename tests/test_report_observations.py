@@ -113,3 +113,29 @@ def test_correct_daily_answers_can_need_more_work_to_verify():
     assert daily('observed', 'scoped') == (6, 5, 4, 0)
     assert STUDIES['calendar']['trials'][5]['issue'] == 'partial-values'
     assert STUDIES['clarity']['trials'][6]['issue'] == 'extra'
+
+
+def test_identical_timestamp_summaries_can_hide_different_daily_means():
+    # A synthetic control inspired by trial C08. This pair is outside the scores.
+    by_time = """
+        SELECT order_date, COUNT(*), COALESCE(SUM(total_amount), 0), AVG(total_amount)
+               {denominator}
+        FROM orders
+        GROUP BY order_date
+        ORDER BY order_date
+    """
+    receipts = []
+    report = REPORT.read_text(encoding='utf-8')
+    morning, evening = '2025-11-12 09:00:00', '2025-11-12 19:15:30'
+    for second_amount, mean, known in [(None, 30, 2), (0, 20, 3)]:
+        with closing(sqlite3.connect(':memory:')) as db:
+            db.execute('CREATE TABLE orders(id INTEGER PRIMARY KEY, order_date TEXT, total_amount REAL)')
+            db.executemany('INSERT INTO orders VALUES(?, ?, ?)',
+                           [(100, morning, 0), (101, morning, second_amount), (102, evening, 60)])
+            receipts.append(db.execute(by_time.format(denominator='')).fetchall())
+            with_count = db.execute(by_time.format(denominator=', COUNT(total_amount)')).fetchall()
+            assert sum(row[-1] for row in with_count) == known
+            assert sum(row[2] for row in with_count) / known == mean
+            assert db.execute(report, {'year': 2025, 'month': 11}).fetchall() == [
+                ('2025-11-12', 3, 60, mean)]
+    assert receipts[0] == receipts[1] == [(morning, 2, 0, 0), (evening, 1, 60, 60)]

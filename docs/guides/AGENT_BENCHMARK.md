@@ -20,6 +20,8 @@
 
 Run `python -m pytest tests/test_report_observations.py` offline to check the [synthetic orders and recorded verdicts](../validation/v3.9/evidence/observations-20270102/manifest.json). The test recomputes daily results, runs the demo SQL and checks group assignments and denominators. Free-text replies stay local, so these public checks cannot regrade them.
 
+Ask one more question. **Can different orders produce identical receipts but require different answers?** In a [controlled example](../validation/v3.9/V3_9_0B1_ZH.md#same-receipt), replacing one missing amount with zero left each timestamp’s count, total and mean unchanged. The daily mean changed from 30 to 20. Compute it by day or keep unrounded sums and counts of known amounts for regrouping.
+
 ## Inspect a real answer
 
 Open [the reader](../validation/v3.9/reader/index.html) locally with the other HTML files in the same folder. Select a task, a score and a run. For **F**, compare the Codex CLI result with the API attempts. Only a positive-sales report was available. The CLI stopped after reading it. A direct query was permitted and completed the task in the API study. For **T**, stopping after a truncated required report was correct.

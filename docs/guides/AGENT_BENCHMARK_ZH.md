@@ -20,6 +20,8 @@
 
 [合成订单与逐次判定](../validation/v3.9/evidence/observations-20270102/manifest.json)可用 `python -m pytest tests/test_report_observations.py` 离线复算。它检查每日答案、演示 SQL、组别及分母。原答只在本地保留，公开测试无法重评自由文本。
 
+还要问一个更严格的问题。**两份不同的原始数据，能否给出同一份回执，却要求不同的答案？** [均价反例](../validation/v3.9/V3_9_0B1_ZH.md#same-receipt)中，把一笔未知改成零，分时的笔数、净额和均价完全相同。全天均价却从 30 变成 20。能直接按天取数时优先用每日结果，跨组重算时保留未舍入的合计和已知笔数。
+
 ## 从一份实际答复看起
 
 把 [reader 目录](../validation/v3.9/reader/index.html)里的 HTML 放在一起，本地打开 `index.html`。点任务、成绩、具体记录。先看 F，唯一的注册报表只统计正金额。Codex CLI 读取它后停止，API 试验中仍可用已获准的直接查询完成。再看 T，用户要求只能使用指定报表，返回不完整时就应停止。
