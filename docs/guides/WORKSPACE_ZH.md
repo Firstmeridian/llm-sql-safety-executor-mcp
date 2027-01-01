@@ -21,9 +21,9 @@ read.tables = ["orders"]
 也可以让程序生成文件。先完成[演示](FIRST_USE_ZH.md)，以下命令在有 `my-demo/demo.db` 的目录运行，`local` 需为新目录。
 
 ```sh
-sql-safety-executor init sqlite --dir local --single-file --alias west --database my-demo/demo.db --table orders
-sql-safety-executor config check --config local/server.toml
-sql-safety-executor config host --config local/server.toml --format codex
+sql-safety-executor init sqlite --dir local --single-file --alias west --database my-demo/demo.db --table orders &&
+sql-safety-executor config check --config local/server.toml &&
+sql-safety-executor config host --config local/server.toml --format codex --name local-west
 ```
 
 - 习惯表单时，用 `sql-safety-executor config wizard --output setup.html` 生成离线页面，在浏览器打开。页面不读取当前配置、不连接数据库。将生成的 TOML 存为新文件，核对路径后运行 `config check`。编辑器可用 `sql-safety-executor config schema single` 获取 JSON Schema。
@@ -33,18 +33,20 @@ sql-safety-executor config host --config local/server.toml --format codex
 
 ## 2. 让 Agent 起草报表，可选
 
-以下流程只操作独立的本地目录。初始配置需要一个只读允许名单连接，不含 `[skills]` 或 `[observability]`，使用现有 SQLite 文件或环境变量引用的 MySQL 密码。导入会固定 SQLite 文件路径。以后修改原文件不会同步到工作区。
+本节沿用上面的 `local/server.toml`。`maintenance init` 只接受 `layout = "single"` 的单文件。若已有分文件配置，请在新目录用 `--single-file` 另建试用配置，保留原件。初始配置需要一个只读允许名单连接，不含 `[skills]` 或 `[observability]`，使用现有 SQLite 文件或环境变量引用的 MySQL 密码。导入会固定 SQLite 文件路径。以后修改原文件不会同步到工作区。为 `team` 选择新目录。初始化失败时先检查原因，不要继续操作已有工作区。
 
 ```sh
-sql-safety-executor maintenance init --dir team --config local/server.toml
-sql-safety-executor maintenance status --dir team
-sql-safety-executor maintenance host --dir team --role reader --format codex
+sql-safety-executor maintenance init --dir team --config local/server.toml &&
+sql-safety-executor maintenance status --dir team &&
+sql-safety-executor maintenance host --dir team --role reader --format codex &&
 sql-safety-executor maintenance host --dir team --role maintainer --format codex
 ```
 
 普通客户端只接入 `reader`。维护客户端能查看别名、表名和指定报表的完整定义，限可信人员使用。将两个角色放进同一客户端会让该客户端同时拥有这两组能力。可选格式还有 `vscode`、`json`。命令只打印片段，不编辑 Host。
 
 维护端有三个 MCP 工具。`inspect_workspace` 返回当前 `revision`，`propose_change` 用它作为 `expected` 并提交 `change`，`publish_approved_change` 只能选择已由本地操作者批准的提案。审批、撤销、试跑、回退都留在本地 CLI。能直接操作同一账户的 shell 或文件系统的 Agent 也能使用 CLI。需要独立审核人时，须另外隔离 OS 身份和工作区写权限。
+
+**先查看，再提案。** 查看现状或新增报表时，调用 `inspect_workspace` 不传参数。编辑时传入已有的 `report_name`。客户端能看到查看为只读、提案会新增草稿、发布会切换选定版本。客户端是否提示确认取决于其自身策略。每次提交都会生成新的提案编号。若调用中断，先查状态和本地记录，避免重复提交。即使客户端允许调用发布工具，仍须先在本地批准对应提案。
 
 ### 试一份只读报表
 
@@ -62,15 +64,17 @@ sql-safety-executor maintenance host --dir team --role maintainer --format codex
 }
 ```
 
-也可以单独提出 `{"operation":"configure","settings":{"result_rows":100,"query_seconds":10}}`。四个可改项为 `result_rows`（1–10,000）、`result_chars`（2–4,000,000）、`query_seconds`（1–120）和 `apps_enabled`（布尔值）。连接、授权、口令和写入 Skill 不在此范围内。
+也可以单独提出 `{"operation":"configure","settings":{"result_rows":25,"query_seconds":10}}`。四个可改项为 `result_rows`（1–10,000）、`result_chars`（2–4,000,000）、`query_seconds`（1–120）和 `apps_enabled`（布尔值）。连接、授权、口令和写入 Skill 不在此范围内。
 
-把 `REV` 换成刚才的完整 `revision`，`ID` 换成 `propose` 返回的完整 `id`。对报表提案，把 `{"floor":100}` 另存为 `params.json`。试跑会实际访问该数据库，结果留在本地。此演示应为 2 笔。设置提案只需审查差异，无报表可试跑。
+把 `REV` 换成刚才的完整 `revision`，`ID` 换成 `propose` 返回的完整 `id`。对报表提案，把 `{"floor":100}` 另存为 `params.json`。试跑会实际访问该数据库，结果留在本地。设置提案只需审查差异，无报表可试跑。
 
 ```sh
 sql-safety-executor maintenance propose --dir team --expected REV --input change.json
 sql-safety-executor maintenance review --dir team --id ID
 sql-safety-executor maintenance test --dir team --id ID --params params.json
 ```
+
+**核对一行里的值。** 在上面的演示库里，`result.data` 应为 `[{"orders":2}]`。这是 1 行汇总、2 笔符合条件的订单。确认 `result.success=true`、`result.truncated=false`，再看结果是否符合预期。试跑查询失败或只返回部分结果时，命令退出码为 2，已有回执仍会输出。此时先停下核对原因。退出 0 也需检查数值，不能据此自动批准。
 
 ### 选择版本，再重连验收
 
@@ -85,6 +89,8 @@ sql-safety-executor maintenance status --dir team
 发布可由本地命令或维护工具完成一次。已有读进程继续使用启动时选择的快照。确认没有在途任务后，让实际客户端重新启动读进程，再核对报表列表与结果。`running_host = "unverified"` 表示仍缺现场验证。
 
 需要撤回时，用 `maintenance rollback --dir team --expected CURRENT_REV` 选择前一份快照。它生成新的修订号。再次重连核对。数据库内容、已经返回的结果和外部客户端设置不会随快照回退。工作区包含报表、审核历史、版本与日志，应限制读写权限，停止变更后整体备份。出现 `workspace_busy` 时先确认其他操作是否已结束。请勿直接修改 `HEAD`、历史或快照。
+
+例如，发布 `orders-above` 后，重连 `reader`，指定 `west` 并传 `{"floor":100}`，应再次得到 `[{"orders":2}]`。若改的是行数上限，用超过上限的已知数据核对返回行数、总行数和截断标志。[客户端与回退实测](../validation/v3.9/V3_9_0B1_ZH.md#maintenance-preview)
 
 ## 3. 升级与退回旧版本
 

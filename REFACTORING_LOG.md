@@ -20,6 +20,9 @@ The project is not formally released. Prefer a simpler supported design over hyp
 - A [second client](docs/validation/v3.9/V3_9_0B1_ZH.md#inspector-web) showed a pending state after a failed first read. The card now distinguishes an unavailable answer, a successful empty set and an earlier result retained after a failed refresh. The display change gives the two unpublished b1 wheels different hashes. Record the server self-check, client calls, visible result and download decision separately.
 - [Chinese-language sessions](docs/validation/v3.9/V3_9_0B1_ZH.md#calendar-review) separate answer quality from the work needed to verify it. Suggest task-specific wording without forcing tool choice. Check extra claims and record zero-call sessions. Public checks replay orders and denominators. Replies stay local.
 
+- Distinguish [inspection, proposal and publication](docs/validation/v3.9/V3_9_0B1_ZH.md#maintenance-preview) so clients can apply their own confirmation policy. Approval remains local. Failed or truncated previews keep the JSON receipt and now exit with status 2. Automation that only checked for a successful exit will stop. Give separate client examples distinct names.
+- [24 paired sessions](docs/validation/v3.9/V3_9_0B1_ZH.md#denominator-review) change one missing amount to zero. Equal counts and totals can require different averages. Separate direct matches, recomputable answers and missing evidence. Preserve interrupted synthetic ledger trials alongside later attempts.
+
 ## Unreleased · Trace delivery from the first read to the answer (January 1, 2027)
 
 - Compare tool choice and requested reasoning effort on matching orders. Retain incomplete and unsuitable report cases, recorded synthetic answers and the later wording study as separate observations. Keep the demo and frozen grading rules intact.

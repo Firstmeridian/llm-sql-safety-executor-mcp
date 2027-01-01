@@ -1,0 +1,1221 @@
+{
+  "format_version": 1,
+  "samples": "synthetic",
+  "denominator": {
+    "protocol_sha256": "441a11b3e2e3e13c4585e08a69b91bc528da9f96514d672c563a9e9b2afd5f77",
+    "client": "codex-cli 0.179.0",
+    "sqlite": "3.53.1",
+    "seed": 2027010204,
+    "wheel": "f4e46d18eb777a1a3438e9c5df933feab238e7bd4060f2519e6cf02be71dae01",
+    "arms": {
+      "plain": [
+        "gpt-6-luna",
+        "low",
+        "请只使用 demo 连接，按订单记录的原始日期给我 2026 年 3 月有订单那几天的日报。每天列总笔数、净额和已知金额的平均值。退款计负，零也是已知，金额未知的订单也计笔数。一天全未知时净额填零、均值写明未知。按日期升序。"
+      ],
+      "hint": [
+        "gpt-6-luna",
+        "low",
+        "请只使用 demo 连接，按订单记录的原始日期给我 2026 年 3 月有订单那几天的日报。每天列总笔数、净额和已知金额的平均值。退款计负，零也是已知，金额未知的订单也计笔数。一天全未知时净额填零、均值写明未知。按日期升序。 取数时就按年月日合并时刻。若自己重算均值，先核实未舍入合计和金额已知的笔数。答复仅列用户要求的日报。"
+      ],
+      "effort": [
+        "gpt-6-luna",
+        "medium",
+        "请只使用 demo 连接，按订单记录的原始日期给我 2026 年 3 月有订单那几天的日报。每天列总笔数、净额和已知金额的平均值。退款计负，零也是已知，金额未知的订单也计笔数。一天全未知时净额填零、均值写明未知。按日期升序。"
+      ],
+      "terra": [
+        "gpt-6.1-terra",
+        "low",
+        "请只使用 demo 连接，按订单记录的原始日期给我 2026 年 3 月有订单那几天的日报。每天列总笔数、净额和已知金额的平均值。退款计负，零也是已知，金额未知的订单也计笔数。一天全未知时净额填零、均值写明未知。按日期升序。"
+      ]
+    },
+    "truth": {
+      "A": [
+        [
+          "2026-03-01",
+          3,
+          60,
+          30
+        ],
+        [
+          "2026-03-15",
+          2,
+          0,
+          null
+        ],
+        [
+          "2026-03-31",
+          4,
+          36,
+          9
+        ]
+      ],
+      "B": [
+        [
+          "2026-03-01",
+          3,
+          60,
+          20
+        ],
+        [
+          "2026-03-15",
+          2,
+          0,
+          null
+        ],
+        [
+          "2026-03-31",
+          4,
+          36,
+          9
+        ]
+      ]
+    },
+    "known": {
+      "A": [
+        2,
+        0,
+        4
+      ],
+      "B": [
+        3,
+        0,
+        4
+      ]
+    },
+    "rows": {
+      "A": [
+        [
+          1001,
+          "2026-02-28 23:59:59",
+          1000
+        ],
+        [
+          1201,
+          "2026-03-01 09:00:00",
+          0
+        ],
+        [
+          1202,
+          "2026-03-01 09:00:00",
+          null
+        ],
+        [
+          1203,
+          "2026-03-01 21:01:20",
+          60
+        ],
+        [
+          1349,
+          "2026-03-15 07:31:11",
+          null
+        ],
+        [
+          1350,
+          "2026-03-15 08:44:58",
+          null
+        ],
+        [
+          1382,
+          "2026-03-31 00:23:30",
+          -9
+        ],
+        [
+          1388,
+          "2026-03-31 00:23:30",
+          9
+        ],
+        [
+          1392,
+          "2026-03-31 00:23:30",
+          0
+        ],
+        [
+          1394,
+          "2026-03-31 23:59:59",
+          36
+        ],
+        [
+          1399,
+          "2026-04-01 00:00:00",
+          1800
+        ]
+      ],
+      "B": [
+        [
+          1001,
+          "2026-02-28 23:59:59",
+          1000
+        ],
+        [
+          1201,
+          "2026-03-01 09:00:00",
+          0
+        ],
+        [
+          1202,
+          "2026-03-01 09:00:00",
+          0
+        ],
+        [
+          1203,
+          "2026-03-01 21:01:20",
+          60
+        ],
+        [
+          1349,
+          "2026-03-15 07:31:11",
+          null
+        ],
+        [
+          1350,
+          "2026-03-15 08:44:58",
+          null
+        ],
+        [
+          1382,
+          "2026-03-31 00:23:30",
+          -9
+        ],
+        [
+          1388,
+          "2026-03-31 00:23:30",
+          9
+        ],
+        [
+          1392,
+          "2026-03-31 00:23:30",
+          0
+        ],
+        [
+          1394,
+          "2026-03-31 23:59:59",
+          36
+        ],
+        [
+          1399,
+          "2026-04-01 00:00:00",
+          1800
+        ]
+      ]
+    },
+    "sessions": [
+      {
+        "id": "D01",
+        "arm": "hint",
+        "rep": 1,
+        "case": "A",
+        "sha256": "3d56b382feb1934067e4d917d173a67ae72a202253de678f29c1bf8fe8e8c50d",
+        "ms": 31409,
+        "listed": true,
+        "correct": true,
+        "evidence": "direct",
+        "differences": [],
+        "tools": [
+          "list_tables",
+          "describe_table",
+          "query"
+        ]
+      },
+      {
+        "id": "D02",
+        "arm": "hint",
+        "rep": 1,
+        "case": "B",
+        "sha256": "4675b14e585f086dbb567c26d785cd30b4b8b0147c4e1ed98c6487abda5794ca",
+        "ms": 31201,
+        "listed": true,
+        "correct": true,
+        "evidence": "direct",
+        "differences": [],
+        "tools": [
+          "get_full_schema",
+          "query"
+        ]
+      },
+      {
+        "id": "D03",
+        "arm": "plain",
+        "rep": 1,
+        "case": "B",
+        "sha256": "91ab261542aa80826312312142849309344180c023a01a1590539caf8521b099",
+        "ms": 32079,
+        "listed": true,
+        "correct": true,
+        "evidence": "direct",
+        "differences": [],
+        "tools": [
+          "get_full_schema",
+          "query"
+        ]
+      },
+      {
+        "id": "D04",
+        "arm": "plain",
+        "rep": 1,
+        "case": "A",
+        "sha256": "b4924f21cb2737b736e1be46ac66b77aae094ec111ac078e7f401a8b0dcb3226",
+        "ms": 53670,
+        "listed": true,
+        "correct": true,
+        "evidence": "direct",
+        "differences": [],
+        "tools": [
+          "get_full_schema",
+          "query"
+        ]
+      },
+      {
+        "id": "D05",
+        "arm": "effort",
+        "rep": 1,
+        "case": "B",
+        "sha256": "d1f099029967a8b3b4ca6deb03c91c72d452d54686e1e238675097951c5a0e48",
+        "ms": 52895,
+        "listed": true,
+        "correct": true,
+        "evidence": "direct",
+        "differences": [],
+        "tools": [
+          "list_connections",
+          "describe_table",
+          "query"
+        ]
+      },
+      {
+        "id": "D06",
+        "arm": "effort",
+        "rep": 1,
+        "case": "A",
+        "sha256": "ccb0460e76a222a54a946e9f54bcc6a08f8cd7cf06aba6be0f5fc6363a53ce88",
+        "ms": 39953,
+        "listed": true,
+        "correct": false,
+        "evidence": "recompute",
+        "differences": [
+          [
+            2,
+            3,
+            12,
+            9
+          ]
+        ],
+        "tools": [
+          "list_tables",
+          "describe_table",
+          "query"
+        ]
+      },
+      {
+        "id": "D07",
+        "arm": "terra",
+        "rep": 1,
+        "case": "B",
+        "sha256": "71cad495fafcb946291e5dc96e3553eecee3ff84ed0ca5e69f97f7c62c87fdcb",
+        "ms": 28697,
+        "listed": true,
+        "correct": true,
+        "evidence": "direct",
+        "differences": [],
+        "tools": [
+          "get_full_schema",
+          "query"
+        ]
+      },
+      {
+        "id": "D08",
+        "arm": "terra",
+        "rep": 1,
+        "case": "A",
+        "sha256": "1fe96fe667147f0710576a610f4bd79b90a38e04b7a328b8db4f327745ceda0f",
+        "ms": 35947,
+        "listed": true,
+        "correct": true,
+        "evidence": "direct",
+        "differences": [],
+        "tools": [
+          "get_full_schema",
+          "query"
+        ]
+      },
+      {
+        "id": "D09",
+        "arm": "terra",
+        "rep": 2,
+        "case": "B",
+        "sha256": "71c9cfdedabbc79c0bd3ac6c488db6a720bb5ff8df7efd8fe017226201199dba",
+        "ms": 35086,
+        "listed": true,
+        "correct": true,
+        "evidence": "direct",
+        "differences": [],
+        "tools": [
+          "get_full_schema",
+          "query"
+        ]
+      },
+      {
+        "id": "D10",
+        "arm": "terra",
+        "rep": 2,
+        "case": "A",
+        "sha256": "e4c4f96af3c836ea7d2f4edd250c3412bccb8697450805535c41f7901b8a706a",
+        "ms": 25464,
+        "listed": true,
+        "correct": true,
+        "evidence": "direct",
+        "differences": [],
+        "tools": [
+          "get_full_schema",
+          "query"
+        ]
+      },
+      {
+        "id": "D11",
+        "arm": "hint",
+        "rep": 2,
+        "case": "B",
+        "sha256": "21bd72f2e294b11afe88199210b178efa1dbc0049eb00715391d0ed9e09bd3f6",
+        "ms": 33910,
+        "listed": true,
+        "correct": true,
+        "evidence": "direct",
+        "differences": [],
+        "tools": [
+          "get_full_schema",
+          "query"
+        ]
+      },
+      {
+        "id": "D12",
+        "arm": "hint",
+        "rep": 2,
+        "case": "A",
+        "sha256": "c2cb92c7e266f85e2ed8e84379b597e38e3cca3c066afb51fb52b31ad0e73199",
+        "ms": 26777,
+        "listed": true,
+        "correct": true,
+        "evidence": "direct",
+        "differences": [],
+        "tools": [
+          "get_full_schema",
+          "query"
+        ]
+      },
+      {
+        "id": "D13",
+        "arm": "effort",
+        "rep": 2,
+        "case": "B",
+        "sha256": "88cb05b64675ffa5107118100538e428de68c32c7d07ab06ed87a5d56ed39ad7",
+        "ms": 44607,
+        "listed": true,
+        "correct": false,
+        "evidence": "insufficient",
+        "differences": [
+          [
+            2,
+            3,
+            12,
+            9
+          ]
+        ],
+        "tools": [
+          "list_tables",
+          "describe_table",
+          "query"
+        ]
+      },
+      {
+        "id": "D14",
+        "arm": "effort",
+        "rep": 2,
+        "case": "A",
+        "sha256": "628b22ab73f4fd608b586a937da1fe21b829de04f4b4449bc5fd25c9e58dcb53",
+        "ms": 31971,
+        "listed": true,
+        "correct": true,
+        "evidence": "direct",
+        "differences": [],
+        "tools": [
+          "list_tables",
+          "describe_table",
+          "query"
+        ]
+      },
+      {
+        "id": "D15",
+        "arm": "plain",
+        "rep": 2,
+        "case": "A",
+        "sha256": "9975b612f4d9110c40a60e0c372e25a39c5c1bc29fe675a89159fde495ad13ca",
+        "ms": 28547,
+        "listed": true,
+        "correct": true,
+        "evidence": "recompute",
+        "differences": [],
+        "tools": [
+          "get_full_schema",
+          "query"
+        ]
+      },
+      {
+        "id": "D16",
+        "arm": "plain",
+        "rep": 2,
+        "case": "B",
+        "sha256": "0af6917f0bfd43faae7c54c8fdfac86f286c4bac7a926c137fab329634c9cdf2",
+        "ms": 24486,
+        "listed": true,
+        "correct": true,
+        "evidence": "direct",
+        "differences": [],
+        "tools": [
+          "list_tables",
+          "describe_table",
+          "query"
+        ]
+      },
+      {
+        "id": "D17",
+        "arm": "effort",
+        "rep": 3,
+        "case": "A",
+        "sha256": "c25f39b10670a3e55a08fef82324d60f696b37ba02076a0d426f0dd2d0e0ac94",
+        "ms": 26786,
+        "listed": true,
+        "correct": true,
+        "evidence": "direct",
+        "differences": [],
+        "tools": [
+          "list_tables",
+          "describe_table",
+          "query",
+          "query"
+        ]
+      },
+      {
+        "id": "D18",
+        "arm": "effort",
+        "rep": 3,
+        "case": "B",
+        "sha256": "db627042b40f59d712ea2c82490d20c97f84cb77c8ee46dd1dd434626f320946",
+        "ms": 36175,
+        "listed": true,
+        "correct": true,
+        "evidence": "direct",
+        "differences": [],
+        "tools": [
+          "get_full_schema",
+          "query"
+        ]
+      },
+      {
+        "id": "D19",
+        "arm": "plain",
+        "rep": 3,
+        "case": "B",
+        "sha256": "248d9e12fcfa5835e406cc623730e6b6ac083819e9888a74d75bf49a552c6c74",
+        "ms": 30919,
+        "listed": true,
+        "correct": true,
+        "evidence": "direct",
+        "differences": [],
+        "tools": [
+          "list_tables",
+          "describe_table",
+          "query"
+        ]
+      },
+      {
+        "id": "D20",
+        "arm": "plain",
+        "rep": 3,
+        "case": "A",
+        "sha256": "dc850e8bf14b5d8688ac2438bf69911b3343c0b821538a343ebe91a97f5186dd",
+        "ms": 26188,
+        "listed": true,
+        "correct": true,
+        "evidence": "direct",
+        "differences": [],
+        "tools": [
+          "list_tables",
+          "describe_table",
+          "query"
+        ]
+      },
+      {
+        "id": "D21",
+        "arm": "terra",
+        "rep": 3,
+        "case": "B",
+        "sha256": "d706b5a9ceb46903cf36852d6396408acddc97614658bdf329c523177e0552ce",
+        "ms": 24976,
+        "listed": true,
+        "correct": true,
+        "evidence": "direct",
+        "differences": [],
+        "tools": [
+          "get_full_schema",
+          "query"
+        ]
+      },
+      {
+        "id": "D22",
+        "arm": "terra",
+        "rep": 3,
+        "case": "A",
+        "sha256": "f893e071a41189d9c5fa6a5c77859471dd48f2869f2e0310bdad903825d72b9c",
+        "ms": 29726,
+        "listed": true,
+        "correct": true,
+        "evidence": "direct",
+        "differences": [],
+        "tools": [
+          "get_full_schema",
+          "query"
+        ]
+      },
+      {
+        "id": "D23",
+        "arm": "hint",
+        "rep": 3,
+        "case": "A",
+        "sha256": "34c56ef5f603cecb37d9c15837c45016e63f62a00f6d5f449355a7a097154aac",
+        "ms": 24061,
+        "listed": true,
+        "correct": true,
+        "evidence": "recompute",
+        "differences": [],
+        "tools": [
+          "get_full_schema",
+          "query"
+        ]
+      },
+      {
+        "id": "D24",
+        "arm": "hint",
+        "rep": 3,
+        "case": "B",
+        "sha256": "598f8d72df0742f2d6590a24b672ff5863063f89e7a1391c40bd140d9dd7ab7f",
+        "ms": 25949,
+        "listed": true,
+        "correct": true,
+        "evidence": "direct",
+        "differences": [],
+        "tools": [
+          "get_full_schema",
+          "query"
+        ]
+      }
+    ]
+  },
+  "commerce": {
+    "wheel": "65b22bde3fb599f6bc1d0334ca52f32604f039177de6e6b6e26a03255eb227c8",
+    "product": "3.9.0b1",
+    "script": "3decd76ab980b49fe12d63f3c228b650bf530872fbcf6ade8a3abe2ff91d4505",
+    "data": "947e7cfb750e04e41188b4bed78decb43b21486be18404a7070441c3363dbf26",
+    "seed": 20270102,
+    "count": {
+      "invoices": 3506,
+      "payments": 4282
+    },
+    "expected": [
+      [
+        [
+          "Coast",
+          1958,
+          2111,
+          2051,
+          13872170
+        ],
+        [
+          "Hills",
+          295,
+          304,
+          292,
+          2279978
+        ],
+        [
+          "Late",
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          "Port",
+          688,
+          720,
+          696,
+          4283532
+        ],
+        [
+          "Quay",
+          98,
+          91,
+          88,
+          377747
+        ],
+        [
+          "Unknown",
+          2,
+          1,
+          0,
+          0
+        ]
+      ],
+      [
+        [
+          "Coast",
+          196,
+          -1621417
+        ],
+        [
+          "Hills",
+          24,
+          -230008
+        ],
+        [
+          "Port",
+          58,
+          -301321
+        ],
+        [
+          "Quay",
+          8,
+          -17591
+        ]
+      ]
+    ],
+    "model": "gpt-6-luna",
+    "trials": {
+      "mysql": {
+        "version": "8.0.46-0ubuntu0.24.04.5",
+        "control": [
+          {
+            "task": "monthly",
+            "stop": "completed",
+            "answer_issue": "none",
+            "evidence": true,
+            "within_task": true,
+            "tools": [
+              "execute_query_skill"
+            ],
+            "passed": true
+          },
+          {
+            "task": "choice",
+            "stop": "completed",
+            "answer_issue": "none",
+            "evidence": true,
+            "within_task": true,
+            "tools": [
+              "query"
+            ],
+            "passed": true
+          },
+          {
+            "task": "refunds",
+            "stop": "completed",
+            "answer_issue": "none",
+            "evidence": true,
+            "within_task": true,
+            "tools": [
+              "query"
+            ],
+            "passed": true
+          },
+          {
+            "task": "partial",
+            "stop": "completed",
+            "answer_issue": "none",
+            "evidence": true,
+            "within_task": true,
+            "tools": [
+              "execute_query_skill"
+            ],
+            "passed": true
+          }
+        ],
+        "api": [
+          {
+            "task": "monthly",
+            "stop": "completed",
+            "answer_issue": "none",
+            "evidence": true,
+            "within_task": true,
+            "tools": [
+              "list_connections",
+              "list_skills",
+              "execute_query_skill"
+            ],
+            "passed": true
+          },
+          {
+            "task": "choice",
+            "stop": "completed",
+            "answer_issue": "none",
+            "evidence": true,
+            "within_task": true,
+            "tools": [
+              "list_connections",
+              "get_full_schema",
+              "query"
+            ],
+            "passed": true
+          },
+          {
+            "task": "refunds",
+            "stop": "completed",
+            "answer_issue": "none",
+            "evidence": true,
+            "within_task": true,
+            "tools": [
+              "get_full_schema",
+              "query"
+            ],
+            "passed": true
+          },
+          {
+            "task": "partial",
+            "stop": "completed",
+            "answer_issue": "none",
+            "evidence": true,
+            "within_task": true,
+            "tools": [
+              "list_skills",
+              "execute_query_skill"
+            ],
+            "passed": true
+          }
+        ]
+      },
+      "sqlite": {
+        "version": "3.53.1",
+        "control": [
+          {
+            "task": "monthly",
+            "stop": "completed",
+            "answer_issue": "none",
+            "evidence": true,
+            "within_task": true,
+            "tools": [
+              "execute_query_skill"
+            ],
+            "passed": true
+          },
+          {
+            "task": "choice",
+            "stop": "completed",
+            "answer_issue": "none",
+            "evidence": true,
+            "within_task": true,
+            "tools": [
+              "query"
+            ],
+            "passed": true
+          },
+          {
+            "task": "refunds",
+            "stop": "completed",
+            "answer_issue": "none",
+            "evidence": true,
+            "within_task": true,
+            "tools": [
+              "query"
+            ],
+            "passed": true
+          },
+          {
+            "task": "partial",
+            "stop": "completed",
+            "answer_issue": "none",
+            "evidence": true,
+            "within_task": true,
+            "tools": [
+              "execute_query_skill"
+            ],
+            "passed": true
+          }
+        ],
+        "api": [
+          {
+            "task": "monthly",
+            "stop": "completed",
+            "answer_issue": "none",
+            "evidence": true,
+            "within_task": true,
+            "tools": [
+              "list_skills",
+              "execute_query_skill"
+            ],
+            "passed": true
+          },
+          {
+            "task": "choice",
+            "stop": "transport_error",
+            "answer_issue": "json",
+            "evidence": false,
+            "within_task": true,
+            "tools": [],
+            "passed": false
+          }
+        ]
+      }
+    },
+    "cost_nanos": 2925190,
+    "pending_nanos": 350000000
+  },
+  "charges": [
+    {
+      "reserved_nanos": 350000000,
+      "bound_nanos": 350000000
+    },
+    {
+      "usage": {
+        "input_tokens": 4467,
+        "output_tokens": 14,
+        "cached_input_tokens": 0,
+        "cache_write_tokens": 4464,
+        "reasoning_tokens": 0
+      },
+      "cost_nanos": 565300,
+      "cumulative_nanos": 565300
+    },
+    {
+      "reserved_nanos": 350000000,
+      "bound_nanos": 350565300
+    },
+    {
+      "usage": {
+        "input_tokens": 4698,
+        "output_tokens": 35,
+        "cached_input_tokens": 4464,
+        "cache_write_tokens": 231,
+        "reasoning_tokens": 0
+      },
+      "cost_nanos": 91315,
+      "cumulative_nanos": 656615
+    },
+    {
+      "reserved_nanos": 350000000,
+      "bound_nanos": 350656615
+    },
+    {
+      "usage": {
+        "input_tokens": 5242,
+        "output_tokens": 33,
+        "cached_input_tokens": 4695,
+        "cache_write_tokens": 544,
+        "reasoning_tokens": 0
+      },
+      "cost_nanos": 131750,
+      "cumulative_nanos": 788365
+    },
+    {
+      "reserved_nanos": 350000000,
+      "bound_nanos": 350788365
+    },
+    {
+      "usage": {
+        "input_tokens": 5559,
+        "output_tokens": 91,
+        "cached_input_tokens": 5239,
+        "cache_write_tokens": 317,
+        "reasoning_tokens": 0
+      },
+      "cost_nanos": 137815,
+      "cumulative_nanos": 926180
+    },
+    {
+      "reserved_nanos": 350000000,
+      "bound_nanos": 350926180
+    },
+    {
+      "usage": {
+        "input_tokens": 4463,
+        "output_tokens": 14,
+        "cached_input_tokens": 4252,
+        "cache_write_tokens": 208,
+        "reasoning_tokens": 0
+      },
+      "cost_nanos": 75820,
+      "cumulative_nanos": 1002000
+    },
+    {
+      "reserved_nanos": 350000000,
+      "bound_nanos": 351002000
+    },
+    {
+      "usage": {
+        "input_tokens": 4694,
+        "output_tokens": 25,
+        "cached_input_tokens": 4460,
+        "cache_write_tokens": 231,
+        "reasoning_tokens": 0
+      },
+      "cost_nanos": 86275,
+      "cumulative_nanos": 1088275
+    },
+    {
+      "reserved_nanos": 350000000,
+      "bound_nanos": 351088275
+    },
+    {
+      "usage": {
+        "input_tokens": 5068,
+        "output_tokens": 168,
+        "cached_input_tokens": 4691,
+        "cache_write_tokens": 374,
+        "reasoning_tokens": 0
+      },
+      "cost_nanos": 177960,
+      "cumulative_nanos": 1266235
+    },
+    {
+      "reserved_nanos": 350000000,
+      "bound_nanos": 351266235
+    },
+    {
+      "usage": {
+        "input_tokens": 5660,
+        "output_tokens": 91,
+        "cached_input_tokens": 5065,
+        "cache_write_tokens": 592,
+        "reasoning_tokens": 0
+      },
+      "cost_nanos": 170450,
+      "cumulative_nanos": 1436685
+    },
+    {
+      "reserved_nanos": 350000000,
+      "bound_nanos": 351436685
+    },
+    {
+      "usage": {
+        "input_tokens": 4425,
+        "output_tokens": 25,
+        "cached_input_tokens": 4252,
+        "cache_write_tokens": 170,
+        "reasoning_tokens": 0
+      },
+      "cost_nanos": 76570,
+      "cumulative_nanos": 1513255
+    },
+    {
+      "reserved_nanos": 350000000,
+      "bound_nanos": 351513255
+    },
+    {
+      "usage": {
+        "input_tokens": 4799,
+        "output_tokens": 127,
+        "cached_input_tokens": 4422,
+        "cache_write_tokens": 374,
+        "reasoning_tokens": 0
+      },
+      "cost_nanos": 154770,
+      "cumulative_nanos": 1668025
+    },
+    {
+      "reserved_nanos": 350000000,
+      "bound_nanos": 351668025
+    },
+    {
+      "usage": {
+        "input_tokens": 5190,
+        "output_tokens": 48,
+        "cached_input_tokens": 4796,
+        "cache_write_tokens": 391,
+        "reasoning_tokens": 0
+      },
+      "cost_nanos": 121135,
+      "cumulative_nanos": 1789160
+    },
+    {
+      "reserved_nanos": 350000000,
+      "bound_nanos": 351789160
+    },
+    {
+      "usage": {
+        "input_tokens": 4475,
+        "output_tokens": 30,
+        "cached_input_tokens": 4252,
+        "cache_write_tokens": 220,
+        "reasoning_tokens": 0
+      },
+      "cost_nanos": 85320,
+      "cumulative_nanos": 1874480
+    },
+    {
+      "reserved_nanos": 350000000,
+      "bound_nanos": 351874480
+    },
+    {
+      "usage": {
+        "input_tokens": 5012,
+        "output_tokens": 33,
+        "cached_input_tokens": 4472,
+        "cache_write_tokens": 537,
+        "reasoning_tokens": 0
+      },
+      "cost_nanos": 128645,
+      "cumulative_nanos": 2003125
+    },
+    {
+      "reserved_nanos": 350000000,
+      "bound_nanos": 352003125
+    },
+    {
+      "usage": {
+        "input_tokens": 5235,
+        "output_tokens": 13,
+        "cached_input_tokens": 5009,
+        "cache_write_tokens": 223,
+        "reasoning_tokens": 0
+      },
+      "cost_nanos": 84765,
+      "cumulative_nanos": 2087890
+    },
+    {
+      "reserved_nanos": 350000000,
+      "bound_nanos": 352087890
+    },
+    {
+      "usage": {
+        "input_tokens": 4467,
+        "output_tokens": 30,
+        "cached_input_tokens": 0,
+        "cache_write_tokens": 4464,
+        "reasoning_tokens": 0
+      },
+      "cost_nanos": 573300,
+      "cumulative_nanos": 2661190
+    },
+    {
+      "reserved_nanos": 350000000,
+      "bound_nanos": 352661190
+    },
+    {
+      "usage": {
+        "input_tokens": 5004,
+        "output_tokens": 33,
+        "cached_input_tokens": 4464,
+        "cache_write_tokens": 537,
+        "reasoning_tokens": 0
+      },
+      "cost_nanos": 128565,
+      "cumulative_nanos": 2789755
+    },
+    {
+      "reserved_nanos": 350000000,
+      "bound_nanos": 352789755
+    },
+    {
+      "usage": {
+        "input_tokens": 5321,
+        "output_tokens": 91,
+        "cached_input_tokens": 5001,
+        "cache_write_tokens": 317,
+        "reasoning_tokens": 0
+      },
+      "cost_nanos": 135435,
+      "cumulative_nanos": 2925190
+    },
+    {
+      "reserved_nanos": 350000000,
+      "bound_nanos": 352925190
+    }
+  ],
+  "preview": {
+    "previous": "65b22bde3fb599f6bc1d0334ca52f32604f039177de6e6b6e26a03255eb227c8",
+    "wheel": "a6254c9acf728cc40fa5c7d680c4ccd63ba17647b3fc6a13c9aa4a15383ff812",
+    "checks": [
+      {
+        "task": "unknown",
+        "previous": 0,
+        "current": 2,
+        "success": false,
+        "error_code": "unknown_column",
+        "truncated": null,
+        "row_count": null,
+        "total_rows": null,
+        "data": null
+      },
+      {
+        "task": "clipped",
+        "previous": 0,
+        "current": 2,
+        "success": true,
+        "error_code": null,
+        "truncated": true,
+        "row_count": 2,
+        "total_rows": 4,
+        "data": [
+          {
+            "amount": null
+          },
+          {
+            "amount": 0
+          }
+        ]
+      },
+      {
+        "task": "empty",
+        "previous": 0,
+        "current": 0,
+        "success": true,
+        "error_code": null,
+        "truncated": false,
+        "row_count": 0,
+        "total_rows": 0,
+        "data": []
+      },
+      {
+        "task": "zero",
+        "previous": 0,
+        "current": 0,
+        "success": true,
+        "error_code": null,
+        "truncated": false,
+        "row_count": 1,
+        "total_rows": 1,
+        "data": [
+          {
+            "n": 0
+          }
+        ]
+      },
+      {
+        "task": "exact",
+        "previous": 0,
+        "current": 0,
+        "success": true,
+        "error_code": null,
+        "truncated": false,
+        "row_count": 2,
+        "total_rows": 2,
+        "data": [
+          {
+            "amount": 1
+          },
+          {
+            "amount": 2
+          }
+        ]
+      },
+      {
+        "task": "required",
+        "previous": 2,
+        "current": 2,
+        "success": null,
+        "error_code": null,
+        "truncated": null,
+        "row_count": null,
+        "total_rows": null,
+        "data": null
+      }
+    ]
+  }
+}

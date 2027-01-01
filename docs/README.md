@@ -6,13 +6,11 @@ Start with the project [README](../README.md) for the motivation, design, quick 
 
 ## Usage entry points
 
-- [3.9.0b1 illustrated preview](validation/v3.9/V3_9_0B1_ZH.html) · [First-run worksheet](validation/v3.9/FIRST_RUN.html) · [One-file setup and reviewed changes](guides/WORKSPACE.md) · [Evidence and limits in Chinese](validation/v3.9/V3_9_0B1_ZH.md). Open the HTML locally and keep the adjacent files and `reader/` folder together.
+- [First monthly report](guides/FIRST_USE.md) · [Optional setup Skill](../agent-skills/setup-sql-safety-executor/SKILL.md) · [Create and check a Query Skill draft](guides/QUERY_SKILL_DRAFT.md).
+- [3.9.0b1 illustrated preview](validation/v3.9/V3_9_0B1_ZH.html) · [First-run worksheet](validation/v3.9/FIRST_RUN.html) · [One-file setup and reviewed changes](guides/WORKSPACE.md) · [Evidence and limits in Chinese](validation/v3.9/V3_9_0B1_ZH.md). Keep the source tree together to follow all local links offline.
 
 - [Bilingual delivery study](validation/v3.9/reader/index.html) · [Research notes in Chinese](validation/v3.9/AGENT_DELIVERY_2027_01_01_ZH.md) · [Product decisions in Chinese](architecture/DELIVERY_DECISIONS_ZH.md). Download the entire `reader/` folder to browse offline.
-
-- [First-use report in Chinese](validation/v3.9/V3_9_0A1_ZH.md) · [Standalone HTML](validation/v3.9/V3_9_0A1_ZH.html) · [Explore the three-model comparison offline](guides/AGENT_BENCHMARK.md#compare-three-models-offline).
-
-- [First monthly report](guides/FIRST_USE.md) · [Optional setup Skill](../agent-skills/setup-sql-safety-executor/SKILL.md) · [Create and check a Query Skill draft](guides/QUERY_SKILL_DRAFT.md).
+- [3.9.0a1 first-use report in Chinese](validation/v3.9/V3_9_0A1_ZH.md) · [Standalone HTML](validation/v3.9/V3_9_0A1_ZH.html) · [Explore the three-model comparison offline](guides/AGENT_BENCHMARK.md#compare-three-models-offline).
 - [v3.9 preview and rollback](releases/RELEASE_NOTES_v3_9.md) · Technical studies in Chinese on [MySQL endpoints](validation/v3.9/MYSQL_ENDPOINT_ZH.md), [Skill discovery](validation/v3.9/SKILL_DISCOVERY_ZH.md), [large results](validation/v3.9/READ_RESOURCES_ZH.md) and [memory use](validation/v3.9/READ_PREFIX_ZH.md).
 
 - [MCP Apps read-only analysis](guides/MCP_APPS.md): optional tables/charts/forms, bounded local interactions, exact integer migration and host acceptance boundaries.

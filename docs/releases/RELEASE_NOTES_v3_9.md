@@ -4,9 +4,9 @@
 
 [Install](../guides/FIRST_USE.md) · [Configuration and review](../guides/WORKSPACE.md) · [Bilingual report](../validation/v3.9/V3_9_0B1_ZH.html) · [逐项验收](../validation/v3.9/V3_9_0B1_ZH.md)
 
-**Preview builds.** Use wheel `f4e46d18…` for the corrected Apps first failure state. Wheel `8175014a…` remains the baseline for the original b1 studies. [Full hashes and client observations](../validation/v3.9/V3_9_0B1_ZH.md#inspector-web).
+**Preview builds.** Choose `a6254c9a…` in a fresh environment. It includes the corrected Apps first-failure message and separates inspection, draft and publication hints for maintenance clients. `maintenance test` now exits with status 2 on failed or truncated reads and retains the JSON receipt. Inspect the actual values before approving a proposal. [Build identities](../validation/v3.9/V3_9_0B1_ZH.md) · [Preview checks](../validation/v3.9/V3_9_0B1_ZH.md#maintenance-preview).
 
-**试用包选择。** 请选择 `f4e46d18…`。首次查询失败后，卡片会说明尚未取得可用结果。两份包均未公开发行，早期评测仍归属 `8175014a…`。
+**试用包选择。** 请在独立环境安装 `a6254c9a…`。此包包含卡片首读失败提示修正，区分维护工具的查看、提案和发布。`maintenance test` 试读失败或截断时退出码改为 2，保留 JSON 回执。审批前仍需核对实际数字。[前几份同名试用包与验证范围](../validation/v3.9/V3_9_0B1_ZH.md)分别记录，均未公开发行。
 
 ### What changes
 
