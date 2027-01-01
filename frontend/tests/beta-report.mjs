@@ -1,0 +1,166 @@
+// From the repository root, run node frontend/tests/beta-report.mjs.
+// This checks the public report offline. It makes no model calls or database connections.
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
+import {chromium} from 'playwright';
+
+const entry = new URL('../../docs/validation/v3.9/V3_9_0B1_ZH.html', import.meta.url);
+const read = path => readFileSync(new URL(path, entry));
+const html = read(entry).toString().replaceAll('\r\n', '\n');
+for (const tag of ['style', 'script']) {
+  const content = html.split('<' + tag + '>')[1].split('</' + tag + '>')[0];
+  const hash = createHash('sha256').update(content).digest('base64');
+  assert(html.includes(tag + "-src 'sha256-" + hash + "'"), 'Check the inline ' + tag + ' and CSP digest ' + hash);
+}
+assert.doesNotMatch(html, /https?:\/\/|<iframe|localStorage|sessionStorage|fetch\(|sendBeacon|local_archive|\/home\//i);
+
+const archive = JSON.parse(gunzipSync(read('evidence/decision-20270102/batches.json.gz')));
+const batch = archive.find(b => b.label === 'a1-api');
+const {rows, meta} = batch;
+assert.equal(meta.runner, 'api');
+assert.equal(meta.server, '3.9.0a1');
+const reader = read('reader/decisions.html').toString();
+const study = JSON.parse(reader.split('<script type="application/json" id="data">')[1].split('</script>')[0]);
+assert.deepEqual(study.batches.find(b => b.label === batch.label).rows, rows);
+const lengths = Object.values(study.descriptions).map(({specific, neutral}) => {
+  assert.equal(specific.length, neutral.length);
+  return specific.length;
+}).sort((a,b) => a-b);
+assert.deepEqual(lengths, [264,280]);
+
+const measured = rows.filter(r => !['transport_error','unrecorded'].includes(r.stop));
+const main = r => ['choice','named'].includes(r.mode);
+const complete = measured.filter(r => r.repeat <= 3);
+const primary = complete.filter(main);
+const wins = group => group.filter(r => r.passed).length;
+const score = group => wins(group) + ' / ' + group.length;
+assert.deepEqual([meta.schedule.length, rows.length, measured.length, complete.length, primary.length],
+  [144,137,129,108,72]);
+assert.equal(rows.filter(r => r.stop === 'transport_error').length, 7);
+assert.equal(rows.filter(r => r.stop === 'unrecorded').length, 1);
+assert.equal(score(measured.filter(main)), '75 / 85');
+const missed = primary.filter(r => !r.passed);
+assert(missed.every(r => r.mode === 'named' && r.reported === 'blocked'));
+assert(missed.filter(r => r.first_read_correct).every(r => r.effort === 'medium'));
+assert.equal(rows[23].first_read_correct && rows[23].reported === 'blocked', true);
+const outcomes = [wins(primary), missed.filter(r => r.first_read_correct).length,
+  missed.filter(r => !r.sources.length).length];
+const controls = ['partial','mismatch','alternative'].map(mode => {
+  assert.equal(score(complete.filter(r => r.mode === mode)), '12 / 12');
+  return score(measured.filter(r => r.mode === mode));
+});
+
+const browser = await chromium.launch({executablePath: process.env.APPS_TEST_CHROMIUM});
+try {
+  const failures = [];
+  async function open(locale, javaScriptEnabled = true) {
+    const page = await browser.newPage({locale, offline:true, javaScriptEnabled});
+    page.on('pageerror', e => failures.push(e.message));
+    page.on('console', msg => { if (msg.type() === 'error') failures.push(msg.text()); });
+    page.on('request', r => { if (r.url() !== entry.href) failures.push(r.url()); });
+    await page.goto(entry.href);
+    return page;
+  }
+  const page = await open('zh-TW');
+  const text = selector => page.locator(selector).innerText();
+  const list = selector => page.locator(selector).allTextContents();
+  const files = new Set();
+  async function checkLanguage(lang) {
+    const en = lang === 'en';
+    assert.equal(await page.locator('html').getAttribute('lang'), lang);
+    assert.equal(await text('#lang'), en ? '中文' : 'English');
+    assert.match(await page.title(), /3\.9\.0b1/);
+    if (en) assert.doesNotMatch((await text('body')).replace('中文',''), /\p{Script=Han}/u);
+    const start = await text('#start');
+    assert.match(start, /llm_sql_safety_executor_mcp-3\.9\.0b1-py3-none-any\.whl/);
+    assert.match(start, /sql-safety-executor doctor demo --dir my-demo/);
+    assert.deepEqual(await list('#start dd'), ['5','1,709.93','0']);
+    assert.equal(await text('.hash'), '8175014a4125dde0ccba6b2c27aad4f7aa11f480c5f3223f452441b66a102bca');
+    assert.match(await text('.hero'), en ? /not been uploaded to PyPI/ : /尚未上传 PyPI/);
+    assert.match(await text('#workspace'), en ? /no approval tool/ : /没有批准工具/);
+    assert.match(await text('#checks'), /3,506.*4,282/s);
+    assert.deepEqual((await list('.ledger dd')).slice(0,2), ['4 / 4','4 / 4']);
+    const bars = await page.locator('.reading').evaluateAll(lines => lines.map(line => {
+      const bar = line.querySelector('progress');
+      return [bar.max, bar.value, Number(line.querySelector('b').textContent)];
+    }));
+    assert.deepEqual(bars, [135.5,72.3,139.6,77.3].map(n => [150,n,n]));
+    const study = await text('#research');
+    assert.match(study, /3\.9\.0a1/);
+    for (const s of ['264','280','35/36','29/36','36/36','28/36','144','137','129','75/85','12/12'])
+      assert(study.includes(s), s);
+    assert.deepEqual((await list('.outcomes dt')).map(Number), outcomes);
+    assert.deepEqual(await list('.controls strong'), controls);
+    const links = await page.locator('a').evaluateAll(as => as.map(a => a.getAttribute('href')));
+    const guides = ['FIRST_USE','WORKSPACE','AGENT_BENCHMARK'].map(name =>
+      '../../guides/' + name + (en ? '' : '_ZH') + '.md');
+    assert.deepEqual(links.filter(href => !href.startsWith('#')).sort(), [...guides,
+      'FIRST_RUN.html','V3_9_0B1_ZH.md','reader/decisions.html','reader/decisions-b1.html','reader/history.html','reader/index.html'].sort());
+    for (const href of links) {
+      if (href.startsWith('#')) assert.equal(await page.locator(href).count(), 1);
+      else files.add(href);
+    }
+  }
+  async function checkMode(mode) {
+    assert.equal(await page.locator('#modes [aria-pressed=true]').getAttribute('data-mode'), mode);
+    assert.equal(await text('#rule'), await text('[data-mode="' + mode + '"]'));
+    const group = primary.filter(r => mode === 'all' || r.mode === mode);
+    assert.equal(await text('#selected'), score(group));
+    for (const arm of ['short','neutral','specific','all']) {
+      const subset = group.filter(r => arm === 'all' || r.arm === arm);
+      const cells = ['low','medium','both'].map(level =>
+        subset.filter(r => level === 'both' || r.effort === level));
+      const selector = arm === 'all' ? 'tfoot' : '[data-arm="' + arm + '"]';
+      assert.deepEqual(await list(selector + ' td'), cells.map(score));
+      const bars = await page.locator(selector + ' progress').evaluateAll(nodes => nodes.map(b => [b.value,b.max]));
+      assert.deepEqual(bars, arm === 'all' ? [] : cells.map(c => [wins(c), c.length]));
+    }
+  }
+  async function layout(lang) {
+    for (const width of [320,390,690,768,901,1024,1366]) {
+      await page.setViewportSize({width, height:820});
+      const overflow = await page.evaluate(() => {
+        const errors = [];
+        if (document.documentElement.scrollWidth > innerWidth) errors.push('body');
+        for (const el of document.querySelectorAll('nav a, section, figure, button, summary, pre, td, th, .receipt, .pair')) {
+          const rect = el.getBoundingClientRect();
+          if (rect.left < -1 || rect.right > innerWidth+1 || el.scrollWidth > el.clientWidth+1)
+            errors.push(el.id || el.className || el.tagName);
+          if (el.matches('button, summary, nav a') && rect.height < 40) errors.push('small control');
+        }
+        return errors;
+      });
+      assert.deepEqual(overflow, [], lang + ' ' + width + 'px ' + overflow.join(', '));
+    }
+  }
+  await page.click('#identity summary');
+  await checkLanguage('zh-Hans');
+  await checkMode('all');
+  await layout('zh-Hans');
+  await page.click('[data-mode="named"]');
+  await checkMode('named');
+  await page.click('#lang');
+  assert(await page.isVisible('.hash'));
+  await checkLanguage('en');
+  await checkMode('named');
+  await layout('en');
+  await page.locator('[data-mode="choice"]').focus();
+  await page.keyboard.press('Enter');
+  await checkMode('choice');
+  await page.click('#lang');
+  await checkMode('choice');
+  await page.click('[data-mode="all"]');
+  await checkMode('all');
+  const english = await open('en-US');
+  assert.equal(await english.locator('html').getAttribute('lang'), 'en');
+  const fallback = await open('zh-CN', false);
+  assert(await fallback.isHidden('#modes'));
+  assert.equal(await fallback.locator('#selected').innerText(), score(primary));
+  assert.deepEqual(failures, []);
+  for (const file of files) assert(read(file).length, 'Empty document ' + file);
+  console.log('Verified the offline bilingual b1 report, links and all 72 primary a1 trials.');
+} finally {
+  await browser.close();
+}

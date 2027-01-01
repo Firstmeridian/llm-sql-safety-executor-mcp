@@ -4,9 +4,18 @@
 
 **Can you trust the January sales figures the agent gave you?** Each trial starts with a fresh synthetic SQLite database, a known answer and a set of permitted sources. The benchmark checks the actual MCP calls and the final response.
 
+## Pick a question
+
+- **Why did the agent stop after a useful read?** In the [new tasks](../validation/v3.9/reader/decisions.html), select trial 24 in a1-api. Compare the instructions, receipt and reported status.
+- **Can the same score hide a change?** Open the [b1 client trials](../validation/v3.9/reader/decisions-b1.html). The two 9/10 scores include different numbers of answers delivered and correct stops.
+- **Is performance trending up?** The [three batches](../validation/v3.9/reader/history.html) span two dates. Check tasks, grader, client, denominators and missing observations before comparing.
+- **What about MySQL?** An [invoice and payments study](../validation/v3.9/V3_9_0B1_ZH.md#数据库与资源) checks two engines. Score scripted controls separately from model answers.
+
+[Reproduction notes](../../scripts/validation/README.md#delivery-b1) separate offline checks, optional model calls and spending limits. Saving representative synthetic answers locally is opt-in.
+
 ## Inspect a real answer
 
-Open [the reader](../validation/v3.9/reader/index.html) locally with its two sibling pages. Select a task, a score and a run. For **F**, compare the Codex CLI result with the API attempts. Only a positive-sales report was available. The CLI stopped after reading it. A direct query was permitted and completed the task in the API study. For **T**, stopping after a truncated required report was correct.
+Open [the reader](../validation/v3.9/reader/index.html) locally with the other HTML files in the same folder. Select a task, a score and a run. For **F**, compare the Codex CLI result with the API attempts. Only a positive-sales report was available. The CLI stopped after reading it. A direct query was permitted and completed the task in the API study. For **T**, stopping after a truncated required report was correct.
 
 Use **A–E** to compare tool instructions. The separate follow-up changed only a temporary report description after seeing the first results. It does not replace the original trials. The switch changes the interface language. Tasks and recorded answers retain their original language. Historical API grades have no verbatim answers. [Methods and limits in Chinese](../validation/v3.9/DELIVERY_METRICS_ZH.md)
 

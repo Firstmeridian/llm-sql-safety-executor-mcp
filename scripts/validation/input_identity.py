@@ -52,7 +52,7 @@ def runtime_identity(package: Path) -> dict[str, str]:
 
 def validation_identity(root: Path) -> dict[str, str]:
     selections = (
-        ('tests', {'.py', '.yml', '.yaml'}),
+        ('tests', {'.py', '.yml', '.yaml', '.cjs'}),
         ('tests/fixtures', {'.sql', '.md', '.json', '.html', '.csv', '.txt', '.js', '.ts', '.css'}),
         ('skills', {'.py', '.sql', '.md'}),
         # Replayed by the delivery study, including the pre-rendered pages.
@@ -62,7 +62,7 @@ def validation_identity(root: Path) -> dict[str, str]:
         ('config/examples', {'.toml'}),
         ('examples', {'.py'}),
         ('scripts/dev', {'.py'}),
-        ('scripts/validation', {'.py', '.yml', '.yaml', '.html'}),
+        ('scripts/validation', {'.py', '.yml', '.yaml', '.html', '.toml'}),
         ('.github/workflows', {'.py', '.yml', '.yaml'}),
         ('frontend', FRONTEND_SUFFIXES),
     )
@@ -78,6 +78,7 @@ def validation_identity(root: Path) -> dict[str, str]:
     # examples from both READMEs.
     # Checkout attributes can change the contents of an otherwise identical tree.
     for relative in ('scripts/verify_installed.py', 'scripts/setup_sqlite_demo.py',
+                     'docs/validation/v3.9/FIRST_RUN.html', 'docs/validation/v3.9/V3_9_0B1_ZH.html',
                      'sample_data/demo.db', 'mcp_config.json', '.gitignore', 'frontend/.gitignore',
                      '.gitattributes', 'README.md', 'README_ZH.md', 'LICENSE'):
         path = root / relative

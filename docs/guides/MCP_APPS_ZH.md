@@ -1,4 +1,4 @@
-# MCP Apps 只读分析界面（v3.8.3）
+# MCP Apps 只读分析界面（v3.9.0b1）
 
 [English](MCP_APPS.md) | 中文
 
@@ -32,6 +32,8 @@ enabled = true
 使用仓库自带的 SQLite 示例库副本，可在 VS Code Copilot Chat 核对回合结束后的浏览、一次重查的调用计数、空结果与失败提示，以及导出的实际内容。[真实宿主验收步骤](MCP_APPS_HOST_ACCEPTANCE_ZH.md)
 
 ## Skill 展示声明
+
+从 `3.9.0b1` 起，`ui.metric_note` 和 `ui.empty_note` 各可填写最多 512 字符的非空纯文本。前者解释当前报表的口径，后者仅用于成功、未截断、总行数和返回行数均为零且数据为空的结果。筛选后无匹配、没有一行能装进返回限额或重查失败时，不应据此解释为无业务活动。卡片提示不会自动更新模型上下文。需要模型选报表时，将关键口径同时写入 `description`。见[月报示例](../../skills/sample-monthly-sales-report-sqlite/skill_def.md)。
 
 在 Query Skill 的 `skill_def.md` YAML frontmatter 增加可选纯数据 `ui`：
 

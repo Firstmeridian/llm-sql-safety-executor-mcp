@@ -6,6 +6,8 @@
 
 ## 使用入口
 
+- [3.9.0b1 双语图解](validation/v3.9/V3_9_0B1_ZH.html) · [独立试用记录表](validation/v3.9/FIRST_RUN.html) · [单文件配置与报表审批](guides/WORKSPACE_ZH.md) · [验收与限制](validation/v3.9/V3_9_0B1_ZH.md)。HTML 可下载到本地浏览，保留同目录文件和 `reader/` 以便继续查看。
+
 - [报表交付研究](validation/v3.9/AGENT_DELIVERY_2027_01_01_ZH.md) · [双语看板与逐次答复](validation/v3.9/reader/index.html) · [投入与暂缓的依据](architecture/DELIVERY_DECISIONS_ZH.md)。下载整个 `reader/` 目录后离线打开。
 
 - [本次工作与验收](validation/v3.9/V3_9_0A1_ZH.md) · [下载后打开图文报告](validation/v3.9/V3_9_0A1_ZH.html) · [离线查看三模型逐题对照](guides/AGENT_BENCHMARK_ZH.md#直接看三个模型的记录)。

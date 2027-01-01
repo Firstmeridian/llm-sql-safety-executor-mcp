@@ -1,6 +1,31 @@
 # v3.9 release notes · 版本说明
 
-## Unreleased · 未发布
+## 3.9.0b1 · Local preview · 本地试用版
+
+[Install](../guides/FIRST_USE.md) · [Configuration and review](../guides/WORKSPACE.md) · [Bilingual report](../validation/v3.9/V3_9_0B1_ZH.html) · [逐项验收](../validation/v3.9/V3_9_0B1_ZH.md)
+
+### What changes
+
+- Hand-edit one TOML file or generate it with `init sqlite --single-file`, `init mysql --single-file` or `config wizard`. Use `config check`, `config explain` and `config plan` before changing a client. Existing split configurations remain valid.
+- For reviewed changes, create an independent local maintenance workspace. Its MCP can draft bounded settings and SQL Query Skills and publish a specific version after an operator approves it locally. Read-only deployments need no maintenance tools. Reconnect readers to verify the new revision. Separate operating system permissions are needed to enforce independent review.
+- The sample report explains refunds, missing amounts and empty periods. Query Skills can supply short `ui.metric_note` and `ui.empty_note` messages for Apps. The sample's SQL is unchanged.
+- `[limits] read_batch_rows` defaults to 0. A value from 1 through 4096 enables batched reads for `query` and Query Skills. Both engines still consume all rows. Test memory and cancellation on your workload. The default Python and SQLite requirements remain 3.12+ and 3.53.1+ respectively. SQLite is loaded on demand.
+- **Keep your prior configuration, demo, client entry and environment.** Older versions do not understand the new single-file layout. Use a distinct demo directory per version. Returning to an older reader also requires that reader's compatible snapshot and configuration. Rolling back a workspace changes the selected revision and leaves database contents intact.
+
+### 更新与回退
+
+- 可[手写单文件配置](../guides/WORKSPACE_ZH.md)，也可通过命令或离线向导生成草案。保留原分文件格式。修改客户端之前先检查生效值与变更计划。
+- 独立维护进程可以提议调整四项设置、新建或编辑只读 SQL 报表，并在本地维护者批准后发布指定版本。普通读服务不需要维护工具。若要求独立审批，应隔离操作系统权限。发布后需重连并核对实际消费者。
+- 示例约定退款按符号计入、均值忽略缺值。Apps 可显示口径和空结果提示。`query` 与 Query Skill 均可按需设置 `[limits] read_batch_rows`，默认 0，启用范围 1 到 4096。仍读取全部结果。Python 和 SQLite 版本要求不变，按需加载 SQLite。
+- **保留原环境、配置、演示目录和启动入口。** 旧版不能读取新单文件。不同版本分开保存演示。切回旧版时同步恢复兼容配置和报表快照，再从客户端复验。工作区回退不会改变数据库内容。
+
+### Release rehearsal · 发布演练
+
+The package has **not** been uploaded. The manual [Python release workflow](../../.github/workflows/pypi.yml) becomes dispatchable once the workflow exists on the default branch. Start with `rehearse`, the exact version from `pyproject.toml` and the reviewed full commit ID. Inspect the built archives and checksums. A real upload is a separate decision. Set up a protected `pypi` environment with reviewers and release-tag restrictions, and a [trusted publisher](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/) bound to this repository, `pypi.yml` and that environment. Only an explicit `publish` run on a matching `v<version>` tag can request a publishing token. Verify the SHA-256 pair in that run before approving. The publish job consumes the archives built in the same run.
+
+本轮未公开发包。工作流进入默认分支后才可在 GitHub 手动触发。默认 `rehearse` 只构建、核对、试装及模拟上传。输入版本号和完整提交号。正式发行另行决定，需提前配置审核人、标签限制和 PyPI 可信发布绑定。若将来选择 `publish`，必须选匹配版本的标签，并在批准前核对本次生成的两份文件及散列。不同运行的构建产物需分别确认。
+
+## Changes since a1 included in b1 · 已并入 b1 的前期改动
 
 `doctor demo` now distinguishes the CLI SQLite runtime from the temporary MCP runtime. A typed `sqlite_runtime_unsupported` survives the check. Verify the actual client separately.
 

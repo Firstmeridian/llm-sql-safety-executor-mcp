@@ -158,6 +158,32 @@ jobs:
             --runner control --heldout --wheel dist/*.whl --output "$RUNNER_TEMP/agent-heldout-controls"
           /tmp/sql-safety-wheel/bin/python -B -m scripts.validation.agent_daily \
             --runner control --variant natural-first --wheel dist/*.whl --output "$RUNNER_TEMP/daily-control"
+      - name: Check delivery evidence and the two offline setup paths
+        run: |
+          export APPS_TEST_PYTHON=/tmp/sql-safety-wheel/bin/python
+          v39="$PWD/docs/validation/v3.9"
+          "$APPS_TEST_PYTHON" -B -m scripts.validation.delivery \
+            --runner control --wheel dist/*.whl --output "$RUNNER_TEMP/decision-control"
+          "$APPS_TEST_PYTHON" -B -m scripts.validation.delivery.review \
+            --batch current "$RUNNER_TEMP/decision-control"
+          "$APPS_TEST_PYTHON" -B -m scripts.validation.delivery.commerce \
+            --wheel dist/*.whl --output "$RUNNER_TEMP/commerce"
+          "$APPS_TEST_PYTHON" -B -m scripts.validation.delivery.review --check \
+            --archive "$v39/evidence/decision-20270102/batches.json.gz" --reader "$v39/reader/decisions.html"
+          "$APPS_TEST_PYTHON" -B -m scripts.validation.delivery.monthly \
+            --wheel dist/*.whl --output "$RUNNER_TEMP/monthly-controls"
+          "$APPS_TEST_PYTHON" -B -m scripts.validation.delivery.trends --check \
+            --batch 2026-12-30 "$v39/evidence/heldout-20261230" \
+            --batch 2026-12-30 "$v39/evidence/confirmation-20261230" \
+            --batch 2027-01-02 "$v39/evidence/holdout-20270102" \
+            --model gpt-6-luna --reader "$v39/reader/history.html"
+          "$APPS_TEST_PYTHON" -B -m scripts.validation.delivery.review --check \
+            --archive "$v39/evidence/decision-b1-20270102/batches.json.gz" --reader "$v39/reader/decisions-b1.html"
+          node tests/delivery_reader.cjs "$v39/reader/decisions.html"
+          node tests/delivery_reader.cjs "$v39/reader/decisions-b1.html"
+          node frontend/tests/config-wizard.mjs
+          node frontend/tests/first-run.mjs
+          node frontend/tests/beta-report.mjs
       - name: Check offline benchmark reports in Chromium
         run: |
           /tmp/sql-safety-wheel/bin/python -B -m scripts.validation.agent_dashboard \

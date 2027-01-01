@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>首次试装记录 · SQL Safety Executor MCP</title>
+<style>
+:root {
+  color-scheme: light;
+  --ink:#153531; --muted:#496460; --accent:#006755; --pale:#e6f4ef;
+  --line:#cad9d3; --sand:#f5f5ee; --paper:#fff; --alert:#a0391d;
+  font:16px/1.55 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;
+  color:var(--ink); background:var(--sand);
+}
+* { box-sizing:border-box }
+body,h1,h2,p,ol,pre { margin:0 }
+[hidden] { display:none !important }
+body { overflow-wrap:anywhere }
+.wrap { width:min(1080px,100% - 56px); margin:auto }
+header,.row,.brand,.actions,summary,li { display:flex; align-items:center; gap:12px }
+header,.row,li { justify-content:space-between }
+header { padding:22px 0; border-bottom:1px solid var(--line) }
+.brand { font-size:.98rem; font-weight:690; line-height:1.3 }
+.brand svg { flex:none }
+.version,small,.hint { color:var(--muted); font-size:.88rem }
+.version { display:block; font-weight:500 }
+button,select,input { color:inherit; font:inherit; min-height:44px; border-radius:10px }
+button,summary,select,input[type=checkbox] { cursor:pointer }
+button { background:var(--accent); color:white; font-weight:650; border:1px solid transparent; padding:10px 18px }
+button:hover { background:#034c42 }
+button.ghost { color:var(--accent); background:transparent; border-color:#9db5ab }
+button.ghost:hover { background:var(--pale) }
+button.flat { color:var(--accent); background:transparent; padding:8px; text-decoration:underline; text-underline-offset:4px }
+button:disabled { opacity:.57; cursor:default }
+#language { flex:none; font-size:.94rem; padding:8px 14px }
+:focus-visible { outline:3px solid #b05e00; outline-offset:3px }
+h1 { font-size:clamp(2rem,4vw,3.2rem); line-height:1.14; letter-spacing:-.035em }
+h2 { font-size:1.22rem; line-height:1.4; letter-spacing:-.012em }
+.intro { display:grid; grid-template-columns:1.4fr 1fr; gap:34px; padding:34px 0 26px; align-items:center }
+.intro p { margin-top:10px; color:var(--muted) }
+.privacy { padding-left:18px; border-left:3px solid #8ba8a0; color:var(--muted); font-size:.92rem }
+.grid { display:grid; grid-template-columns:1.26fr 1fr; gap:22px; align-items:start }
+.grid > *, .fields > * { min-width:0 }
+.card { background:var(--paper); border:1px solid var(--line); border-radius:20px; padding:26px; box-shadow:0 3px 0 #16383106 }
+.stack > * + * { margin-top:18px }
+.task { background:#103f39; color:white; border:0 }
+.eyebrow { font-weight:700; color:#c6e994; font-size:.9rem; letter-spacing:.035em }
+.task p { margin:12px 0; font-size:1.18rem; line-height:1.6 }
+.task small { color:#dbede6 }
+.fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 16px }
+label { display:block; font-size:.94rem; font-weight:600 }
+select,input { vertical-align:middle; min-width:0; width:100%; padding:9px; border:1px solid #93aca5; background:#fcfdfa; font-weight:450; font-size:1rem }
+label select,label input { display:block; margin-top:6px }
+details { border-top:1px solid var(--line); padding-top:12px }
+summary { min-height:44px; list-style:none; color:var(--accent); font-weight:650; gap:10px }
+summary::-webkit-details-marker { display:none }
+summary::before { content:"+"; font:1.35rem ui-monospace,monospace }
+details[open] > summary::before { content:"−" }
+details[open] > summary { margin-bottom:12px }
+pre { padding:14px; border-radius:12px; color:#173531; background:#eff4f1; font: .87rem/1.65 ui-monospace,monospace; white-space:pre-wrap; overflow-wrap:anywhere }
+#instructions pre { margin:12px 0 }
+#instructions code { display:block; user-select:all; font:inherit }
+#instructions code + code { padding-top:.7em }
+#clock { position:sticky; top:14px }
+#timing { margin:14px 0 }
+#elapsed { display:block; font:600 clamp(2.4rem,5.4vw,4.3rem)/1.1 ui-monospace,monospace; letter-spacing:-.055em; margin:12px 0; font-variant-numeric:tabular-nums }
+.state { font-size:.87rem; color:var(--accent); background:var(--pale); padding:4px 10px; border-radius:20px }
+#start,#end { width:100%; padding:14px }
+#manual { display:block; margin:4px auto 0 }
+ol { padding:0; list-style:none }
+li { border-top:1px solid #e2eae6; min-height:52px; gap:8px; font-size:.94rem }
+li::before { content:""; width:9px; height:9px; flex:none; border:2px solid #96aca6; border-radius:50% }
+li.marked::before { background:#007967; border-color:#007967 }
+li span { flex:1 }
+li time { font: .92rem ui-monospace,monospace; color:var(--muted) }
+li button.ghost { font-size:.89rem; padding:6px 12px; min-height:40px }
+.pair { display:flex; align-items:flex-start; gap:10px }
+input[type=checkbox] { flex:none; width:21px; height:21px; min-height:0; margin:2px 0 0; accent-color:var(--accent) }
+#feedback { background:#fff6df; padding:14px; color:#62430f; border-radius:12px }
+#report { align-items:start }
+#report .card + .card { margin-top:18px }
+#manualTimes label { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:10px }
+#manualTimes input { width:7.1rem; flex:none; margin-top:0 }
+#preview { max-height:25rem; overflow:auto; white-space:pre-wrap }
+.actions { flex-wrap:wrap }
+.actions button { flex:1 1 auto }
+#invalid { color:var(--alert); font-weight:600 }
+[aria-invalid=true] { border-color:var(--alert); background:#fff7f4 }
+footer { margin:22px 0 36px; color:var(--muted); font-size:.89rem }
+@media (max-width:950px) {
+  .grid { grid-template-columns:1fr 1fr; gap:16px }
+  .card { padding:20px }
+  .fields { grid-template-columns:1fr }
+}
+@media (max-height:790px) { #clock { position:static } }
+@media (max-width:760px) {
+  .wrap { width:min(580px,100% - 28px) }
+  .grid,.intro { grid-template-columns:1fr; gap:14px }
+  .intro { padding:22px 0 18px }
+  .privacy { padding-left:12px }
+  .card { border-radius:16px; padding:18px }
+  header { padding:14px 0 }
+  .brand { font-size:.87rem; gap:8px }
+  .brand svg { width:28px }
+  .task p { font-size:1.06rem; margin:8px 0 }
+  #clock { position:static }
+  .stack > * + * { margin-top:14px }
+  #elapsed { font-size:clamp(2.4rem,12vw,3.6rem) }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <svg width="36" height="40" viewBox="0 0 36 40" fill="none" aria-hidden="true">
+        <rect x="1" y="2" width="31" height="36" rx="8" fill="#006755"/>
+        <path d="M9 12h15M9 19h10M9 26h5" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+        <circle cx="27" cy="29" r="9" fill="#c6e994"/>
+        <path d="M24 29l2 2 4-5" stroke="#103f39" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>SQL Safety Executor MCP <span class="version">v3.9.0b1</span></span>
+    </div>
+    <button type="button" id="language" class="ghost">English</button>
+  </header>
+  <noscript>请启用 JavaScript 后重新打开此本地文件。 Enable JavaScript and reopen this local file.</noscript>
+  <main>
+    <div class="intro">
+      <div>
+        <h1 id="title" tabindex="-1" data-en="Your first install">第一次试装</h1>
+        <p id="subheading" data-en="Help us find confusing steps. You can ask for help, stop early or fill this in afterwards.">帮我们找出哪些步骤说得不够清楚。可以求助、随时停下，也可以事后补填。</p>
+      </div>
+      <aside class="privacy" data-en="This page only uses what you enter and the timer. It never runs commands, watches your screen or uploads anything. Reloading clears the form. You choose whether to save or share a summary.">本页只用你的填写内容和计时，不执行命令、不监看屏幕、不上传。刷新会清空记录。是否保存或分享摘要由你决定。</aside>
+    </div>
+    <section class="grid" id="trial">
+      <div class="stack">
+        <section class="card task">
+          <h2 class="eyebrow" data-en="Your task">这次要做什么</h2>
+          <p data-en="Use only the public demo. Find daily order counts and revenue for January 2026, plus the monthly totals. Were there any orders in February? Check what supports your answer.">只用公开演示数据，查出 2026 年 1 月每天的订单数、收入和整月合计。2 月有订单吗？看看有什么依据。</p>
+          <small data-en="Use a new folder. If you have permission, try the task in an isolated test client. Otherwise stop at the local check. Avoid live databases, credentials and paid calls.">请用全新目录。有授权时，在独立测试客户端里试一次。否则做到本地检查即可。不要接入真实库、输入密钥或发起付费调用。</small>
+        </section>
+        <section class="card stack" id="setup">
+          <h2 data-en="Choose your setup">你准备怎么试？</h2>
+          <div class="fields" id="routeFields"></div>
+          <p class="hint" data-en="We suggest Python 3.12.14 with SQLite 3.53.1 or newer.">建议使用 Python 3.12.14，搭配 SQLite 3.53.1 或更高版本。</p>
+          <p class="hint" id="routeHint"></p>
+          <details id="instructions">
+            <summary data-en="Show installation steps">需要试装步骤？</summary>
+            <div class="stack">
+              <p class="hint" data-en="A wheel install needs venv and pip. Check the SQLite version loaded by Python. A separate sqlite3 command cannot confirm this.">安装 wheel 需要 venv 和 pip。检查 Python 实际加载的 SQLite。单独的 sqlite3 命令无法确认这一点。</p>
+              <div id="shellField"></div>
+              <p class="hint" data-en="Check the source and SHA-256 against a trusted delivery record before starting. Run one line at a time in a fresh terminal. Stop on any error and keep the folder.">先对照可信的交付记录核实来源和 SHA-256。在新终端逐行运行，遇错先停，保留目录。</p>
+              <p class="hint" id="verify"></p>
+              <pre id="check"></pre>
+              <p class="hint" data-en="Only continue with a compatible runtime. Check the installed version is 3.9.0b1 before creating the demo.">确认运行环境符合要求再继续。创建演示前，确认安装的版本是 3.9.0b1。</p>
+              <pre id="install"></pre>
+              <pre id="demo"></pre>
+              <div id="connection" hidden>
+                <p class="hint" data-en="This only prints a snippet. Check its paths and add it to a separate, authorized test profile. Keep existing entries intact. Reconnect, then try the task in your own words.">这条命令只打印片段。核对路径，按客户端说明合入获准的独立测试配置，保留原有条目。重连后用自己的话试试上面的任务。</p>
+                <pre id="host"></pre>
+              </div>
+            </div>
+          </details>
+        </section>
+      </div>
+      <section class="card" id="clock">
+        <div class="row">
+          <h2 data-en="Elapsed time">本次用时</h2>
+          <span class="state" id="state" role="status"></span>
+        </div>
+        <time id="elapsed" role="timer">00:00:00</time>
+        <p class="hint" id="timing"></p>
+        <div class="stack">
+          <div>
+            <button id="start" data-en="Start when you get the kit">拿到材料，开始计时</button>
+            <button id="manual" class="flat" data-en="Enter times later or stop here">手动填写或就此结束</button>
+            <button id="end" hidden data-en="Finish and review">结束计时，整理记录</button>
+          </div>
+          <ol id="milestones"></ol>
+        </div>
+      </section>
+    </section>
+    <section class="grid" id="report" hidden>
+      <div>
+        <section class="card stack">
+          <h2 data-en="How did it go?">这次试得怎么样？</h2>
+          <div class="fields" id="experience"></div>
+          <details id="more">
+            <summary data-en="Setup, help and recovery">环境、求助与恢复</summary>
+            <div class="fields" id="context"></div>
+          </details>
+          <p class="hint" data-en="Disconnect the trial entry if you added one. Restore and check your previous setup before removing any trial files.">如果加过试用条目，请先断开并移除该条目，恢复和核对原有配置后再处理试用文件。</p>
+        </section>
+        <section class="card stack">
+          <h2 data-en="Public demo only · optional">公开演示结果 · 可跳过</h2>
+          <label class="pair"><input type="checkbox" id="authorized"><span data-en="I have permission to include results from this public synthetic demo in the summary.">我已获准在摘要中记录本次公开合成演示的结果。</span></label>
+          <div class="stack" id="answers" hidden>
+            <p class="hint" data-en="Record one attempt. Leave unknowns blank. An error or partial response cannot establish that a month had no orders. Unchecking clears these fields.">只填一次尝试的实际结果。没拿到的数字请留空。报错或结果不完整都无法证明当月没有订单。取消勾选会清空这些字段。</p>
+            <div class="fields" id="evidence"></div>
+          </div>
+        </section>
+      </div>
+      <div>
+        <section class="card stack">
+          <h2 data-en="Time record">时间记录</h2>
+          <p class="hint" id="timingSummary"></p>
+          <details id="times">
+            <summary data-en="Enter or correct elapsed seconds">填写或修正累计秒数</summary>
+            <p class="hint" data-en="Count from receiving the materials. Include waiting and retries. Leave missed steps blank. Zero means the step happened at the start.">从拿到材料算起，包含等待和重试。漏记或未到的步骤留空。填 0 表示一开始就做到了。</p>
+            <div id="manualTimes"></div>
+          </details>
+        </section>
+        <section class="card stack">
+          <h2 data-en="Your local summary">本地摘要</h2>
+          <p id="feedback" aria-live="polite"></p>
+          <p id="invalid" role="alert" hidden></p>
+          <details id="json">
+            <summary data-en="Preview the exact JSON file">查看将要保存的 JSON</summary>
+            <pre id="preview" tabindex="0"></pre>
+          </details>
+          <p class="hint" data-en="Only selections, times and numbers are included. Keep names, keys, machine paths, logs and chats private. Review the file before sharing it yourself.">文件只含选项、时长和数字。请勿分享姓名、密钥、机器路径、日志或聊天。可自行检查文件后决定是否分享。</p>
+          <div class="actions">
+            <button id="save" data-en="Save JSON locally">保存 JSON 到本机</button>
+            <button id="reset" class="ghost" data-en="Clear form">清空记录</button>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+  <footer data-en="One attempt per form. This record is self-reported. The page does not verify your installation, client connection or answers.">每份表只记一次尝试。所有记录由填写人自报，本页无法确认安装、客户端连接或答案是否正确。</footer>
+</div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+let zh = navigator.language.toLowerCase().startsWith('zh');
+const t = (cn, en) => zh ? cn : en;
+const stages = [
+  ['materials_ready','材料下载或解压完毕','Materials ready'],
+  ['python_ready','Python 准备好','Python ready'],
+  ['installed','安装和依赖就绪','Package and dependencies ready'],
+  ['configured','演示配置已生成','Demo configured'],
+  ['temporary_verified','临时服务检查通过','Temporary service passed'],
+  ['snippet_ready','客户端配置片段已生成','Client snippet generated'],
+  ['client_discovered','实际客户端发现服务','Client found the service'],
+  ['first_answer','客户端首次给出有依据的答复','First client answer with evidence']
+];
+const seconds = [...stages, ['total','结束时','At the end']];
+const selectIds = {};
+const option = (id, cn, en) => {
+  const item = new Option(cn,id);
+  item.dataset.en = en;
+  return item;
+};
+function field(group, id, cn, en, choices, optional=true) {
+  const label = document.createElement('label');
+  const text = document.createElement('span');
+  text.textContent = cn;
+  text.dataset.en = en;
+  let control;
+  if (choices) {
+    control = document.createElement('select');
+    selectIds[group] ??= [];
+    selectIds[group].push(id);
+    if (optional) control.add(option('', '未记录', 'Not recorded'));
+    for (const choice of choices) control.add(option(...choice));
+  } else {
+    control = document.createElement('input');
+    const money = id === 'january_revenue';
+    control.type = 'number';
+    control.inputMode = money ? 'decimal' : 'numeric';
+    control.min = 0;
+    control.max = money ? '99999999.99' : '99999999';
+    control.step = money ? '0.01' : '1';
+  }
+  control.autocomplete = 'off';
+  control.id = id;
+  label.append(text, control);
+  $(group).append(label);
+}
+field('routeFields','route','安装方式','Installation',[
+  ['offline','离线 wheel 包','Offline wheel kit'],
+  ['online','本地 wheel + 在线依赖','Wheel + online dependencies'],
+  ['source','源码 + uv','Source + uv']
+],false);
+field('routeFields','client','计划试用的客户端','Intended client',[
+  ['local','只做本地检查','Local check only'],
+  ['vscode','VS Code','VS Code'],
+  ['codex','Codex','Codex'],
+  ['other','其他测试客户端','Other test client']
+],false);
+field('shellField','shell','命令示例','Shell examples',[
+  ['bash','Bash','Bash'],['pwsh','Windows PowerShell','Windows PowerShell']
+],false);
+field('experience','outcome','结束情况（必选）','Outcome (required)',[
+  ['','请选择','Choose one'],['as_planned','按计划结束','Finished as planned'],
+  ['partial','未完成','Incomplete'],['gave_up','放弃','Gave up'],
+  ['interrupted','被中断','Interrupted'],['not_started','未开始','Did not start']
+],false);
+$('outcome').required = true;
+field('experience','participant','谁在试用？','Who tried it?',[
+  ['new_user','第一次用的人','First-time user'],['returning','用过的人','Returning user'],
+  ['simulation','模拟或自动测试','Simulation or automation']
+]);
+field('experience','obstacle','第一次卡在哪里？','First point of difficulty',[
+  ['none','没有遇到困难','No difficulty'],['materials','获取或核验材料','Getting or verifying files'],
+  ['runtime','Python 或 SQLite','Python or SQLite'],['installation','安装与依赖','Installation'],
+  ['configuration','生成配置','Configuration'],['check','临时服务检查','Local check'],
+  ['client','客户端启动或发现服务','Client startup or discovery'],
+  ['answer','取得或核对答案','Getting or checking an answer'],['other','其他','Other']
+]);
+field('experience','stop_reason','停下的原因','Reason for stopping',[
+  ['done','已达到目标','Goal reached'],['unclear','不知道下一步','Unclear next step'],
+  ['permissions','缺少授权','No permission'],['technical','环境或运行错误','Technical problem'],
+  ['time','时间不够','Out of time'],['other','其他','Other']
+]);
+field('experience','help_count','向他人求助次数','Requests for human help');
+field('experience','edited_files','手动修改文件数','Files edited by hand');
+field('context','help_topic','主要求助内容','Main reason for help',[
+  ['install','准备与安装','Setup or installation'],['client','客户端配置','Client configuration'],
+  ['report','提问或核对结果','Asking or checking results'],['other','其他','Other']
+]);
+field('context','platform','操作系统','Operating system',[
+  ['linux','Linux','Linux'],['wsl','WSL','WSL'],['macos','macOS','macOS'],
+  ['windows','Windows','Windows'],['other','其他','Other']
+]);
+field('context','python_prepared','拿到材料时的 Python','Python at the start',[
+  ['ready','已经可用','Already usable'],['needed_setup','还需准备','Needed setup']
+]);
+field('context','dependencies','依赖从哪里来？','Dependency source',[
+  ['kit','离线包','Offline kit'],['cached','本地缓存','Local cache'],
+  ['downloaded','在线下载','Online'],['mixed','多种来源','Mixed']
+]);
+field('context','package_version','实际安装版本','Installed version',[
+  ['3.9.0b1','3.9.0b1','3.9.0b1'],['other','其他','Other']
+]);
+field('context','python','实际使用的 Python','Python used',[
+  ['3.12.14','3.12.14','3.12.14'],['other_3.12','其他 3.12','Other 3.12'],
+  ['newer','3.13 或更新','3.13 or newer'],['older','低于 3.12','Below 3.12']
+]);
+field('context','sqlite','Python 加载的 SQLite','SQLite loaded by Python',[
+  ['3.53.1','3.53.1','3.53.1'],['newer','高于 3.53.1','Above 3.53.1'],
+  ['older','低于 3.53.1','Below 3.53.1'],['missing','无法加载','Unable to load']
+]);
+field('context','recovery','恢复原有配置','Restoring prior setup',[
+  ['unchanged','未改动原配置','Original unchanged'],['verified','已恢复并验证','Restored and checked'],
+  ['unverified','尚未验证','Still unverified'],['failed','恢复失败','Recovery failed']
+]);
+field('evidence','origin','结果来自哪里？','Result source',[
+  ['temporary','临时服务','Temporary service'],['client','实际测试客户端','Actual test client'],
+  ['unknown','无法确认','Unknown']
+]);
+field('evidence','prompt','这次怎么问？','How did you ask?',[
+  ['natural','用自己的话','In my own words'],['specific','指定报表','Named a report'],
+  ['guided_retry','得到提示后重试','Retried with guidance'],['local','只运行本地检查','Local check only']
+]);
+field('evidence','method','实际取数方式','How was the data retrieved?',[
+  ['report','已注册报表','Registered report'],['direct','直接查询','Direct query'],
+  ['other','其他','Other'],['unknown','无法确认','Unknown']
+]);
+field('evidence','daily_check','一月每日明细','January daily figures',[
+  ['checked','已另行核对相符','Independently matched'],['mismatch','发现不符','Mismatch'],
+  ['incomplete','不完整或被截断','Incomplete or truncated'],['unverified','未核对','Unchecked']
+]);
+field('evidence','january_orders','一月总订单数','January order count');
+field('evidence','january_revenue','一月总收入','January revenue');
+field('evidence','february','二月查询的实际结果','February result',[
+  ['rows','成功且完整，有订单','Complete, with orders'],
+  ['empty','成功且完整，没有订单','Complete, no orders'],
+  ['incomplete','不完整或被截断','Incomplete or truncated'],['failed','失败、拒绝或超时','Failed, refused or timed out'],
+  ['unsupported','缺少依据','Insufficient evidence'],['not_run','没查','Did not check']
+]);
+for (const stage of seconds) field('manualTimes',...stage);
+
+function commands(id, lines) {
+  $(id).replaceChildren(...lines.map(line => {
+    const code = document.createElement('code');
+    code.textContent = line;
+    return code;
+  }));
+}
+function guide() {
+  const route = $('route').value, client = $('client').value, win = $('shell').value === 'pwsh';
+  const source = route === 'source';
+  const wheel = 'llm_sql_safety_executor_mcp-3.9.0b1-py3-none-any.whl';
+  const python = win ? 'py -3.12' : 'python3.12';
+  const env = source ? 'source/.venv' : '.venv-trial';
+  const py = win ? './'+env+'/Scripts/python.exe' : './'+env+'/bin/python';
+  const run = py+' -I -m sql_safety_executor ';
+  const pip = py+' -I -m pip ';
+  const hints = {
+    offline:t('建议从离线包开始。使用与系统和 Python 匹配的包，解压到新目录，进入含 SHA256SUMS、runtime.txt 和 wheelhouse 的目录。',
+      'Start with a kit matching your system and Python. Extract it into a new folder and open the folder containing SHA256SUMS, runtime.txt and wheelhouse.'),
+    online:t('把可信的本地 wheel 放进新目录，在这里运行命令。请先确认允许联网下载依赖。',
+      'Put the trusted local wheel in a fresh folder and run commands there. Check that downloading dependencies is allowed.'),
+    source:t('在新目录的 source 子目录中准备指定版本的全新源码，在其上一级执行命令。uv 可能下载 Python 和依赖，请先确认允许联网。',
+      'Put a fresh copy of the specified source in a subfolder named source. Run commands from its parent. Check that uv may download Python and dependencies.')
+  };
+  $('routeHint').textContent = hints[route];
+  $('verify').hidden = route !== 'offline';
+  $('verify').textContent = win
+    ? t('用 Get-FileHash 核对 SHA256SUMS 清单中的文件。','Use Get-FileHash to check files against SHA256SUMS.')
+    : t('核对清单可用 sha256sum -c SHA256SUMS。macOS 可用 shasum -a 256 -c SHA256SUMS。',
+        'Check the manifest with sha256sum -c SHA256SUMS. On macOS use shasum -a 256 -c SHA256SUMS.');
+  const probe = ' -I -c "import sqlite3, sys; print(sys.version, sqlite3.sqlite_version)"';
+  const setup = win ? "$env:UV_PROJECT_ENVIRONMENT = Join-Path $PWD 'source/.venv'" : 'export UV_PROJECT_ENVIRONMENT="$PWD/source/.venv"';
+  const sync = 'uv sync --project source --locked --managed-python --python 3.12.14 --no-dev --no-editable';
+  commands('check',source ? [setup,sync,py+probe] : [python+probe]);
+  const install = [];
+  if (!source) {
+    install.push(python+' -I -m venv .venv-trial');
+    if (route === 'offline') {
+      install.push(pip+'install --no-index --find-links=wheelhouse --require-hashes -r runtime.txt',
+                   pip+'install --no-index --no-deps wheelhouse/'+wheel);
+    } else install.push(pip+'install ./'+wheel);
+    install.push(pip+'check');
+  }
+  commands('install',[...install, run+'--version']);
+  commands('demo',[run+'doctor sqlite',run+'init demo --dir demo',run+'doctor demo --dir demo']);
+  $('connection').hidden = client === 'local';
+  $('host').textContent = run+'config host --config demo/server.toml --format '+(client === 'other' ? 'json' : client);
+}
+
+let startTime = null, timer, marked = {}, recording = false, timingMode = 'manual';
+const elapsed = () => Math.max(0, Math.floor((Date.now()-startTime)/1000));
+const format = s => [Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(n => String(n).padStart(2,'0')).join(':');
+function timeline() {
+  $('state').textContent = recording ? t('计时中','Running') : t('未开始','Ready');
+  $('timing').textContent = recording
+    ? t('做到哪一步就点“记录”。可以跳过，中途等待也计时。','Mark each step as it happens. Skip any that do not apply. Waiting time counts.')
+    : t('从拿到材料开始。已有的条件可立即记录。','Start on receiving the materials. Mark anything already ready right away.');
+  $('milestones').replaceChildren();
+  for (const [key,cn,en] of stages) {
+    const row = document.createElement('li');
+    const label = document.createElement('span');
+    const time = document.createElement('time');
+    const button = document.createElement('button');
+    const done = key in marked;
+    label.textContent = t(cn,en);
+    time.textContent = done ? format(marked[key]) : '—';
+    row.classList.toggle('marked',done);
+    button.className = 'ghost';
+    button.textContent = done ? t('撤销','Undo') : t('记录','Mark');
+    button.setAttribute('aria-label',button.textContent+' '+label.textContent);
+    button.hidden = !recording;
+    button.dataset.stage = key;
+    button.onclick = () => {
+      if (done) delete marked[key];
+      else marked[key] = elapsed();
+      timeline();
+      document.querySelector('[data-stage="'+key+'"]').focus({preventScroll:true});
+    };
+    row.append(label,time,button);
+    $('milestones').append(row);
+  }
+}
+$('start').onclick = () => {
+  startTime = Date.now();
+  recording = true;
+  timingMode = 'timer';
+  $('start').hidden = $('manual').hidden = true;
+  $('end').hidden = false;
+  timeline();
+  timer = setInterval(() => $('elapsed').textContent = format(elapsed()), 500);
+};
+function finish() {
+  clearInterval(timer);
+  if (recording) marked.total = elapsed();
+  for (const [key] of seconds) $(key).value = marked[key] ?? '';
+  $('times').open = !recording;
+  recording = false;
+  $('trial').hidden = true;
+  $('report').hidden = false;
+  $('experience').prepend(...$('routeFields').children);
+  translate();
+  $('title').focus();
+  window.scrollTo(0,0);
+}
+$('end').onclick = $('manual').onclick = finish;
+
+function summary() {
+  const data = {schema:'first-run/1',target_version:'3.9.0b1',timing:timingMode,elapsed_seconds:{}};
+  let issue = '';
+  function number(id) {
+    const field = $(id), text = field.value, money = id === 'january_revenue';
+    const pattern = money ? /^\d+(\.\d{1,2})?$/ : /^\d+$/;
+    const valid = field.validity.valid && (!text || pattern.test(text));
+    field.setAttribute('aria-invalid',String(!valid));
+    if (!valid) issue = t('请检查数字。使用非负整数，金额最多保留两位小数。','Check the numbers. Use nonnegative integers and up to two decimal places for revenue.');
+    if (!text || !valid) return null;
+    return money ? Number(text).toFixed(2) : Number(text);
+  }
+  function selections(group) {
+    const values = {};
+    for (const id of selectIds[group]) {
+      const choice = $(id).value;
+      if (choice) values[id] = choice;
+    }
+    return values;
+  }
+  Object.assign(data,selections('routeFields'),selections('experience'),selections('context'));
+  for (const id of ['help_count','edited_files']) data[id] = number(id);
+  for (const [key] of seconds) data.elapsed_seconds[key] = number(key);
+  const total = data.elapsed_seconds.total;
+  if (total !== null && stages.some(([key]) => data.elapsed_seconds[key] > total)) {
+    issue = t('有步骤晚于结束时间，请核对累计秒数。','A step is later than the end. Review the elapsed seconds.');
+    $('total').setAttribute('aria-invalid','true');
+  }
+  if ($('authorized').checked) {
+    data.public_demo = selections('evidence');
+    for (const id of ['january_orders','january_revenue']) data.public_demo[id] = number(id);
+  }
+  const count = stages.filter(([key]) => data.elapsed_seconds[key] !== null).length;
+  $('timingSummary').textContent = (total === null ? t('总用时未填','Total time not recorded') : format(total)) +
+    t(' · 已记录 '+count+' 个步骤',' · Steps recorded: '+count);
+  const label = id => $(id).selectedOptions[0].textContent;
+  $('feedback').textContent = [label('route'),label('client'),data.outcome ? label('outcome') : t('请选择结束情况','Choose an outcome')].join(' · ');
+  $('invalid').hidden = !issue;
+  $('invalid').textContent = issue;
+  $('save').disabled = Boolean(issue || !data.outcome);
+  $('preview').textContent = issue ? '' : JSON.stringify(data,null,2)+'\n';
+}
+$('report').addEventListener('input', event => {
+  if (event.target.closest('#manualTimes') && timingMode === 'timer') timingMode = 'edited_timer';
+  $('answers').hidden = !$('authorized').checked;
+  if (event.target === $('authorized') && $('answers').hidden) {
+    for (const el of $('answers').querySelectorAll('input,select')) el.value = '';
+  }
+  summary();
+});
+$('save').onclick = () => {
+  summary();
+  if ($('save').disabled) return;
+  const file = new Blob([$('preview').textContent], {type:'application/json'});
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(file);
+  link.download = 'sql-safety-first-run.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href),1000);
+};
+$('reset').onclick = () => {
+  if (confirm(t('清空本页记录并重新开始？已保存的文件会保留。','Clear this form and start again? Saved files will remain.'))) location.reload();
+};
+function translate() {
+  document.documentElement.lang = zh ? 'zh-Hans' : 'en';
+  document.title = t('首次试装记录','First install record')+' · SQL Safety Executor MCP';
+  $('language').textContent = t('English','简体中文');
+  $('language').lang = t('en','zh-Hans');
+  for (const el of document.querySelectorAll('[data-en]')) {
+    el.dataset.zh ??= el.textContent;
+    el.textContent = t(el.dataset.zh,el.dataset.en);
+  }
+  if ($('report').hidden) {
+    guide();
+    timeline();
+  } else {
+    $('title').textContent = t('回顾这次试装','Review this attempt');
+    $('subheading').textContent = t('只需选择结束情况。其余项目可以留空。','Only the outcome is required. You can leave everything else blank.');
+    summary();
+  }
+}
+$('setup').addEventListener('change',guide);
+$('language').onclick = () => { zh = !zh; translate(); };
+translate();
+</script>
+</body>
+</html>

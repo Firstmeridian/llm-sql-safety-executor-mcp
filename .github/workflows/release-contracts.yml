@@ -25,9 +25,12 @@ on:
       - .python-version
       - .github/workflows/ci.yml
       - .github/workflows/release-contracts.yml
+      - .github/workflows/pypi.yml
       - scripts/validation/**
       - docs/validation/v3.9/evidence/**
       - docs/validation/v3.9/reader/**
+      - docs/validation/v3.9/FIRST_RUN.html
+      - docs/validation/v3.9/V3_9_0B1_ZH.html
   pull_request:
     paths:
       - src/**
@@ -52,9 +55,12 @@ on:
       - .python-version
       - .github/workflows/ci.yml
       - .github/workflows/release-contracts.yml
+      - .github/workflows/pypi.yml
       - scripts/validation/**
       - docs/validation/v3.9/evidence/**
       - docs/validation/v3.9/reader/**
+      - docs/validation/v3.9/FIRST_RUN.html
+      - docs/validation/v3.9/V3_9_0B1_ZH.html
 permissions:
   contents: read
 jobs:
