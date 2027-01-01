@@ -67,31 +67,34 @@ function updateConnectionStatus() {
     : context ? 'Connected · Re-query available' : 'Connected';
 }
 function markStale(message:string){get('stale').hidden=current===null;get('stale').textContent=message;}
+function readFailed(message: string, previous: string) {
+  showError(message);
+  if (current === null) get('connection').textContent = 'No usable result received.';
+  else markStale(previous);
+}
 function paramsSummary():string{return context?JSON.stringify(context.parameters):'the original query';}
 function acceptResult(result: Row) {
   if (!lifecycle.active) return;
   if (result.isError === true) {
     const block = Array.isArray(result.content) ? result.content.find(item => record(item) && item.type === 'text') : null;
-    showError(record(block) ? cellText(block.text) : 'Tool request failed.');
-    markStale('Tool request failed. Displayed rows still belong to ' + paramsSummary() + '.');
+    readFailed(record(block) ? cellText(block.text) : 'Tool request failed.',
+      'Tool request failed. Displayed rows still belong to ' + paramsSummary() + '.');
     return;
   }
   let data: Row;
   try {
     data = payloadFrom(result);
   } catch (error) {
-    showError(String(error));
-    markStale('The last successful result remains displayed.');
+    readFailed(String(error), 'The last successful result remains displayed.');
     return;
   }
   if (data.success !== true) {
-    showError(cellText(data.error ?? 'Query rejected or failed.'));
-    markStale('Query failed. Displayed rows still belong to ' + paramsSummary() + '.');
+    readFailed(cellText(data.error ?? 'Query rejected or failed.'),
+      'Query failed. Displayed rows still belong to ' + paramsSummary() + '.');
     return;
   }
   if (!Array.isArray(data.data) || !data.data.slice(0, LIMITS.rows).every(record)) {
-    showError('Unsupported row data.');
-    markStale('The last successful result remains displayed.');
+    readFailed('Unsupported row data.', 'The last successful result remains displayed.');
     return;
   }
 
@@ -791,14 +794,29 @@ function stopView(reason:StopReason){
   formEvents.abort();
   get('fields').querySelectorAll<HTMLInputElement|HTMLSelectElement>('input,select').forEach(control=>{control.disabled=true;});
   for(const id of ['chart-type','chart-x','chart-y'])select(id).disabled=true;
-  get('connection-status').textContent=reason==='bridge-disconnected'?'Host bridge disconnected. Returned rows remain available locally.':reason==='host-teardown'?'View released at the host\'s request.':'View released after leaving the page.';
+  if (reason === 'bridge-disconnected') {
+    if (current === null) get('connection').textContent = 'No usable result received.';
+    get('connection-status').textContent = current === null ? 'Host bridge disconnected.'
+      : 'Host bridge disconnected. Returned rows remain available locally.';
+  } else {
+    get('connection-status').textContent = reason === 'host-teardown'
+      ? "View released at the host's request." : 'View released after leaving the page.';
+  }
   if(wasQuerying&&current)markStale('This view stopped waiting for the read; database interruption is unconfirmed. Displayed rows still belong to '+paramsSummary()+'.');
 }
 window.addEventListener('pagehide',()=>{stopView('pagehide');void app.close().catch(()=>{});},{once:true});
 // Host notifications initialize this view. Once a user has submitted a query,
 // only its correlated callServerTool response may replace the displayed result.
 app.ontoolresult=result=>{if(directMode||!lifecycle.active)return;generation++;setBusy(false);acceptResult(result as Row);};
-app.ontoolcancelled=()=>{if(!lifecycle.active)return;generation++;queryCall?.abort();queryCall=null;setBusy(false);showError('Host reported tool cancellation.');markStale('This view stopped waiting; database interruption is unconfirmed. The last successful result remains displayed.');};
+app.ontoolcancelled=()=>{
+  if (!lifecycle.active) return;
+  generation++;
+  queryCall?.abort();
+  queryCall = null;
+  setBusy(false);
+  readFailed('Host reported tool cancellation.',
+    'This view stopped waiting; database interruption is unconfirmed. The last successful result remains displayed.');
+};
 app.addEventListener('hostcontextchanged', refreshTheme);
 const colorScheme = window.matchMedia('(prefers-color-scheme: dark)');
 const forcedColors = window.matchMedia('(forced-colors: active)');

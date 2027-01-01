@@ -73,7 +73,8 @@ async function mount(page:Page,value=initial,options:Record<string,unknown>={},h
  await page.addInitScript(text=>{const {initial,options,tools}=JSON.parse(text);(window as any).testInitial=initial;(window as any).testOptions=options;(window as any).testTools=tools;},JSON.stringify({initial:value,options,tools:identity.tools}));
  await page.goto('http://127.0.0.1:4173');
  const view=page.frameLocator('#viewer');
- if(!options.rejectInit)try{await expect(view.locator('#results')).toBeVisible();}catch(error){throw new Error(String(error)+'; browser errors: '+pageErrors.join('; ')+'; UI status: '+await view.locator('#connection-status').textContent()+'; UI error: '+await view.locator('#error').textContent()+'; messages: '+messages.join('\n'));}
+ if(options.holdResult)await page.waitForFunction(()=>window.testReady);
+ else if(!options.rejectInit)try{await expect(view.locator('#results')).toBeVisible();}catch(error){throw new Error(String(error)+'; browser errors: '+pageErrors.join('; ')+'; UI status: '+await view.locator('#connection-status').textContent()+'; UI error: '+await view.locator('#error').textContent()+'; messages: '+messages.join('\n'));}
  return {view,pageErrors,viewerMessages};
 }
 test('real stdio query → table/chart → parameter requery → export; failures retain old result',async({page})=>{
@@ -294,8 +295,38 @@ test('viewer work limits and mismatched chart declarations degrade visibly',asyn
  await expect(view.getByRole('button',{name:'View text details for row 1',exact:true})).toBeVisible();
  await view.getByText('Export returned data',{exact:true}).click();await view.locator('#export-scope').selectOption('all');await view.locator('#json').click();await expect(view.locator('#export-status')).toContainText('Export limit');await expect(view.locator('#error')).toBeHidden();expect(pageErrors).toEqual([]);
 });
+test('host cancellation before the first response stops the waiting message',async({page})=>{
+ const {view}=await mount(page,initial,{holdResult:true});
+ await expect(view.locator('#connection')).toHaveText('Waiting for a query result.');
+ await page.evaluate(()=>window.testBridge.sendToolCancelled({reason:'Cancelled'}));
+ await expect(view.locator('#error')).toContainText('cancellation');
+ await expect(view.locator('#connection')).toHaveText('No usable result received.');
+ await expect(view.locator('#results')).toBeHidden();
+});
+test('first failure ends waiting; a later empty success and a failed refresh stay distinct',async({page})=>{
+ const {view,pageErrors}=await mount(page,initial,{holdResult:true});
+ await page.evaluate(()=>window.testBridge.sendToolResult({content:[],structuredContent:{success:false,error:'Read denied.'}}));
+ const heading=view.locator('#connection');
+ await expect(view.locator('#error')).toHaveText('Read denied.');
+ await expect(heading).toHaveText('No usable result received.');
+ await expect(view.locator('#results')).toBeHidden();
+ await expect(view.locator('#stale')).toBeHidden();
+ const empty=await request('query',{sql:'SELECT month FROM sales WHERE 1=0',connection_id:'browser'});
+ expect(empty.structuredContent.success).toBe(true);
+ await page.evaluate(value=>window.testBridge.sendToolResult(value),empty);
+ await expect(view.locator('#error')).toBeHidden();
+ await expect(heading).toContainText('browser');
+ await expect(view.locator('tbody')).toContainText('No rows returned.');
+ const alias=await heading.innerText();
+ await page.evaluate(()=>window.testBridge.sendToolResult({isError:true,content:[{type:'text',text:'Next read failed.'}]}));
+ await expect(view.locator('#error')).toHaveText('Next read failed.');
+ await expect(view.locator('#stale')).toBeVisible();
+ await expect(heading).toHaveText(alias);
+ expect(pageErrors).toEqual([]);
+});
 test('initialization timeout reports failure',async({page})=>{
  const {view}=await mount(page,initial,{rejectInit:true});await expect(view.locator('#error')).toContainText('initialization failed',{timeout:15000});await expect(view.locator('#rerun')).toBeDisabled();
+ await expect(view.locator('#connection')).toHaveText('No usable result received.');
 });
 test('initialization failure retains received rows; collapsing disconnected export releases only its cache',async({page})=>{
  const calls:unknown[]=[];const {view,pageErrors}=await mount(page,initial,{rejectInit:true},async params=>{calls.push(params);return initial;});

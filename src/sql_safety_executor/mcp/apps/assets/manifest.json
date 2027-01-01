@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "resource": "result_viewer.html",
-  "sha256": "5c45112cb7ca4b635d2aaf498f42e02b849fe38c0521556ea08a244eba1487a2",
-  "bytes": 453048,
+  "sha256": "292ccffeecf8b32e987182ef6bf0dd5b7163bf66771ca501d6a258b6348c8783",
+  "bytes": 453269,
   "dependencies": {
     "@modelcontextprotocol/ext-apps": "2.0.4",
     "chart.js": "4.6.1"
