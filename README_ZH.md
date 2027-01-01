@@ -689,6 +689,11 @@ python3 -m venv .venv-autogen
 
 ## 配置
 
+**首次配置只读连接**时，可以为 `init sqlite` 或 `init mysql` 加上 `--single-file`，直接编辑一份 TOML。也可以运行 `sql-safety-executor config wizard --output setup.html`，在本地浏览器填写表单。保存后运行 `sql-safety-executor config check --config server.toml`。[单文件、离线表单与变更审核](docs/guides/WORKSPACE_ZH.md)共用同一套配置加载和校验逻辑。
+
+已有分文件配置可继续使用。普通读者无需启动管理服务。可选的独立 stdio 管理服务能为专用工作区提交限定设置或 SELECT 报表提案，由本地维护者逐项审核批准。发布后的快照在读服务下次启动时生效。
+
+
 v3.8 将原 `.env` 配置拆为三份 TOML。旧文件保留作迁移参考，服务不再自动加载它，也不再读取 `DB_*` / `SKILLS_*` 作为配置覆盖。每份文件声明 `schema_version = 1`；未知字段、错误类型、负数限额和越界令牌配置会在启动时拒绝。
 
 | 文件 | 配置内容 |
@@ -957,6 +962,12 @@ SQLite 初始化拒绝覆盖已有文件。公开[写入模板](config/examples/
 公共模板见 [mcp_config.json](mcp_config.json)。本地可采用 `config/*.toml`、`config/secrets/` 和 `mcp_config.local.json`，均被 Git 忽略；不要提交真实凭据。完整逐字段迁移、默认值、SDK 导入表和切换/回退步骤见 [配置指南](docs/guides/CONFIGURATION_ZH.md)。先检查 TOML、停止旧进程，再使用新依赖与入口启动；回退也须同步恢复代码、依赖和配置。
 
 ## 更新日志
+
+### v3.9.0b1 预览 · 配置与报表交付
+
+- 新连接可以使用[单文件配置或离线表单](docs/guides/WORKSPACE_ZH.md)，也可试用经独立审核的工作区。原部署无需转换。
+- 月报示例说明退款、金额缺失及空月的含义。见 [Agent 如何选择和交付报表](docs/guides/AGENT_BENCHMARK_ZH.md)。
+- 为 query 和 Query Skill 设置 `limits.read_batch_rows` 为 1–4096 可分批取数。默认值 0 保留原行为。仍读取并统计所有行，请用 SQL 限定范围，并设置有限的返回上限。
 
 ### v3.9.0a1 只读首用、显式发布控制和诊断
 

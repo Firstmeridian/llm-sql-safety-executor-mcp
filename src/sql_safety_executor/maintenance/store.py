@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from difflib import unified_diff
 from hashlib import sha256
 import json
@@ -205,7 +205,10 @@ class Workspace:
         diff = []
         for name in sorted(left.keys() | right.keys()):
             old, new = (side.get(name, b"").decode().splitlines(keepends=True) for side in (left, right))
-            diff.extend(unified_diff(old, new, fromfile="current/" + name, tofile="proposed/" + name))
+            for line in unified_diff(old, new, fromfile="current/" + name, tofile="proposed/" + name):
+                diff.append(line)
+                if not line.endswith("\n"):
+                    diff.append("\n\\ No newline at end of file\n")
         return dict(id=identifier, **proposal, diff="".join(diff), published=False)
 
     async def preview(self, identifier, params):
@@ -223,13 +226,16 @@ class Workspace:
         finally:
             runtime.close()
 
-    def approve(self, identifier):
+    def approve(self, identifier, minutes=60):
+        require(type(minutes) is int and 1 <= minutes <= 1440, "invalid_approval_duration")
         with self._writer():
             self._pending(identifier)
             path = self.root / "approvals" / identifier
             require(not path.exists(), "already_reviewed")
-            _write(path, identifier.encode())
-            return dict(id=identifier, approved=True, published=False)
+            approved_at = datetime.fromisoformat(_now())
+            expires = (approved_at + timedelta(minutes=minutes)).isoformat()
+            _write(path, _canonical(dict(id=identifier, at=approved_at.isoformat(), expires=expires)))
+            return dict(id=identifier, approved=True, expires=expires, published=False)
 
     def revoke(self, identifier):
         with self._writer():
@@ -243,7 +249,17 @@ class Workspace:
         with self._writer():
             proposal, _, _, _ = self._pending(identifier)
             path = self.root / "approvals" / identifier
-            require(path.is_file() and _read(path) == identifier.encode(), "approval_required")
+            require(path.is_file(), "approval_required")
+            try:
+                receipt = json.loads(_read(path))
+                require(receipt["id"] == identifier, "approval_required")
+                start = datetime.fromisoformat(receipt["at"])
+                end = datetime.fromisoformat(receipt["expires"])
+                current = datetime.fromisoformat(_now())
+            except (TypeError, KeyError, ValueError):
+                raise Rejected("approval_required") from None
+            require(start.tzinfo == end.tzinfo == current.tzinfo and start <= current < end
+                    and end - start <= timedelta(days=1), "approval_expired_or_clock_changed")
             return self._advance(proposal["candidate"], proposal["baseline"], "publish", identifier)
 
     def rollback(self, expected):

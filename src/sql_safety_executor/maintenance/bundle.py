@@ -3,7 +3,10 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import re
 from typing import Any, Literal
+
+import yaml
 
 from pydantic import Field, model_validator
 
@@ -116,12 +119,17 @@ def render(data: dict) -> dict[str, bytes]:
     result = {"server.toml": config.encode()}
     for key, payload in data["reports"].items():
         report = Report.model_validate(payload)
-        require(key == report.name and report.description.strip(), "invalid_report")
+        require(key == report.name and report.description.strip()
+                and not re.fullmatch(r"con|prn|aux|nul|(?:com|lpt)[1-9]", key), "invalid_report")
         front = dict(report.model_dump(exclude_none=True, exclude={"sql"}),
                      type="query", version="1.0", source="query.sql", risk="low", idempotent=True,
                      databases=[connection["type"]], connection_ids=[alias])
         # JSON is a subset of YAML. Escape the frontmatter delimiter even inside strings.
         text = json.dumps(front, ensure_ascii=False, allow_nan=False).replace("---", "\\u002d--")
+        # PyYAML follows YAML 1.1 for some numeric literals and line breaks.
+        # The reviewed JSON types must survive the exact frontmatter conversion.
+        require(json.dumps(yaml.safe_load(text), sort_keys=True) == json.dumps(front, sort_keys=True),
+                "report_round_trip_failed")
         result[f"skills/{key}/skill_def.md"] = ("---\n" + text + "\n---\n").encode()
         result[f"skills/{key}/query.sql"] = report.sql.encode()
     return result

@@ -198,3 +198,46 @@ async def test_stdio_preview_approval_publish_and_restart(space):
             assert response.structured_content["data"] == [{"orders": 2}]
         space.rollback(published["revision"])
         assert space.status()["reports"] == []
+
+
+def test_display_sql_edits_as_separate_lines_without_a_final_line_break(space):
+    first = space.propose(space.status()["revision"], Change.model_validate(create()))
+    space.approve(first["id"])
+    head = space.publish(first["id"])
+    changed = create(sql="SELECT COUNT(*) AS orders FROM orders WHERE amount >= :floor")
+    changed["operation"] = "edit"
+    changed["report"]["description"] = "Threshold --- inclusive"
+    edit = space.propose(head["revision"], Change.model_validate(changed))
+    lines = space.review(edit["id"])["diff"].splitlines()
+    assert "-" + create()["report"]["sql"] in lines
+    assert "+" + changed["report"]["sql"] in lines
+    assert lines.count("\\ No newline at end of file") == 2
+
+
+@pytest.mark.parametrize("patch", [
+    {"name": "con"}, {"name": "com1"}, {"name": "nul"},
+    {"description": "altered\u0085line"},
+])
+def test_review_must_survive_filesystem_and_yaml_conversion(space, patch):
+    with pytest.raises((Rejected, ValueError)):
+        space.propose(space.status()["revision"], Change.model_validate(create(**patch)))
+    assert not space.status()["reports"]
+
+
+def test_publish_checks_the_approval_window_and_requires_review_after_expiry(space, monkeypatch):
+    from sql_safety_executor.maintenance import store
+    before = space.status()["revision"]
+    item = space.propose(before, Change.model_validate(create()))["id"]
+    for bad in [0, -1, 1441, True]:
+        with pytest.raises(Rejected, match="invalid_approval_duration"):
+            space.approve(item, bad)
+    monkeypatch.setattr(store, "_now", lambda: "2027-01-02T00:00:00+00:00")
+    assert space.approve(item, 10)["expires"] == "2027-01-02T00:10:00+00:00"
+    for when in ("2027-01-01T23:59:00+00:00", "2027-01-02T00:10:00+00:00"):
+        monkeypatch.setattr(store, "_now", lambda: when)
+        with pytest.raises(Rejected, match="expired"):
+            space.publish(item)
+        assert space.status()["revision"] == before
+    space.revoke(item)
+    space.approve(item)
+    assert space.publish(item)["revision"] != before

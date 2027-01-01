@@ -32,6 +32,8 @@ def register(commands):
     ]:
         cmd = action(command, description)
         cmd.add_argument("--id", required=True, help="Full proposal ID")
+        if command == "approve":
+            cmd.add_argument("--minutes", type=int, default=60, help="Approval lifetime in minutes (1 to 1440)")
         if command == "test":
             cmd.add_argument("--params", type=Path, help="JSON object file for report parameters")
     undo = action("rollback", "Select the previous snapshot for the next start")
@@ -80,10 +82,12 @@ def run(args):
         elif action == "test":
             params = _json(args.params) if args.params else {}
             result = asyncio.run(workspace.preview(args.id, params))
+        elif action == "approve":
+            result = workspace.approve(args.id, args.minutes)
         elif action == "rollback":
             result = workspace.rollback(args.expected)
         else:
-            result = {"review": workspace.review, "approve": workspace.approve, "revoke": workspace.revoke,
+            result = {"review": workspace.review, "revoke": workspace.revoke,
                       "publish": workspace.publish}[action](args.id)
         if action == "review":
             print("Proposal", result["id"], "based on", result["baseline"])
