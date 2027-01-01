@@ -119,15 +119,18 @@ class Apps(Model):
     enabled: bool = False
 
 
-class ServerFile(Model):
-    schema_version: Literal[1]
-    files: Files
-    server: Server
+class ServerOptions(Model):
     tools: Tools = Tools()
     limits: Limits = Limits()
     defaults: Defaults = Defaults()
     observability: Observability = Observability()
     apps: Apps = Apps()
+
+
+class ServerFile(ServerOptions):
+    schema_version: Literal[1]
+    files: Files
+    server: Server
 
 
 class RelationGrant(Model):
@@ -333,3 +336,18 @@ class Skills(Model):
 class SkillsFile(Model):
     schema_version: Literal[1]
     skills: Skills = Skills()
+
+class SingleFile(ConnectionsFile, ServerOptions):
+    """An inline deployment. No path overlay or merge with another set of files."""
+
+    layout: Literal["single"]
+    server: Server | None = None
+    skills: Skills | None = None
+
+    @model_validator(mode="after")
+    def single_rules(self):
+        if self.server is None and len(self.connections) != 1:
+            raise _config_error("default_connection_required")
+        if self.skills and self.skills.enabled and self.skills.publication is None:
+            raise _config_error("explicit_publication_required")
+        return self

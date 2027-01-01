@@ -9,11 +9,15 @@ from pathlib import Path
 from typing import Any
 
 from ..config import AppConfig, ConfigError, explain_config, load_config
-from ..config.models import ConnectionsFile, ServerFile, SkillsFile
+from ..config.models import ConnectionsFile, ServerFile, SingleFile, SkillsFile
 from .setup import SQLiteRuntimeError
 
-SCHEMAS = {"server": ServerFile, "connections": ConnectionsFile, "skills": SkillsFile}
+SCHEMAS = {"single": SingleFile, "server": ServerFile, "connections": ConnectionsFile, "skills": SkillsFile}
 HINTS = {
+    "explicit_single_layout_required": 'Choose the entry server.toml. A standalone file needs layout = "single".',
+    "default_connection_required": "Set [server] default_connection when more than one alias is declared.",
+    "choose_inline_or_split": "Use [connections.alias] inline or [files] for split TOML. Choose one form.",
+    "explicit_publication_required": "Add [skills.publication] to a single file. Leave it empty for read-only use.",
     "schema_version": "Use schema_version = 1 in each TOML file.",
     "unsupported_version": "Use schema_version = 1 in each TOML file.",
     "configuration_file_FileNotFoundError": "Check the --config file and relative paths in [files].",

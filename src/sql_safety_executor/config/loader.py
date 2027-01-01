@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import re
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -14,7 +15,9 @@ from sql_safety_executor.database.identifiers import ascii_identifier_lower
 from sql_safety_executor.database.relations import RelationReference
 from sql_safety_executor.database.semantics import DialectContext
 
-from .models import ConnectionsFile, SecretSource, ServerFile, Skills, SkillsFile
+from .models import (
+    ConnectionsFile, Files, SecretSource, Server, ServerFile, ServerOptions, SingleFile, Skills, SkillsFile,
+)
 
 
 class ConfigError(ValueError):
@@ -43,15 +46,24 @@ class AppConfig:
     password_refs: Mapping[str, tuple[str, str]] = field(default_factory=dict, repr=False)
 
 
-def _read(path: Path, schema):
+def _document(path: Path) -> dict:
     try:
         with path.open("rb") as stream:
             raw = tomllib.load(stream)
-    except (OSError, UnicodeError, tomllib.TOMLDecodeError) as exc:
+    except tomllib.TOMLDecodeError as exc:
+        # CPython 3.12 and 3.13 give the position in the final suffix only.
+        position = re.search(r"\(at line ([0-9]+), column ([0-9]+)\)$", str(exc))
+        field = f"line {position[1]}, column {position[2]}" if position else ""
+        raise ConfigError.at(path, field, "configuration_file_TOMLDecodeError") from None
+    except (OSError, UnicodeError) as exc:
         raise ConfigError.at(path, "", f"configuration_file_{type(exc).__name__}") from None
     # Literal[1] alone accepts True/1.0 through Python equality.
     if type(raw.get("schema_version")) is not int or raw["schema_version"] != 1:
         raise ConfigError.at(path, "schema_version", "unsupported_version")
+    return raw
+
+
+def _validate(path: Path, raw: dict, schema):
     try:
         return schema.model_validate(raw), raw
     except ValidationError as exc:
@@ -64,6 +76,38 @@ def _read(path: Path, schema):
             for e in errors
         )
         raise ConfigError(f"{path}: " + "; ".join(fields), issues=issues) from None
+
+
+def _read(path: Path, schema):
+    return _validate(path, _document(path), schema)
+
+
+def _sections(main: Path):
+    """Resolve both forms to the same section models before all semantic checks."""
+    raw = _document(main)
+    if "connections" in raw or "layout" in raw:
+        if "files" in raw:
+            raise ConfigError.at(main, "files", "choose_inline_or_split")
+        if "layout" not in raw:
+            # Never treat a legacy companion connections file as an entry point.
+            raise ConfigError.at(main, "layout", "explicit_single_layout_required")
+        inline, _ = _validate(main, raw, SingleFile)
+        selected = inline.server or Server(default_connection=next(iter(inline.connections)))
+        server = ServerFile(
+            schema_version=1, server=selected,
+            files=Files(connections=main.name, skills=main.name if "skills" in raw else None),
+            **{key: getattr(inline, key) for key in ServerOptions.model_fields},
+        )
+        connections = ConnectionsFile(schema_version=1, connections=inline.connections)
+        skills = SkillsFile(schema_version=1, skills=inline.skills or Skills())
+        return (server, raw), (connections, raw, main), (skills, raw, main)
+    server, _ = _validate(main, raw, ServerFile)
+    connections_path = Path(_path(server.files.connections, main))
+    connections, raw_connections = _read(connections_path, ConnectionsFile)
+    skills_path = Path(_path(server.files.skills, main)) if server.files.skills else main
+    skill_data = _read(skills_path, SkillsFile) if server.files.skills else (SkillsFile(schema_version=1), {})
+    skills, raw_skills = skill_data
+    return (server, raw), (connections, raw_connections, connections_path), (skills, raw_skills, skills_path)
 
 
 def _path(value: str, source: Path) -> str:
@@ -131,19 +175,11 @@ def load_config(path: str | Path) -> AppConfig:
     from sql_safety_executor.database.models import ConnectionPolicy, DatabaseConfig
 
     main = Path(path).resolve()
-    server, raw_server = _read(main, ServerFile)
-    connections_path = Path(_path(server.files.connections, main))
-    connections, raw_connections = _read(connections_path, ConnectionsFile)
+    (server, raw_server), (connections, raw_connections, connections_path), (
+        skills_file, raw_skills, skills_path
+    ) = _sections(main)
     if server.server.default_connection not in connections.connections:
         raise ConfigError.at(main, "server.default_connection", "unknown_connection")
-    skills_path = (
-        Path(_path(server.files.skills, main)) if server.files.skills else main
-    )
-    skills_file, raw_skills = (
-        _read(skills_path, SkillsFile)
-        if server.files.skills
-        else (SkillsFile(schema_version=1), {})
-    )
     skills = skills_file.skills
     if any(
         alias not in connections.connections
@@ -191,6 +227,12 @@ def load_config(path: str | Path) -> AppConfig:
             sources[field] = str(file) if field in explicit else "builtin_default"
     # Compare the same targets we loaded. Two server files can spell a
     # reference identically while pointing at different deployments.
+    if "connections" in raw_server:
+        sources["files.connections"] = str(main)
+        if not raw_server.get("server"):
+            sources["server.default_connection"] = "sole_connection"
+        if server.files.skills:
+            sources["files.skills"] = str(main)
     explanation["files.connections"] = str(connections_path)
     explanation["files.skills"] = str(skills_path) if server.files.skills else None
     for alias, connection in connections.connections.items():
