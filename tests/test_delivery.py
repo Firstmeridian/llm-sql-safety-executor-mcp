@@ -217,3 +217,24 @@ def test_comparable_history_requires_explicit_model_when_another_campaign_stoppe
     data = trends.series(points, models=["gpt-6-luna"])
     assert len(data["points"]) == 3 and data["dates"] == 2 and "gpt-6.1-terra" in data["excluded"]
     assert data["points"][-1]["results"]["gpt-6-luna"]["interrupted"] == 3
+
+
+def test_last_job_cannot_be_sealed_against_an_obsolete_wheel(tmp_path, monkeypatch):
+    plan, wheel, out = tmp_path / "plan", tmp_path / "candidate", tmp_path / "queue"
+    plan.write_text('format_version=1\n[[jobs]]\nname="last"\nsuite="heldout"')
+    wheel.write_bytes(b"first")
+
+    def simulate(cmd, **kwargs):
+        dest = Path(cmd[cmd.index("--output") + 1])
+        dest.mkdir()
+        (dest / "trials.jsonl").write_text('{"passed":true}\n')
+        for path in ("inputs.json", "summary.json"):
+            (dest / path).write_text("{}")
+        wheel.write_bytes(b"different")
+
+    monkeypatch.setattr(queue.subprocess, "run", simulate)
+    with pytest.raises(ValueError, match="changed input during job"):
+        queue.execute(plan, wheel, out, run=True)
+    assert not (out / "done-last.json").exists()
+    assert (out / "run-last/trials.jsonl").is_file()
+    assert not (out / ".active").exists()

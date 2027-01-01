@@ -91,10 +91,13 @@ def receipt(job, directory):
 
 
 def execute(path, wheel, out, *, run=False, resume=False, max_usd=Decimal(0), allow_codex=False):
+    def snapshot():
+        return {"plan": digest(path), "wheel": digest(wheel), "inputs": files() | _inputs(),
+                "runner": digest(Path(__file__)), "review": digest(Path(__file__).with_name("review.py"))}
+
+    fingerprint = snapshot()
     jobs = load(path)
     ceiling = sum((j.cap for j in jobs), Decimal(0))
-    fingerprint = {"plan": digest(path), "wheel": digest(wheel), "inputs": files() | _inputs(),
-                   "runner": digest(Path(__file__))}
     print(json.dumps({"jobs": [j.name for j in jobs], "sum_budget_usd": str(ceiling),
                       "wheel": fingerprint["wheel"]}), flush=True)
     if not run:
@@ -121,8 +124,7 @@ def execute(path, wheel, out, *, run=False, resume=False, max_usd=Decimal(0), al
                 result = receipt(job, folder)
                 check(result == json.loads(seal.read_text(encoding="utf-8")), "completed job changed")
             else:
-                check(fingerprint["plan"] == digest(path) and fingerprint["wheel"] == digest(wheel)
-                      and fingerprint["inputs"] == files() | _inputs(), "changed input before launch")
+                check(fingerprint == snapshot(), "changed input before launch")
                 env = os.environ.copy()
                 if job.runner != "api":
                     env.pop("OPENAI_API_KEY", None)
@@ -136,11 +138,13 @@ def execute(path, wheel, out, *, run=False, resume=False, max_usd=Decimal(0), al
                             json.loads((folder / "summary.json").read_text(encoding="utf-8"))["unmeasured"]):
                         raise
                 result = receipt(job, folder)
+                check(fingerprint == snapshot(), "changed input during job")
                 with seal.open("x", encoding="utf-8") as fp:
                     json.dump(result, fp, sort_keys=True)
             records.append(result)
             print(json.dumps(result), flush=True)
             check(not result["pending_nanos"], "usage pending. Inspect the batch before continuing")
+        check(fingerprint == snapshot(), "changed input during batch")
     finally:
         lock.unlink(missing_ok=True)
     return records
