@@ -1,0 +1,31 @@
+# Dry-run by default. Run explicitly with --max-usd 14 after reviewing the budget.
+# Keep controls, models, interrupted attempts and unreconciled usage separate.
+format_version = 1
+
+[[jobs]]
+name = "reference"
+suite = "heldout"
+
+[[jobs]]
+name = "luna"
+suite = "heldout"
+runner = "api"
+model = "gpt-6-luna"
+budget_usd = "1"
+rounds = 3
+
+[[jobs]]
+name = "terra"
+suite = "heldout"
+runner = "api"
+model = "gpt-6.1-terra"
+budget_usd = "5"
+rounds = 3
+
+[[jobs]]
+name = "sol"
+suite = "heldout"
+runner = "api"
+model = "gpt-6.2-sol"
+budget_usd = "8"
+rounds = 3

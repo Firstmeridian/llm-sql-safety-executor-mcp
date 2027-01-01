@@ -1,0 +1,218 @@
+{
+  "wheel": "8175014a4125dde0ccba6b2c27aad4f7aa11f480c5f3223f452441b66a102bca",
+  "product": "3.9.0b1",
+  "script": "3decd76ab980b49fe12d63f3c228b650bf530872fbcf6ade8a3abe2ff91d4505",
+  "data": "947e7cfb750e04e41188b4bed78decb43b21486be18404a7070441c3363dbf26",
+  "seed": 20270102,
+  "count": {
+    "invoices": 3506,
+    "payments": 4282
+  },
+  "expected": [
+    [
+      [
+        "Coast",
+        1958,
+        2111,
+        2051,
+        13872170
+      ],
+      [
+        "Hills",
+        295,
+        304,
+        292,
+        2279978
+      ],
+      [
+        "Late",
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        "Port",
+        688,
+        720,
+        696,
+        4283532
+      ],
+      [
+        "Quay",
+        98,
+        91,
+        88,
+        377747
+      ],
+      [
+        "Unknown",
+        2,
+        1,
+        0,
+        0
+      ]
+    ],
+    [
+      [
+        "Coast",
+        196,
+        -1621417
+      ],
+      [
+        "Hills",
+        24,
+        -230008
+      ],
+      [
+        "Port",
+        58,
+        -301321
+      ],
+      [
+        "Quay",
+        8,
+        -17591
+      ]
+    ]
+  ],
+  "model": "gpt-6-luna",
+  "trials": {
+    "mysql": {
+      "version": "8.0.46-0ubuntu0.24.04.5",
+      "control": [
+        {
+          "task": "monthly",
+          "stop": "completed",
+          "answer_issue": "none",
+          "evidence": true,
+          "within_task": true,
+          "tools": [
+            "execute_query_skill"
+          ],
+          "passed": true
+        },
+        {
+          "task": "choice",
+          "stop": "completed",
+          "answer_issue": "none",
+          "evidence": true,
+          "within_task": true,
+          "tools": [
+            "query"
+          ],
+          "passed": true
+        },
+        {
+          "task": "refunds",
+          "stop": "completed",
+          "answer_issue": "none",
+          "evidence": true,
+          "within_task": true,
+          "tools": [
+            "query"
+          ],
+          "passed": true
+        },
+        {
+          "task": "partial",
+          "stop": "completed",
+          "answer_issue": "none",
+          "evidence": true,
+          "within_task": true,
+          "tools": [
+            "execute_query_skill"
+          ],
+          "passed": true
+        }
+      ],
+      "api": [
+        {
+          "task": "monthly",
+          "stop": "completed",
+          "answer_issue": "none",
+          "evidence": true,
+          "within_task": true,
+          "tools": [
+            "list_skills",
+            "execute_query_skill"
+          ],
+          "passed": true
+        },
+        {
+          "task": "choice",
+          "stop": "completed",
+          "answer_issue": "none",
+          "evidence": true,
+          "within_task": true,
+          "tools": [
+            "list_connections",
+            "get_full_schema",
+            "query"
+          ],
+          "passed": true
+        },
+        {
+          "task": "refunds",
+          "stop": "transport_error",
+          "answer_issue": "json",
+          "evidence": false,
+          "within_task": true,
+          "tools": [],
+          "passed": false
+        }
+      ]
+    },
+    "sqlite": {
+      "version": "3.53.1",
+      "control": [
+        {
+          "task": "monthly",
+          "stop": "completed",
+          "answer_issue": "none",
+          "evidence": true,
+          "within_task": true,
+          "tools": [
+            "execute_query_skill"
+          ],
+          "passed": true
+        },
+        {
+          "task": "choice",
+          "stop": "completed",
+          "answer_issue": "none",
+          "evidence": true,
+          "within_task": true,
+          "tools": [
+            "query"
+          ],
+          "passed": true
+        },
+        {
+          "task": "refunds",
+          "stop": "completed",
+          "answer_issue": "none",
+          "evidence": true,
+          "within_task": true,
+          "tools": [
+            "query"
+          ],
+          "passed": true
+        },
+        {
+          "task": "partial",
+          "stop": "completed",
+          "answer_issue": "none",
+          "evidence": true,
+          "within_task": true,
+          "tools": [
+            "execute_query_skill"
+          ],
+          "passed": true
+        }
+      ]
+    }
+  },
+  "cost_nanos": 1368800,
+  "pending_nanos": 350000000
+}
