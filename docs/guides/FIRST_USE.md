@@ -1,12 +1,12 @@
 # From installation to your first report
 
-[中文](FIRST_USE_ZH.md) · [Configuration reference (Chinese)](CONFIGURATION_ZH.md) · [Release notes](../releases/RELEASE_NOTES_v3_9.md)
+[中文](FIRST_USE_ZH.md) · [Configuration reference (Chinese)](CONFIGURATION_ZH.md) · [Release notes](../releases/RELEASE_NOTES_v3_9.md) · [First-use log](../validation/v3.9/FIRST_RUN.html) · [Upgrade and rollback](WORKSPACE.md#3-upgrade-and-fall-back)
 
 **Start with a fresh environment and a new folder.** The demo creates its own configuration, synthetic orders and monthly report. No database account, Node.js or Docker is needed. Look for five orders and 1,709.93 in January, followed by a successful empty result for February.
 
 ## 1. Pick one installation
 
-This guide covers the **3.9.0a1 preview**. Build a specific candidate commit or obtain the wheel from the maintainer. Check its source and SHA-256. Do not assume that PyPI or the default branch carries the preview. Run in a writable location and keep your current installation intact.
+This guide covers the **3.9.0b1 preview**. Build a specific candidate commit or obtain the wheel from the maintainer. Check its source and SHA-256. Do not assume that PyPI or the default branch carries the preview. Run in a writable location and keep your current installation intact.
 
 | What you have | Choose | What you manage |
 |---|---|---|
@@ -21,7 +21,7 @@ All three use the same setup below. The server requires Python 3.12+. **SQLite c
 ### A · Local wheel with uv
 
 ```sh
-uv tool install --managed-python --python 3.12.14 ./llm_sql_safety_executor_mcp-3.9.0a1-py3-none-any.whl
+uv tool install --managed-python --python 3.12.14 ./llm_sql_safety_executor_mcp-3.9.0b1-py3-none-any.whl
 uv tool dir --bin
 sql-safety-executor --version
 ```
@@ -30,12 +30,12 @@ If the command is missing from PATH, use the executable in the directory printed
 
 ### B · Pinned checkout with uv
 
-The commands pin the [tested server revision](https://github.com/Firstmeridian/llm-sql-safety-executor-mcp/commit/9d98ad11365baff697afbce2c5b3211145fff579). Use a fresh checkout and stop if a command fails. Skip the first three lines if you already have a separate checkout at that revision. Keep this guide open. The evaluation records were added in a later commit.
+The commands pin the [tested server revision](https://github.com/Firstmeridian/llm-sql-safety-executor-mcp/commit/64e5c92d3677574bdadb188dec98e21dee9834e8). Use a fresh checkout and stop if a command fails. Skip the first three lines if you already have a separate checkout at that revision. Keep this guide open. The evaluation records were added in a later commit.
 
 ```sh
 git clone https://github.com/Firstmeridian/llm-sql-safety-executor-mcp.git sql-mcp
 cd sql-mcp
-git switch --detach 9d98ad11365baff697afbce2c5b3211145fff579
+git switch --detach 64e5c92d3677574bdadb188dec98e21dee9834e8
 UV_PROJECT_ENVIRONMENT="$PWD/.venv-trial" uv sync --locked --managed-python --python 3.12.14 --no-dev --no-editable
 . .venv-trial/bin/activate
 ```
@@ -55,7 +55,7 @@ Use a fresh terminal and close it after the trial. Sync reconciles the target en
 ```sh
 python3 -m venv .venv-trial
 . .venv-trial/bin/activate
-python -m pip install ./llm_sql_safety_executor_mcp-3.9.0a1-py3-none-any.whl
+python -m pip install ./llm_sql_safety_executor_mcp-3.9.0b1-py3-none-any.whl
 python -m pip check
 ```
 
@@ -65,7 +65,7 @@ On Windows use `py -3.12 -m venv .venv-trial` or the full path of a verified Pyt
 
 ```sh
 python -m pip install --no-index --find-links=wheelhouse --require-hashes -r runtime.txt
-python -m pip install --no-index --no-deps wheelhouse/llm_sql_safety_executor_mcp-3.9.0a1-py3-none-any.whl
+python -m pip install --no-index --no-deps wheelhouse/llm_sql_safety_executor_mcp-3.9.0b1-py3-none-any.whl
 python -m pip check
 ```
 
@@ -86,7 +86,7 @@ In Windows PowerShell use `New-Item -ItemType Directory -Path "$HOME\sql-mcp-tri
 sql-safety-executor --version
 ```
 
-Expect `3.9.0a1`. The alternative command name is `llm-sql-safety-executor-mcp`. When several environments exist, use the absolute interpreter for every step, e.g. `"/path to/venv/bin/python" -I -m sql_safety_executor --version`. In PowerShell use `& 'C:\trial env\Scripts\python.exe' -I -m sql_safety_executor --version`.
+Expect `3.9.0b1`. The alternative command name is `llm-sql-safety-executor-mcp`. When several environments exist, use the absolute interpreter for every step, e.g. `"/path to/venv/bin/python" -I -m sql_safety_executor --version`. In PowerShell use `& 'C:\trial env\Scripts\python.exe' -I -m sql_safety_executor --version`.
 
 **Run one command at a time. Stop on failure.** On `destination_exists`, choose a fresh name. The old directory may connect to a different database. Follow only the paths and commands printed by a successful initialization. Before PowerShell 7, omit the trailing `&&` below and check that `$LASTEXITCODE` is 0 before each next step.
 
@@ -149,6 +149,8 @@ The first request calls for `sample-monthly-sales-report-sqlite`. An authorized 
 
 <a id="mysql"></a>
 ## 4. Connect your own database
+
+**Prefer one editable file?** Add `--single-file` to the initialization commands below or generate an offline form with `sql-safety-executor config wizard --output setup.html`. Keep the prior directory until you have verified the new entry. See the [seven-line example and optional workspace](WORKSPACE.md).
 
 Each example generates two read-only configuration files in a separate directory. Substitute real identifiers and paths. Repeat `--table` as needed. For MySQL, make `REPORT_DB_PASS` available securely to your local process and to the Host before starting. Supply only the variable name here.
 
