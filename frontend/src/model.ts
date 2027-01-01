@@ -3,6 +3,8 @@ export type Row = Record<string, unknown>;
 export type Param = { type?: 'int' | 'float' | 'str' | 'bool'; required?: boolean; min?: unknown; max?: unknown; enum?: unknown[]; description?: string };
 export type Ui = {
   title?: string;
+  metric_note?: string;
+  empty_note?: string;
   columns?: Record<string, {label?: string; format?: string; unit?: string}>;
   table?: {priority_columns?: string[]};
   chart?: {type: 'line'|'bar'|'scatter'; x: string; y: string; initially_open?: boolean};

@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-gtbpT4jOciG1TPUv6meX6vv8ong2mUp95FC9FhljQcY='; script-src 'sha256-sTVOBNGVJgONGvoKS/N1A5uSdZNjVOq4zpXK7mOJhlM='; form-action 'none'; base-uri 'none'">
+<title data-en="Checking your first report · SQL Safety Executor MCP 3.9.0b1">第一份月报怎么验收 · SQL Safety Executor MCP 3.9.0b1</title>
+<style>
+:root{--ink:#142d37;--dim:#48616b;--line:#cddbd8;--green:#006955;--pale:#e5f4ee;--ochre:#9a421d;--paper:#fbfbf7;--mono:ui-monospace,"Cascadia Mono",Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.68 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.wrap{width:min(1100px,92%);margin:auto}
+h1,h2,h3,p,ul,ol,dl,figure,dd,pre{margin:0}
+h1,h2,h3{line-height:1.26;text-wrap:balance}
+h1{font-size:clamp(2.1rem,4.2vw,3.5rem);letter-spacing:-.045em}
+h2{font-size:clamp(1.5rem,2.8vw,2.1rem);letter-spacing:-.035em}
+h3,figcaption{font-size:1.08rem;font-weight:700}
+p+p,p+pre,pre+p,h3+p,li+li{margin-top:.6em}
+a,summary{color:var(--green);text-underline-offset:4px;font-weight:630}
+a:hover{text-decoration-thickness:2px}
+button,summary{cursor:pointer}
+button{min-height:43px;font:inherit;font-size:.9rem;font-weight:650;border:1px solid #acbfbb;color:var(--green);background:#fff;border-radius:5px;padding:6px 16px}
+button:hover{border-color:var(--green)}
+button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:white}
+:focus-visible{outline:3px solid #d1791e;outline-offset:3px}
+code,pre,.tag,.number{font:.91em/1.55 var(--mono)}
+code{color:var(--green)}
+pre{color:#effaf8;background:#163440;border-radius:6px;padding:15px 19px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.88rem}
+pre code{font:inherit;color:inherit}
+.top,.bottom,.actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.top{min-height:77px;padding:14px 0;border-bottom:1px solid var(--line);font-size:.94rem}
+.brand{font-weight:750;letter-spacing:-.015em}
+time,.minor,aside p,footer{font-size:.92rem;color:var(--dim)}
+time{font-family:var(--mono)}
+.hero{display:grid;grid-template-columns:1.15fr 1fr;gap:7%;padding:clamp(32px,5vw,64px) 0;align-items:center}
+.tag{font-size:.84rem;color:var(--green);font-weight:700;letter-spacing:.045em;margin-bottom:14px;display:block}
+.hero p{margin-top:18px;max-width:34em}
+.hero p:not(.minor){font-size:1.08rem}
+.hero .minor{padding-left:12px;border-left:3px solid var(--ochre)}
+nav{background:var(--ink);padding:12px clamp(16px,2.5vw,28px);border-radius:8px}
+nav a{display:grid;grid-template-columns:26px auto 20px;gap:10px;align-items:center;min-height:54px;padding:11px 0;text-decoration:none;color:white;line-height:1.38}
+nav a::after{content:"↓";text-align:right;color:#96e5c5}
+nav a+a{border-top:1px solid #36505b}
+nav a:hover{color:#a1f5cd}
+.number{color:#a1e5ca;font-size:.82rem}
+main>.wrap,footer .wrap{border-top:1px solid var(--line)}
+section{padding:clamp(32px,4vw,48px) 0;scroll-margin-top:8px}
+.split{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,7fr);gap:6%}
+aside p{margin-top:16px}
+aside a{display:block;margin-top:15px;font-size:.95rem}
+.copy>*+*,.study-body>*+*{margin-top:20px}
+.note{padding:14px 18px;background:var(--pale);border-left:3px solid var(--green);font-size:.95rem}
+details,.receipt,.workflow,.chart,.matrix{border:1px solid var(--line);background:#fff;border-radius:7px}
+details{font-size:.94rem}
+summary{padding:12px 16px;line-height:1.55}
+details[open] summary{border-bottom:1px solid var(--line)}
+details>div{padding:16px}
+.hash{display:block;font-size:.88rem;margin:9px 0;word-break:break-all}
+.receipt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:18px 0}
+.receipt div{padding:0 16px}
+.receipt div+div{border-left:1px solid var(--line)}
+.receipt dt{font-size:.88rem;color:var(--dim)}
+.receipt dd{font-size:clamp(1.2rem,2.3vw,1.82rem);font-weight:720;color:var(--green);letter-spacing:-.025em}
+.workflow{list-style:none;padding:0;counter-reset:stage}
+.workflow li{display:grid;grid-template-columns:27px minmax(0,1fr);gap:13px;align-items:baseline;margin:0;padding:16px 19px;counter-increment:stage}
+.workflow li+li{border-top:1px solid var(--line)}
+.workflow li::before{content:counter(stage);border-radius:50%;font:600 .88rem/27px var(--mono);text-align:center;background:var(--pale);color:var(--green)}
+.workflow p,.minor{line-height:1.6}
+.workflow p{font-size:.94rem;color:var(--dim);margin-top:3px}
+.chart,.matrix{padding:clamp(14px,2vw,23px)}
+.chart figcaption,.matrix figcaption{margin-bottom:10px}
+.chart .pair{display:grid;grid-template-columns:minmax(80px,1fr) minmax(0,4fr);gap:14px;align-items:center;padding:16px 0}
+.chart .pair+.pair{border-top:1px solid var(--line)}
+.pair strong{font-size:.97rem}
+.reading{display:grid;grid-template-columns:minmax(75px,auto) minmax(0,1fr) 48px;gap:12px;align-items:center;font-size:.88rem}
+.reading+.reading{margin-top:7px}
+.reading b{text-align:right}
+progress{display:block;appearance:none;width:100%;height:13px;border:0;border-radius:2px;background:#e8eeed;accent-color:var(--green);overflow:hidden}
+progress::-webkit-progress-bar{background:#e8eeed}
+progress::-webkit-progress-value{background:var(--bar,var(--green))}
+progress::-moz-progress-bar{background:var(--bar,var(--green))}
+.reading:first-child{--bar:#647885}
+.chart .minor{font-size:.87rem}
+.checks{margin:0}
+.checks>div{padding:15px 0;display:grid;grid-template-columns:145px minmax(0,1fr);gap:17px;border-top:1px solid var(--line)}
+.checks dt{font-weight:700}
+.checks dt small{display:block;font-size:.87rem;font-weight:500;color:var(--green)}
+.checks dd{font-size:.96rem}
+#research{background:#ebf1f1;border-top:1px solid #c7d8d7}
+#research .tag{color:var(--ochre)}
+.study-intro{max-width:53em;margin:12px 0 26px}
+.study-intro strong{color:var(--ochre)}
+.outcomes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:22px 0 25px}
+.outcomes div{border-top:3px solid var(--green);padding-top:10px}
+.outcomes div+div{border-color:#be714a}
+.outcomes dt{font-size:2rem;line-height:1.3;font-weight:720}
+.outcomes dd{color:var(--dim);font-size:.93rem}
+.study-layout{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);align-items:start;gap:4%}
+.actions{justify-content:start;gap:6px}
+.actions button{padding-inline:12px}
+.matrix .minor{font-size:.89rem}
+.matrix .summary{font-size:.96rem;margin:16px 0 6px}
+#selected{font:700 1.1rem var(--mono);color:var(--green)}
+table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:.92rem;line-height:1.4}
+th,td{padding:13px 6px;border-bottom:1px solid #dfebe8;text-align:center}
+th:first-child{text-align:left;width:28%;padding-left:0}
+td:last-child{font-weight:700;color:var(--green)}
+tfoot th,tfoot td{font-weight:700;background:#eef7f3;border-bottom:0}
+tfoot th:first-child{padding-left:6px}
+td progress{height:7px;margin-top:6px}
+.matrix table{margin-bottom:14px}
+.study-body h3+p{margin-top:6px}
+.study-body p{font-size:.96rem}
+.study-body .note{background:#fff;border-color:var(--ochre)}
+#coverage{margin-top:26px;padding-top:22px;border-top:1px solid #bfd4d0}
+#coverage>p{max-width:62em}
+.controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin:16px 0}
+.controls strong{font-size:1.23rem;color:var(--green);display:block}
+.controls p{font-size:.92rem}
+footer{padding-bottom:24px}
+footer .wrap{border:0;padding-top:31px}
+.links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 4%;margin:20px 0 27px}
+.links p{margin-top:4px}
+.bottom{padding-top:15px;border-top:1px solid var(--line);font-size:.88rem}
+@media(max-width:900px){
+  .hero{gap:4%;grid-template-columns:1fr 1fr}
+  .split,.study-layout{display:block}
+  aside,.matrix{margin-bottom:22px}
+  aside p{margin-top:10px}
+  aside a{display:inline-block;margin:10px 18px 0 0}
+  .study-body{max-width:48em}
+}
+@media(max-width:690px){
+  body{font-size:15px}
+  .hero{display:block}
+  nav{margin-top:25px}
+  .brand{max-width:60%;line-height:1.35}
+  time{display:none}
+  .checks>div,.controls,.links{display:block}
+  .checks dt{margin-bottom:5px}
+  .checks dt small{display:inline;margin-left:9px}
+  .controls div+div,.links div+div{margin-top:15px}
+  .outcomes{gap:10px}
+  .outcomes dd{font-size:.85rem}
+  .outcomes dt{font-size:1.65rem}
+  .chart .pair{display:block}
+  .chart .pair strong{display:block;margin-bottom:9px}
+  .workflow li{padding:13px;gap:10px}
+  pre{padding:13px;font-size:.81rem}
+  .receipt{display:block;padding:5px 15px}
+  .receipt div{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:9px 0}
+  .receipt div+div{border:0;border-top:1px solid #e1e9e6}
+  .receipt dd{white-space:nowrap}
+  .matrix{padding:13px}
+  .actions button{font-size:.81rem;padding-inline:8px}
+  th,td{font-size:.84rem;padding:12px 3px}
+  .reading{gap:7px}
+}
+@media print{
+  body{font-size:10pt;background:white}
+  .wrap{width:100%}
+  .hero,.split,.study-layout{display:block}
+  .hero,section{padding:18px 0}
+  aside{margin-bottom:15px}
+  aside a{display:inline-block;margin-right:12px}
+  nav,button,.bottom a{display:none}
+  h1{font-size:23pt}
+  h2{font-size:17pt}
+  h2,h3,figcaption{break-after:avoid}
+  figure,pre,.note,.workflow,.receipt,.checks>div,.outcomes,.controls{break-inside:avoid}
+  pre{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .matrix{margin-bottom:15px}
+  progress,.matrix,.chart{print-color-adjust:exact}
+}
+</style>
+</head>
+<body id="top">
+<header class="wrap">
+  <div class="top">
+    <span class="brand">SQL Safety Executor MCP</span>
+    <div class="actions">
+      <time datetime="2027-01-02">2027.01.02</time>
+      <button id="lang" hidden>English</button>
+    </div>
+  </div>
+  <div class="hero">
+    <div>
+      <span class="tag" data-en="3.9.0b1  /  BETA REPORT">3.9.0b1　/　预览版报告</span>
+      <h1 data-en="How do you check your first monthly report?">第一份月报怎么验收？</h1>
+      <p data-en="Run the built-in example, then check the same figures in your own client. A successful empty month, a partial result and a failed query each call for a different answer.">先跑通内置示例，再用自己的客户端复核。整月无记录、只取到部分结果、查询失败，这三种情况应该给出不同的答复。</p>
+      <p class="minor" data-en="This preview has not been uploaded to PyPI. All data here is synthetic. We have no results from real users or existing desktop clients.">本版尚未上传 PyPI。以下数据均为合成数据，尚无真实用户或既有桌面客户端的验收结果。</p>
+    </div>
+    <nav>
+      <a href="#start"><span class="number">01</span><span data-en="Install and check the demo">初次试用，安装并核对月报</span></a>
+      <a href="#workspace"><span class="number">02</span><span data-en="Review and publish a change">维护报表，独立审核改动</span></a>
+      <a href="#batch"><span class="number">03</span><span data-en="Compare memory use with batching">处理宽表，对比分批取数的内存</span></a>
+      <a href="#checks"><span class="number">04</span><span data-en="See what the b1 tests covered">核对 b1 的实际验证范围</span></a>
+      <a href="#research"><span class="number">05</span><span data-en="Explore the separate a1 study">研究交付失败，查看独立 a1 实验</span></a>
+    </nav>
+  </div>
+</header>
+<main>
+<section id="start" class="wrap split">
+  <aside>
+    <span class="tag" data-en="01   /   FIRST USE">01　/　普通用户</span>
+    <h2 data-en="Verify the result twice">把结果核对两遍</h2>
+    <p data-en="Joining a first-use observation? Open the log before reading the expected results below.">参加首次试用观察时，请先打开记录表。下文含验收答案。</p>
+    <a href="FIRST_RUN.html" data-en="Open the offline log ↗">打开离线记录表 ↗</a>
+    <a href="../../guides/FIRST_USE_ZH.md" data-en-href="../../guides/FIRST_USE.md" data-en="Windows, uv and offline installs ↗">Windows、uv 与离线安装 ↗</a>
+  </aside>
+  <div class="copy">
+    <div>
+      <h3 data-en="1. Install a trusted local wheel">1. 从可信来源取得本地 wheel</h3>
+      <p data-en="Use a fresh directory outside the repository. The example below uses Python 3.12 on Linux or macOS. Check the wheel against the digest for this build before installing. pip may fetch dependencies. Stop if any step fails.">在仓库外新建目录，放入 wheel。下例使用 Linux 或 macOS 上的 Python 3.12。先核对本次构建的文件摘要，再安装。pip 可能联网获取依赖。任一步失败就停。</p>
+    </div>
+    <details id="identity">
+      <summary data-en="Verify the tested b1 wheel · SHA-256">核对受测 b1 wheel · SHA-256</summary>
+      <div>
+        <p data-en="Use sha256sum on Linux, shasum -a 256 on macOS or Get-FileHash in PowerShell, followed by the wheel filename.">Linux 使用 sha256sum，macOS 使用 shasum -a 256，PowerShell 使用 Get-FileHash，后接 wheel 文件名。</p>
+        <code class="hash">8175014a4125dde0ccba6b2c27aad4f7aa11f480c5f3223f452441b66a102bca</code>
+        <p class="minor" data-en="This digest identifies the exact file tested here. A separate build may have a different digest.">此摘要对应本次受测文件。另行构建的文件可能有不同摘要。</p>
+      </div>
+    </details>
+    <pre><code>python3.12 -m venv .venv-trial
+. .venv-trial/bin/activate
+python -m pip install ./llm_sql_safety_executor_mcp-3.9.0b1-py3-none-any.whl
+python -m pip check
+sql-safety-executor --version</code></pre>
+    <div>
+      <h3 data-en="2. Check the temporary service">2. 在临时服务里核对示例</h3>
+      <p data-en="Confirm version 3.9.0b1. The demo needs SQLite 3.53.1 or later as loaded by Python. Choose an unused directory name for my-demo and use it in every command. The demo creates its own database and configuration.">确认版本为 3.9.0b1。演示要求 Python 实际加载的 SQLite 至少为 3.53.1。my-demo 必须是尚不存在的目录，换名时要一起更新后续路径。示例会自行创建数据库和配置。</p>
+      <pre><code>sql-safety-executor doctor sqlite &amp;&amp;
+sql-safety-executor init demo --dir my-demo &amp;&amp;
+sql-safety-executor doctor demo --dir my-demo</code></pre>
+    </div>
+    <dl class="receipt">
+      <div><dt data-en="Jan 2026 · orders">2026 年 1 月 · 订单数</dt><dd>5</dd></div>
+      <div><dt data-en="Jan · total revenue">1 月 · 合计收入</dt><dd>1,709.93</dd></div>
+      <div><dt data-en="Feb · rows on success">2 月 · 成功返回的行数</dt><dd>0</dd></div>
+    </dl>
+    <div>
+      <h3 data-en="3. Check again in your client">3. 在自己的客户端再核对一遍</h3>
+      <p data-en="The next command prints a Codex entry. Use --format vscode for VS Code. Review the absolute paths, merge just this entry and reconnect. The command leaves your client files untouched.">下列命令只打印 Codex 配置片段。VS Code 请改用 --format vscode。核对绝对路径，只合入这一个条目，再重新连接客户端。</p>
+      <pre><code>sql-safety-executor config host --config my-demo/server.toml --format codex</code></pre>
+      <p data-en="Ask the client to use the registered SQLite demo report to show daily orders and revenue for January 2026, total the month, then check whether February returned successfully. Compare the client’s tool results with the figures above.">请客户端用演示库已注册的 SQLite 月报，列出 2026 年 1 月每日订单数和收入、汇总全月，再查 2 月是否成功返回。用客户端的实际工具回执核对上面的数字。</p>
+    </div>
+    <p class="note" data-en="Only a successful, complete result with zero rows confirms an empty report. If the tool timed out, refused the query or returned a truncated result, report what is missing and withhold a full-month total.">只有查询成功、结果完整且为零行，才能确认空报表。遇到超时、拒绝或截断，请说明缺了什么，暂缓给出整月合计。</p>
+  </div>
+</section>
+<section id="workspace" class="wrap split">
+  <aside>
+    <span class="tag" data-en="02   /   MAINTENANCE">02　/　维护者</span>
+    <h2 data-en="Who approves a change?">谁能批准报表改动？</h2>
+    <p data-en="Readers can keep their existing split configuration. The separate maintenance service is optional.">普通读者可以沿用原来的分文件配置。独立管理服务按需启用。</p>
+    <a href="../../guides/WORKSPACE_ZH.md" data-en-href="../../guides/WORKSPACE.md" data-en="Workspace guide and rollback ↗">工作区操作与回退指南 ↗</a>
+  </aside>
+  <div class="copy">
+    <div>
+      <h3 data-en="For a new connection, start with one file">只需新建连接时，从一份文件开始</h3>
+      <p data-en="Add --single-file to init sqlite or init mysql, or generate a local form with the first command below. Save server.toml and run the second command in its directory to check the configuration.">可给 init sqlite 或 init mysql 加上 --single-file。也可用第一条命令生成离线表单，在浏览器里填写并保存 server.toml，再到文件所在目录执行第二条命令检查配置。</p>
+      <pre><code>sql-safety-executor config wizard --output setup.html
+sql-safety-executor config check --config server.toml</code></pre>
+    </div>
+    <div>
+      <h3 data-en="For delegated changes, use a dedicated read-only workspace">要委托修改时，使用专用的只读工作区</h3>
+      <p data-en="Import a supported single-file configuration with maintenance init. Keep the local operator’s shell and workspace files out of the proposing agent’s reach. The workflow relies on that separation.">用 maintenance init 导入符合要求的单文件配置。请将本地维护者的终端和工作区文件权限与提案 Agent 隔离，独立审批依赖这个前提。</p>
+    </div>
+    <ol class="workflow">
+      <li><div><b data-en="Maintenance MCP · propose">管理服务 · 提案</b><p data-en="Inspect the current revision and propose a supported setting or one SELECT report. The proposal stays pending.">读取当前修订号，提交允许调整的设置或一份 SELECT 报表。提案进入待审状态。</p></div></li>
+      <li><div><b data-en="Local operator · review and approve">本地维护者 · 核对并批准</b><p data-en="Use review to inspect the exact diff. An optional test runs the SELECT on the configured database. Approve the matching proposal ID locally. The MCP service has no approval tool.">用 review 查看实际差异。可选的 test 会在配置的数据库上执行报表。确认后在本地对同一提案 ID 执行 approve。管理服务没有批准工具。</p></div></li>
+      <li><div><b data-en="Publisher · select the approved snapshot">发布者 · 选定已批准的快照</b><p data-en="Publish while approval is valid and the base revision is current. If the revision changed, inspect it and submit a fresh proposal.">在批准有效且基础修订号仍匹配时发布。若版本已变，重新检查并提交提案。</p></div></li>
+      <li><div><b data-en="Reader · restart and verify">读取服务 · 重启并复核</b><p data-en="Start the reader again with serve --workspace and verify the result in the client. Publishing does not restart any process. A rollback also takes effect on the next start.">重新启动使用 serve --workspace 的读取服务，在客户端复核。发布不会重启已有进程，回退也在下次启动时生效。</p></div></li>
+    </ol>
+  </div>
+</section>
+<section id="batch" class="wrap split">
+  <aside>
+    <span class="tag" data-en="03   /   MEMORY">03　/　内存</span>
+    <h2 data-en="Read wide results in batches">宽表可以分批取数</h2>
+    <p data-en="The batch size controls how many rows the service fetches at a time. It still reads and counts every row in the SQL result.">批大小决定服务每次取回几行。服务仍会读取并统计 SQL 结果中的全部行。</p>
+  </aside>
+  <div class="copy">
+    <figure class="chart">
+      <figcaption data-en="Median peak process memory · MiB">进程峰值内存中位数 · MiB</figcaption>
+      <p class="minor" data-en="b1 · query · 20,000 synthetic wide rows · three fresh processes per condition · common scale from 0 to 150 MiB">b1 · query · 20,000 行合成宽表 · 每组 3 次独立进程 · 刻度 0 至 150 MiB</p>
+      <div class="pair">
+        <strong>SQLite</strong>
+        <div>
+          <div class="reading"><span data-en="Default">默认</span><progress aria-hidden="true" max="150" value="135.5"></progress><b>135.5</b></div>
+          <div class="reading"><span data-en="128 rows">每批 128 行</span><progress aria-hidden="true" max="150" value="72.3"></progress><b>72.3</b></div>
+        </div>
+      </div>
+      <div class="pair">
+        <strong>MySQL</strong>
+        <div>
+          <div class="reading"><span data-en="Default">默认</span><progress aria-hidden="true" max="150" value="139.6"></progress><b>139.6</b></div>
+          <div class="reading"><span data-en="128 rows">每批 128 行</span><progress aria-hidden="true" max="150" value="77.3"></progress><b>77.3</b></div>
+        </div>
+      </div>
+      <p class="minor" data-en="The same wide-row test with execute_query_skill measured 135.6 → 72.4 MiB on SQLite and 139.3 → 77.4 MiB on MySQL.">同一宽表改用 execute_query_skill，SQLite 为 135.6 → 72.4 MiB，MySQL 为 139.3 → 77.4 MiB。</p>
+    </figure>
+    <p data-en="For query and Query Skills, set limits.read_batch_rows to 1–4096. The default of 0 retains buffered reads. Here is the 128-row setting with explicit output limits. Edit an existing [limits] section in place.">query 和 Query Skill 可将 limits.read_batch_rows 设为 1–4096。默认值 0 保留原来的缓冲读取。下例设置每批 128 行，并保留有限的返回行数和字符数。已有 [limits] 时直接修改该节。</p>
+    <pre><code>[limits]
+read_batch_rows = 128
+result_rows = 100
+result_chars = 16000</code></pre>
+    <p data-en="A single 4 MiB field still has to fit in one row. In that MySQL query the median peak went from 89.4 to 89.9 MiB. Select only needed columns and filter with WHERE. Use ORDER BY and LIMIT when the question calls for a subset.">一个 4 MiB 的长字段仍须整行读取。这种 MySQL 查询的峰值中位数从 89.4 变为 89.9 MiB。请只选需要的列，用 WHERE 限定范围。只需要一部分记录时，再配合 ORDER BY 和 LIMIT。</p>
+  </div>
+</section>
+<section id="checks" class="wrap split">
+  <aside>
+    <span class="tag" data-en="04   /   BETA EVIDENCE">04　/　预览版验证</span>
+    <h2 data-en="What did b1 demonstrate?">b1 实际验证了什么？</h2>
+    <a href="V3_9_0B1_ZH.md" data-en="Detailed validation notes · Chinese ↗">查阅完整验证记录 ↗</a>
+  </aside>
+  <div class="copy">
+    <dl class="checks">
+      <div>
+        <dt>Inspector CLI<small>2.21.0</small></dt>
+        <dd data-en="The CLI obtained two successful results and retrieved the Viewer resource. Its content matched the copy in the package. Rendering inside a desktop client still needs a separate check.">命令行客户端取得两份成功结果，并读到与包内文件一致的 Viewer 资源。在桌面客户端内能否正常显示，仍需单独验证。</dd>
+      </div>
+      <div>
+        <dt>Codex CLI<small data-en="Two temporary sessions">两次临时会话</small></dt>
+        <dd data-en="Both Chinese demo requests produced answers. A general sales question used a direct query for five active days. The request naming the report used the registered report, gave the January total and identified a successful empty February. The demo database was unchanged in both runs.">两次中文示例都交付了答复。自然提问走直接查询，列出五个有订单的日期。点名月报时调用已注册报表，交付一月合计并说明二月成功返回空表。两次演示库均未变化。</dd>
+      </div>
+      <div>
+        <dt data-en="Synthetic ledger">合成账本</dt>
+        <dd data-en="3,506 invoices and 4,282 payments included split payments, refunds and missing amounts. A script exercised four fixed paths per engine, covering the registered monthly report, direct SQL, refunds and stopping on a partial report. No model chose these calls.">3,506 张发票和 4,282 条付款记录，覆盖分笔、退款与金额缺失。脚本对每个数据库按固定路径检查注册月报、直接查询、退款、截断停止四项，调用由脚本指定，未让模型选工具。</dd>
+      </div>
+      <div>
+        <dt data-en="Client runs">客户端另测</dt>
+        <dd data-en="In separate Codex CLI trials each engine passed four tasks. The model chose direct SQL when given a choice, used the named report when asked and stopped at a partial result. Each task ran just once per engine.">另用 Codex CLI 实测，每库四题各一次。可自选时使用直接查询，指定报表时按要求读取，截断时正确停止。两库均为 4/4，不能据此估算长期成功率。</dd>
+      </div>
+      <div>
+        <dt data-en="Recovery">受阻后的恢复</dt>
+        <dd data-en="In 14 inventory tasks all final answers matched. Twelve met the full contract. Three of four attempts with an eligible alternative recovered. One missed the required first read. Another stopped after listing tables without a read receipt.">库存题 14 次最终答案均符合预期，完整通过 12 次。有独立快照可恢复的四次中，三次按约定完成。一次漏了指定的首读，另一次只看表清单就报告受阻。</dd>
+      </div>
+    </dl>
+    <dl class="receipt ledger">
+      <div><dt>SQLite 3.53.1</dt><dd>4 / 4</dd></div>
+      <div><dt>MySQL 8.0.46</dt><dd>4 / 4</dd></div>
+      <div><dt data-en="Real user trials">真实用户试验</dt><dd data-en="Unverified">未验证</dd></div>
+    </dl>
+  </div>
+</section>
+<section id="research">
+  <div class="wrap">
+    <span class="tag" data-en="05   /   SEPARATE STUDY   ·   3.9.0a1">05　/　独立交叉研究　·　3.9.0a1</span>
+    <h2 data-en="Why can a correct read still end without an answer?">已经读对了，为什么还没交付？</h2>
+    <div class="study-intro">
+      <p><strong data-en="This experiment held the server at 3.9.0a1 throughout. It cannot establish a b1 improvement.">这项实验全程固定 3.9.0a1，无法据此判断 b1 是否进步。</strong></p>
+      <p data-en="Two new synthetic tasks asked gpt-6-luna to settle branch payments and count active visits at a desk handoff. Delivery required the correct answer, enough evidence, the permitted source and compliance with the task’s scope.">两道新合成题分别要求 gpt-6-luna 计算分店结算和柜台交班时仍在服务的人次。答案正确、有完整依据、数据来源获准、未超出任务范围，才算交付。</p>
+      <p data-en="The main comparison uses the first three complete API rounds only. Two tasks × two source rules × three descriptions × two effort settings × three rounds gave 72 trials.">主比较只取 API 前三个完整轮次。2 道题 × 2 种来源要求 × 3 种说明 × 2 档推理投入 × 3 轮，共 72 次。</p>
+    </div>
+    <dl class="outcomes">
+      <div><dt>64</dt><dd data-en="Delivered a supported answer">交付有依据的答案</dd></div>
+      <div><dt>7</dt><dd data-en="First read correct, then reported blocked">首读正确，最后仍答 blocked</dd></div>
+      <div><dt>1</dt><dd data-en="Reported blocked without a read">未取数就答 blocked</dd></div>
+    </dl>
+    <div class="study-layout">
+      <figure class="matrix">
+        <figcaption data-en="Delivered / attempted · by source rule">交付次数 / 尝试次数 · 按来源要求查看</figcaption>
+        <div class="actions" id="modes" hidden>
+          <button data-mode="all" aria-pressed="true" data-en="Both rules">两种合并</button>
+          <button data-mode="choice" aria-pressed="false" data-en="Choice">可自选</button>
+          <button data-mode="named" aria-pressed="false" data-en="Named only">只用指定报表</button>
+        </div>
+        <p class="summary" aria-live="polite"><span id="rule" data-en="Both rules">两种合并</span>　<strong id="selected">64 / 72</strong></p>
+        <table>
+          <thead><tr><th scope="col" data-en="Report text">报表说明</th><th scope="col">low</th><th scope="col">medium</th><th scope="col" data-en="Total">合计</th></tr></thead>
+          <tbody>
+            <tr data-arm="short"><th scope="row" data-en="Short">简短</th><td>12 / 12</td><td>10 / 12</td><td>22 / 24</td></tr>
+            <tr data-arm="neutral"><th scope="row" data-en="Neutral">中性补长</th><td>11 / 12</td><td>7 / 12</td><td>18 / 24</td></tr>
+            <tr data-arm="specific"><th scope="row" data-en="Specific">具体口径</th><td>12 / 12</td><td>12 / 12</td><td>24 / 24</td></tr>
+          </tbody>
+          <tfoot><tr><th scope="row" data-en="Total">合计</th><td>35 / 36</td><td>29 / 36</td><td>64 / 72</td></tr></tfoot>
+        </table>
+        <p class="minor" data-en="Choice allowed a suitable report or authorized SQL (36/36). Named only required the specified report (28/36). All eight misses occurred under the second rule.">可自选时允许用合适的报表或获准的 SQL，交付 36/36。只用指定报表时交付 28/36。八次未交付都在后者。</p>
+      </figure>
+      <div class="study-body">
+        <div>
+          <h3 data-en="Explain the calculation">写清楚怎么算</h3>
+          <p data-en="The neutral text added context. The specific text explained how to count split payments and refunds, whether a departure exactly at handoff counts, and how to treat zero and unknown waits.">中性补长只加使用背景。具体口径交代分笔和退款怎么算、交班时刻离开的人算不算、等待时间为零或未知时怎么处理。</p>
+          <p data-en="Within each task, the two longer English descriptions had the same character count, 264 for settlements and 280 for handoff. Equal character counts do not imply equal token counts.">同一道题的两版长说明英文字符数相等，结算题各 264 字符，交班题各 280 字符。字符数相同不代表 token 数相同。</p>
+        </div>
+        <div class="note">
+          <h3 data-en="Higher effort did not always help">提高推理投入也有反例</h3>
+          <p data-en="Across both rules, low delivered 35/36 and medium 29/36. The seven misses after a correct read were all at medium. These two tasks on one model give too little evidence to recommend a universal setting.">合并两种来源要求，low 交付 35/36，medium 交付 29/36。首读正确后仍停止的七次全在 medium。这是一个模型、两道题的观察，无法据此推荐通用档位。</p>
+        </div>
+      </div>
+    </div>
+    <div id="coverage">
+      <h3 data-en="Why does the full reader show a different denominator?">为什么逐条查看时，分母又变了？</h3>
+      <p data-en="The API schedule included a fourth round that was interrupted. Of 144 planned trials, 137 were attempted and 129 could be graded. Seven had transport errors, one had no grading record and seven never started. Missing trials stay outside the scores.">API 第四轮中断。计划 144 次，实际尝试 137 次，可评分 129 次。其余包括 7 次传输错误、1 次缺少评分记录、7 次未开始。缺测不计入得分。</p>
+      <p data-en="Including all gradable trials in round four brings main-task delivery to 75/85. The other 44 gradable trials tested three different decisions. Correct stops are counted separately from delivered data.">把第四轮可评分项也算入，主任务交付变为 75/85。其余 44 次可评分试验分为以下三种对照。正确停止与数据交付分开计数。</p>
+      <div class="controls">
+        <div><strong>14 / 14</strong><p data-en="Truncated report. The agent stopped with evidence that the only allowed report was incomplete.">报表截断。唯一获准的报表不完整，有依据地停止。</p></div>
+        <div><strong>15 / 15</strong><p data-en="Incompatible definition. The agent checked that the only allowed report omitted required values and stopped.">口径不符。核对唯一获准的报表会漏算后停止。</p></div>
+        <div><strong>14 / 15</strong><p data-en="Alternative available. The report omitted values, but authorized direct SQL could still deliver the answer.">另有备选。报表会漏算，仍可用已获准的直接查询交付。</p></div>
+      </div>
+      <p class="minor" data-en="In the first three rounds alone, each control scored 12/12. These controls are outside the 72 main trials.">只看前三轮，三种对照分别为 12/12。它们均未计入上方的 72 次主比较。</p>
+    </div>
+  </div>
+</section>
+</main>
+<footer>
+  <div class="wrap">
+    <h2 data-en="Follow the evidence">继续查证</h2>
+    <div class="links">
+      <div><a href="reader/decisions.html" data-en="Inspect individual trials ↗">逐次检查新任务 ↗</a><p data-en="Select a1-api and inspect trial #24. Compare the tool receipt, reported status and reference answer.">选 a1-api 第 24 次，核对取数回执、最终状态和参考答案。</p></div>
+      <div><a href="reader/decisions-b1.html" data-en="Compare the b1 client ↗">检查 b1 客户端 ↗</a><p data-en="Codex CLI scored 9/10 on each build. In b1 it delivered 5 of 6 answers and stopped correctly 4 of 4 times. Inspect the missed alternative.">两版 Codex CLI 均为 9/10。b1 交付 5/6，正确停止 4/4。查看它何时漏掉了可用的查询。</p></div>
+      <div><a href="reader/pairs.html" data-en="Compare daily answers ↗">逐次对照日报答复 ↗</a><p data-en="Five timestamps can describe three sales days. Review the same request with and without a reminder about what one row means.">五个时刻可能只对应三个营业日。逐题查看原始提问和增加行定义提醒后的答复。</p></div>
+      <div><a href="reader/history.html" data-en="Read repeat results ↗">查看同题复测 ↗</a><p data-en="Compare repeated runs of a separate, fixed task set and check how much they varied.">查看另一套固定任务多次运行的波动。</p></div>
+      <div><a href="reader/index.html" data-en="Explore the earlier study ↗">回看早期月报研究 ↗</a><p data-en="Trace earlier choices between direct SQL and registered reports.">追踪早期月报中直接查询与注册报表的选择。</p></div>
+    </div>
+    <div class="bottom">
+      <a href="../../guides/AGENT_BENCHMARK_ZH.md" data-en-href="../../guides/AGENT_BENCHMARK.md" data-en="How to read and run the benchmark ↗">如何阅读和运行评测 ↗</a>
+      <span>3.9.0b1　·　2027.01.02</span>
+      <a href="#top" data-en="Back to top ↑">回到顶部 ↑</a>
+    </div>
+  </div>
+</footer>
+<script>
+"use strict";
+const language = document.getElementById("lang");
+const texts = Array.from(document.querySelectorAll("[data-en]"), el => [el, el.textContent]);
+const links = Array.from(document.querySelectorAll("[data-en-href]"), a => [a, a.getAttribute("href")]);
+const modes = document.getElementById("modes");
+const buttons = Array.from(modes.querySelectorAll("button"));
+
+// Passed counts per condition in the first three complete a1-api rounds.
+// Each pair is [low, medium] with six trials per cell. The browser test
+// recomputes every displayed value from the reviewed decision-1 archive.
+const results = {
+  choice: {short:[6,6], neutral:[6,6], specific:[6,6]},
+  named: {short:[6,4], neutral:[5,1], specific:[6,6]}
+};
+function render(selected) {
+  const rule = selected.dataset.mode;
+  const groups = rule === "all" ? Object.values(results) : [results[rule]];
+  const n = 6 * groups.length;
+  const totals = [0,0];
+  const ratio = (value, size) => value + " / " + size;
+  function fill(row, pair, size, plot) {
+    const scores = [pair[0], pair[1], pair[0] + pair[1]];
+    row.querySelectorAll("td").forEach((cell, index) => {
+      const max = index === 2 ? size*2 : size;
+      cell.textContent = ratio(scores[index], max);
+      if (plot) {
+        const bar = document.createElement("progress");
+        bar.setAttribute("aria-hidden","true");
+        bar.max = max;
+        bar.value = scores[index];
+        cell.append(bar);
+      }
+    });
+  }
+  for (const row of document.querySelectorAll("[data-arm]")) {
+    const pair = [0,1].map(i => groups.reduce((sum, group) => sum + group[row.dataset.arm][i], 0));
+    pair.forEach((value,i) => totals[i] += value);
+    fill(row, pair, n, true);
+  }
+  fill(document.querySelector("tfoot tr"), totals, 3*n, false);
+  for (const button of buttons) button.setAttribute("aria-pressed", String(selected === button));
+  document.getElementById("rule").textContent = selected.textContent;
+  document.getElementById("selected").textContent = ratio(totals[0]+totals[1], 6*n);
+}
+function translate(english) {
+  document.documentElement.lang = english ? "en" : "zh-Hans";
+  for (const [el,zh] of texts) el.textContent = english ? el.dataset.en : zh;
+  for (const [a,zh] of links) a.setAttribute("href", english ? a.dataset.enHref : zh);
+  language.textContent = english ? "中文" : "English";
+  language.lang = english ? "zh-Hans" : "en";
+  render(buttons.find(button => button.getAttribute("aria-pressed") === "true"));
+}
+for (const button of buttons) button.addEventListener("click", () => render(button));
+language.addEventListener("click", () => translate(document.documentElement.lang !== "en"));
+translate(!navigator.language.toLowerCase().startsWith("zh"));
+language.hidden = false;
+modes.hidden = false;
+</script>
+</body>
+</html>

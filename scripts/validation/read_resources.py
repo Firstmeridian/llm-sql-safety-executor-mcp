@@ -190,14 +190,18 @@ def memory_kib():
 
 def trial(root, socket, tool, case, mode):
     """Instrument only the fixture SELECT. All policy, binding and readiness checks still run."""
-    stream = mode.startswith("stream_")
+    product = mode == "product"
+    stream = mode.startswith("stream_") or product and socket is not None
     strategy = mode.removeprefix("stream_")
     mysql = socket is not None
     metrics = {"tool": tool, "case": case, "mode": mode}
     operation = queries if tool == "query" else tools
     sql = (root / "skills" / case / "query.sql").read_text()
     arg = 0 if case == "long" else 1
-    with closing(GatewayRuntime(load_config(root / "server.toml"))) as runtime:
+    config = root / ("batched.toml" if product else "server.toml")
+    if product:
+        config.write_text((root / "server.toml").read_text() + f"[limits]\nread_batch_rows={BATCH}\n")
+    with closing(GatewayRuntime(load_config(config))) as runtime:
         limits = runtime.config.server.limits
         adapter = runtime.registry.get_adapter()
         assert adapter.connect()
@@ -242,6 +246,21 @@ def trial(root, socket, tool, case, mode):
                 metrics["prebuffered"] = len(result.cursor._rows or ())
             assert conn.connection.dbapi_connection is physical
 
+            if product:
+                original = result.fetchmany
+                metrics["fetched"] = 0
+
+                def observed(size):
+                    assert size == BATCH
+                    values = original(size)
+                    metrics.setdefault("first_fetch_ms", elapsed())
+                    metrics["fetched"] += len(values)
+                    return values
+
+                result.fetchmany = observed
+                result.fetchall = lambda: (_ for _ in ()).throw(AssertionError("unexpected buffering"))
+                return
+
             def rows():
                 first = result.fetchone()
                 metrics.update(first_fetch_ms=elapsed(), fetched=int(first is not None))
@@ -284,11 +303,11 @@ def trial(root, socket, tool, case, mode):
                 raise value
             return value
 
-        hook = nullcontext() if strategy == "all" else patch.object(operation, "_prepare_read_result", prepared)
+        hook = nullcontext() if strategy in ("all", "product") else patch.object(operation, "_prepare_read_result", prepared)
         statement = sql.replace(":first_id", str(arg))
         call = (queries.query(runtime, statement, ctx, "reports") if tool == "query" else
                 tools.execute_query_skill(runtime, case, {"first_id": arg}, ctx, "reports"))
-        cursor = patch.object(mysql_adapter, "statement_text", unbuffered) if stream else nullcontext()
+        cursor = patch.object(mysql_adapter, "statement_text", unbuffered) if stream and not product else nullcontext()
         with hook, cursor:
             before = memory_kib()
             started = time.perf_counter()
@@ -366,9 +385,11 @@ def measure(job):
     return record
 
 
-def run(root, socket, count, width, repeats):
+def run(root, socket, count, width, repeats, *, product_only=False):
     db_version = seed(root, socket, count, width)
     modes = ["all", "batch", "early"] + (["stream_batch", "stream_early"] if socket else [])
+    if product_only:
+        modes = ["all", "product"]
     jobs = [(root, socket, tool, case, mode)
             for i in range(repeats) for case in CASES for tool in TOOLS
             for mode in modes[i % len(modes):] + modes[:i % len(modes)]]
@@ -382,7 +403,8 @@ def run(root, socket, count, width, repeats):
             key = record["tool"], record["case"]
             assert receipts.setdefault(key, record["receipt_sha256"]) == record["receipt_sha256"]
     package = Path(sql_safety_executor.__file__).parent
-    files = ("core/queries.py", "core/results.py", "skills/tools.py", "database/sqlite.py", "database/mysql.py")
+    files = ("core/queries.py", "core/results.py", "skills/tools.py", "database/sqlite.py", "database/mysql.py",
+             "database/base.py", "database/execution.py", "config/models.py")
     return {"product_version": sql_safety_executor.__version__, "python": sys.version.split()[0], "db": db_version,
             "source_sha256": {f: sha256((package / f).read_bytes()).hexdigest() for f in files},
             "driver": "mysql" if socket else "sqlite", "sqlalchemy": version("SQLAlchemy"),
@@ -395,6 +417,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--mysql-basedir", type=Path)
+    parser.add_argument("--product", action="store_true", help="Compare configured batching with buffered reads")
     parser.add_argument("--rows", type=int, default=20000)
     parser.add_argument("--width", type=int, default=1536)
     parser.add_argument("--repeats", type=int, default=3)
@@ -404,7 +427,7 @@ if __name__ == "__main__":
     with TemporaryDirectory(prefix="read-resources-") as tmp:
         root = Path(tmp)
         with (mysql_server(root, args.mysql_basedir) if args.mysql_basedir else nullcontext()) as socket:
-            report = run(root, socket, args.rows, args.width, args.repeats)
+            report = run(root, socket, args.rows, args.width, args.repeats, product_only=args.product)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("x") as file:
         json.dump(report, file, indent=2)

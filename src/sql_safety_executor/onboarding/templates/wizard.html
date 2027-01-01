@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'unsafe-inline'; script-src 'sha256-FMQcIozYME+BNrhYdu4AcEiE/LAw39KbOoqUiK3zZUE='">
+<title>Connection setup · SQL Safety Executor</title>
+<style>
+:root{color-scheme:light;--ink:#183431;--sea:#006c5e;--quiet:#566b67;--line:#c7d4ce;--paper:#fff;--bg:#f2f5ef}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--bg);font:16px/1.5 system-ui,sans-serif}main{width:min(1170px,94%);margin:auto;padding:1.2rem 0 3rem}
+header,.row,.actions{display:flex;align-items:center;justify-content:space-between;gap:.85rem;flex-wrap:wrap}header{padding-bottom:.85rem;border-bottom:1px solid var(--line)}header b{font-size:.93rem;letter-spacing:.02em}
+h1{margin:1.4rem 0 .25rem;font-size:clamp(1.8rem,4vw,2.7rem);font-weight:690;line-height:1.2;letter-spacing:-.035em}h2{margin:0;font-weight:650;font-size:1.22rem}p{margin:.5em 0 .8em}.sub{max-width:66ch;color:var(--quiet)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;align-items:start;margin-top:1.6rem}
+section{border-radius:18px;background:white;border:1px solid var(--line);padding:clamp(.95rem,3vw,1.5rem);min-width:0}aside{min-width:0;position:sticky;top:.5rem}
+.pair{display:grid;grid-template-columns:1fr minmax(7rem,28%);gap:1rem}label{display:block;font-weight:610;margin-top:1rem;font-size:.94rem}small,.hint{display:block;color:var(--quiet);font-weight:420;font-size:.87rem;margin-top:.4rem}strong{font-weight:670}
+input,select,textarea,button{font:inherit;color:inherit;max-width:100%}input:not([type=checkbox]),textarea,select{display:block;width:100%;background:#fbfcfa;border:1px solid #a9bdb5;border-radius:8px;padding:.67em;margin-top:.36em;font-weight:420}
+textarea{resize:vertical;min-height:6rem}button{cursor:pointer;background:#fff;padding:.56em 1em;border-radius:.58rem;border:1px solid var(--line);font-weight:620;font-size:.9rem}button:hover{background:#e1eee8}button.primary{background:var(--sea);color:#fff;border-color:transparent}button.primary:disabled{opacity:.55;cursor:default}
+input:focus-visible,textarea:focus-visible,button:focus-visible,summary:focus-visible,select:focus-visible{outline:3px solid #d89931;outline-offset:3px}input[type=checkbox]{accent-color:var(--sea);margin-right:.5rem}details{margin-top:1.1rem;border-top:1px solid var(--line);padding-top:1rem}summary{cursor:pointer;font-weight:630}
+code,pre{font: .9rem/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere;white-space:pre-wrap}pre{padding:1rem;border-radius:.78rem;background:#112f2e;color:#d2f1e6;min-height:13em;max-height:53vh;overflow:auto;tab-size:2}
+.badge{display:inline-block;background:#e0f1e9;color:#006052;letter-spacing:.02em;padding:.22rem .63rem;border-radius:30px;font-size:.82rem;font-weight:650}
+[role=status]{font-size:.94rem;overflow-wrap:anywhere;margin-block:.8rem 0;color:var(--quiet)}[role=status][data-error=true]{color:#972b16}
+.check{background:#fbfcfa;padding:1rem;margin-top:1rem;border-left:4px solid var(--sea);border-radius:0 .65rem .65rem 0}
+.check code{display:block;border-radius:4px;color:var(--sea);padding:.4rem 0;user-select:all}#path{overflow-wrap:anywhere}section span{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+@media(max-width:800px){.grid{grid-template-columns:1fr}aside{position:static}}@media(max-width:445px){.pair{grid-template-columns:1fr;gap:0}.actions>button{width:100%}.row{gap:.4rem}pre{font-size:.81rem}}
+@media print{header button,form,.actions{display:none}aside{position:static}.grid{display:block}pre{max-height:none}}
+</style>
+</head>
+<body><main>
+<header><b>SQL Safety Executor <span aria-hidden="true">　/　</span> <span data-t="setup"></span></b><div class="row"><span class="badge" data-t="offline"></span><button id="language" type="button">中文</button></div></header>
+<h1 data-t="title"></h1>
+<p class="sub" data-t="intro"></p>
+<noscript>Enable JavaScript for the local preview or use the command line. 也可用命令行创建配置。<br><code>sql-safety-executor init sqlite --help</code></noscript>
+<div class="grid">
+<form autocomplete="off"><section>
+<div class="row"><h2 data-t="target"></h2><span class="badge" data-t="readonly"></span></div>
+<div class="pair">
+<label><span data-t="alias"></span><input id="alias" value="reporting" maxlength="64" required spellcheck="false"></label>
+<label><span data-t="engine"></span><select id="engine"><option value="sqlite">SQLite</option><option value="mysql">MySQL</option></select></label></div>
+<small data-t="aliasHelp"></small>
+<div id="sqlite">
+<label><span data-t="file"></span><input id="file" placeholder="/data/orders.db" spellcheck="false" required></label>
+<small data-t="fileHelp"></small>
+</div>
+<div id="mysql" hidden>
+<div class="pair"><label><span data-t="host"></span><input id="host" placeholder="127.0.0.1" spellcheck="false"></label>
+<label><span data-t="port"></span><input id="port" type="number" min="1" max="65535" value="3306"></label></div>
+<label><span data-t="schema"></span><input id="database" placeholder="analytics" spellcheck="false"></label>
+<label><span data-t="user"></span><input id="user" placeholder="report_reader" spellcheck="false"></label>
+<label><span data-t="env"></span><input id="env" value="REPORT_PASSWORD" spellcheck="false"></label>
+<small data-t="envHelp"></small>
+<label><span data-t="tls"></span><input id="ca" placeholder="/path/to/ca.pem" spellcheck="false"></label>
+<small data-t="tlsHelp"></small>
+</div>
+<label><span data-t="tables"></span><textarea id="tables" rows="3" placeholder="orders&#10;customers" spellcheck="false" required></textarea></label>
+<small data-t="tablesHelp"></small>
+<details id="extra"><summary data-t="advanced"></summary>
+<div class="pair"><label><span data-t="limit"></span><input id="limit" type="number" min="1" max="10000" value="100"></label>
+<label><span data-t="timeout"></span><input id="timeout" type="number" min="1" max="600" value="30"></label></div>
+<label><input id="apps" type="checkbox"><span data-t="cards"></span></label>
+<small data-t="appsHelp"></small>
+</details>
+</section></form>
+<aside>
+<section>
+<div class="row"><h2 data-t="preview"></h2><code>server.toml</code></div>
+<pre id="output" tabindex="0" aria-label="TOML" dir="ltr"></pre>
+<div class="actions"><button id="reset" type="button" data-t="reset"></button>
+<button type="button" id="save" class="primary" data-t="save" disabled></button></div>
+<p id="status" role="status"></p>
+</section>
+<div class="check"><h2 data-t="finish"></h2><p data-t="check"></p>
+<code id="command" dir="ltr">sql-safety-executor config check --config server.toml</code>
+<code id="doctor" dir="ltr">sql-safety-executor doctor sqlite</code>
+<small data-t="after"></small></div>
+</aside></div></main>
+<script>
+'use strict';
+const words={
+setup:['Setup','连接配置'],offline:['Offline · no upload','仅在本机生成'],title:['Create a read-only connection','创建只读连接'],
+intro:['Use one editable file. This form never opens a database or modifies your Host. Keep credentials out of it.','只需一份可手动编辑的文件。页面不会打开数据库，也不会改动客户端。请勿输入真实密码。'],
+readonly:['Selected tables only','仅读指定表'],target:['1. Choose a database','1. 选择数据库'],alias:['Connection alias','连接别名'],engine:['Engine','类型'],
+aliasHelp:['Start with a lowercase letter. Use up to 64 lowercase letters, digits or underscores.','以小写字母开头，限小写字母、数字和下划线，最多 64 个字符。'],
+file:['Path to an existing database','已有数据库的路径'],fileHelp:['Use a full path as seen by the service. Relative paths start at server.toml. Verify the file before starting the service.','使用服务进程看到的完整路径。相对路径从 server.toml 所在目录起算。启动前确认数据库文件存在。'],
+host:['MySQL host','MySQL 主机'],port:['Port','端口'],schema:['Database name','数据库名'],user:['Read-only database user','只读账号'],
+env:['Password variable name','密码环境变量名'],envHelp:['Supply its value separately in the CLI and Host environments. Never enter the value here.','分别在终端和客户端环境设置变量的值。此处只写变量名。'],
+tls:['CA certificate path (optional)','CA 证书路径（可选）'],tlsHelp:['Add a CA file to request certificate and hostname checks. Use a hostname matching the certificate.','如需验证服务器证书和主机名，请填写 CA 路径，并使用与证书匹配的主机名。'],
+tables:['Readable tables or views','允许读取的表或视图'],tablesHelp:['One explicit name per line. No wildcards. Use the full reference format in the manual for names containing literal dots.','每行一个确切名称，不接受通配符。名称本身含点号时，请按手册使用分段的关系声明。'],
+advanced:['Limits and result cards','限制与结果卡片'],limit:['Returned rows','返回行数'],timeout:['Seconds','查询秒数'],
+cards:['Enable result cards for compatible Hosts','为支持的客户端启用结果卡片'],appsHelp:['Check whether your Host supports MCP Apps. Connection settings take effect in a new process.','先检查客户端是否支持 MCP Apps。改动需要启动新进程才能生效。'],
+preview:['2. Review the draft','2. 检查草稿'],reset:['Clear form','清空表单'],save:['Save server.toml','保存 server.toml'],
+pending:['Complete the required fields to see your draft.','填写必填项后显示草稿。'],badAlias:['Check the connection alias.','请检查连接别名。'],
+badValue:['Enter all required settings and one or more table names without control characters or wildcards.','请填写必要信息和至少一个表名。内容不能包含控制字符，表名不接受通配符。'],
+badNumber:['Check the port, row limit (1–10,000) and timeout (1–600).','请检查端口、行数（1–10,000）和超时（1–600 秒）。'],
+badEnv:['Use the name of an environment variable.','请填写环境变量名。'],
+ready:['Draft only. The CLI performs the authoritative validation. Store the file in a private directory.','这是一份草稿。请保存在私有目录中，并以命令行校验结果为准。'],
+finish:['3. Validate the file','3. 验证文件'],check:['Open a terminal in the folder containing the saved file.','在文件所在的目录打开终端，依次执行。'],
+after:['A successful check validates the settings. Then use config host and verify one known result from your own client.','校验通过后，用 config host 生成客户端配置。再从实际客户端核对一项已知结果。']};
+const el=id=>document.getElementById(id);
+let lang=navigator.language.toLowerCase().startsWith('zh')?1:0;
+const t=k=>words[k][lang];
+const value=id=>el(id).value.trim();
+const pretty=x=>JSON.stringify(x);
+function build(){
+ const alias=value('alias'), engine=value('engine'), sqlite=engine==='sqlite';
+ const tables=[...new Set(value('tables').split('\n').map(x=>x.trim()).filter(Boolean))];
+ for(const id of ['sqlite','mysql','doctor'])el(id).hidden=id==='mysql'?sqlite:!sqlite;
+ if(!/^[a-z][a-z0-9_]{0,63}$/.test(alias))return 'badAlias';
+ const required=sqlite?['file']:['host','database','user','env'];
+ if(!tables.length||tables.some(x=>x.includes('*'))||required.some(x=>!value(x))||
+ [...tables,...required.map(value),sqlite?'':value('ca')].some(x=>/[\x00-\x1f\x7f]/.test(x)))return 'badValue';
+ if(!sqlite&&!/^[A-Za-z_][A-Za-z0-9_]*$/.test(value('env')))return 'badEnv';
+ if(!['limit','timeout',...(sqlite?[]:['port'])].every(x=>value(x)&&el(x).validity.valid))return 'badNumber';
+ const lines=['schema_version = 1','layout = "single"','', '[connections.'+alias+']',
+  'type = '+pretty(engine),'read.mode = "allowlist"','read.tables = '+pretty(tables)];
+ if(sqlite)lines.push('sqlite.path = '+pretty(value('file')));
+ else {
+  for(const id of ['host','database','user'])lines.push('mysql.'+id+' = '+pretty(value(id)));
+  lines.push('mysql.port = '+Number(value('port')),'mysql.password.env = '+pretty(value('env')));
+  if(value('ca'))lines.push('mysql.tls_ca = '+pretty(value('ca')));
+ }
+ if(Number(value('timeout'))!==30)lines.push('timeouts.query_seconds = '+Number(value('timeout')));
+ if(Number(value('limit'))!==100)lines.push('','[limits]','result_rows = '+Number(value('limit')));
+ if(el('apps').checked)lines.push('','[apps]','enabled = true');
+ el('output').textContent=lines.join('\n')+'\n';
+ return 'ready';
+}
+function update(){
+ el('output').textContent=t('pending');
+ const code=build();
+ el('save').disabled=code!=='ready';
+ el('status').textContent=t(code);
+ el('status').dataset.error=String(code!=='ready');
+}
+function translate(){
+ document.documentElement.lang=lang?'zh-Hans':'en';
+ el('language').textContent=lang?'English':'中文';
+ for(const item of document.querySelectorAll('[data-t]'))item.textContent=t(item.dataset.t);
+ update();
+}
+el('language').addEventListener('click',()=>{lang=1-lang;translate()});
+const form=document.querySelector('form');
+form.addEventListener('submit',e=>e.preventDefault());
+form.addEventListener('input',update);
+el('reset').addEventListener('click',()=>{form.reset();update()});
+el('save').addEventListener('click',()=>{
+ update();
+ if(el('save').disabled)return;
+ const link=document.createElement('a');
+ link.href=URL.createObjectURL(new Blob([el('output').textContent],{type:'text/plain;charset=utf-8'}));
+ link.download='server.toml';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000);
+});
+translate();
+</script>
+</body>
+</html>

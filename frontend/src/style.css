@@ -23,6 +23,8 @@
   font: 1rem / 1.45 var(--font-sans, system-ui, sans-serif);
 }
 
+#metric-note, #empty-note { overflow-wrap: anywhere; margin: .4em 0; }
+#empty-note { font-weight: 600; }
 :root[data-theme="light"] {
   color-scheme: light;
 }

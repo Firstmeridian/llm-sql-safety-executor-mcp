@@ -2,7 +2,7 @@
 
 English | [中文](REFACTORING_LOG_ZH.md)
 
-Created December 2, 2025. Updated January 1, 2027.
+Created December 2, 2025. Updated January 2, 2027.
 
 ## Overview
 
@@ -11,6 +11,12 @@ This log records refactoring, design decisions, trade-offs and validation from t
 Commit `d26c439` records the v3.8.2 sqlparse retirement and release-input fingerprints. Commit `631e0a5` records the v3.8.3 Apps work. Subsequent commits through `d259cf0` record the SQLite aggregate fixes and runtime floor. Version 3.8.4 groups the FTS5 work tested in successive v3.8.3 development builds. Each validation result belongs to the build and runtime named in its report.
 
 The project is not formally released. Prefer a simpler supported design over hypothetical historical callers, and propose material compatibility changes for the maintainer's decision. The present Legacy protocol path is a measured workaround for the actual Host, not an old-package/SDK compatibility promise. Both language editions should track current decisions without overwriting sealed evidence.
+
+## v3.9.0b1 · Simplify setup and verify delivery (January 2, 2027)
+
+- A seven-line read-only configuration and an offline form use the same final loader as split files, CLI checks and proposals. The optional [maintenance workspace](docs/guides/WORKSPACE.md) binds time-limited approval to a baseline and a proposed revision. Operators manage snapshots, rollbacks and client reconnects. A shared OS account cannot prove independent human review.
+- Queries and Query Skills can fetch batches. Buffering remains the default. Wide rows used less peak memory on both engines. Some narrow reads took longer and all rows still had to be consumed. The sample report and Viewer clarify signed amounts and empty periods. The [validation report](docs/validation/v3.9/V3_9_0B1_ZH.html) distinguishes scripted checks, temporary clients and outstanding human trials.
+- Measure discovery, report visibility, grouping, stopping and answer quality separately. Changing unseen text cannot help a request. [Paired trials](docs/validation/v3.9/reader/pairs.html) support trying an optional reminder about what one row represents. Keep tool choice and historical scoring intact. The manual PyPI workflow defaults to rehearsal. No upload occurred.
 
 ## Unreleased · Trace delivery from the first read to the answer (January 1, 2027)
 

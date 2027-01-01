@@ -6,6 +6,8 @@
 
 **建议保留精确总数，单独评审 SQLite 分批读取。** 在本次 2 万行宽表上，分批读取和提前停止都把 Python 服务进程峰值 RSS 从 136.6 MiB 降到约 70 MiB。两者返回的 10 行数据、顺序和截断原因都与全取一致。分批读取仍读完整个结果集，完整回执与全取一致。提前停止只取 101 行，回执中的 `total_rows` 为 `null`。单个超长字段仍需单独处理。实验没有修改产品默认值或增加配置项。
 
+> **后续进展**　b1 已在两种数据库上提供可选 `limits.read_batch_rows`，保留精确总行数。[第三阶段安装包实测](V3_9_0B1_ZH.md#数据库与资源)单列收益和反例，本文数字仍属于原快照。
+
 ## 实验范围
 
 用真实的 [query](../../../src/sql_safety_executor/core/queries.py) 和 [execute_query_skill](../../../src/sql_safety_executor/skills/tools.py) 应用层入口，包含策略、Skill 目录、参数绑定、就绪检查、结果编码和 Skill 审计。每次测量使用新的 Python 子进程，先执行常量查询，再给业务调用计时。不含进程启动、stdio、Host 传输和模型。所有数据库、配置和 Skill 都来自新建的临时目录。

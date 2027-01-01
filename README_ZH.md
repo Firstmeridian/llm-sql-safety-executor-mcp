@@ -1,6 +1,6 @@
 # 面向 AI Agent 的数据库安全访问入口 - MCP 服务
 
-![Version](https://img.shields.io/badge/version-3.9.0a1-blue)
+![Version](https://img.shields.io/badge/version-3.9.0b1-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Python](https://img.shields.io/badge/python-3.12+-blue?logo=python)
 ![MCP](https://img.shields.io/badge/MCP-Protocol-orange)
@@ -8,7 +8,7 @@
 
 [English](README.md) | 中文
 
-**v3.9.0a1 预览版**　从本地 wheel 或本分支开始，[安装并取得第一份月报](docs/guides/FIRST_USE_ZH.md)。无需手写 TOML、配置真实数据库或修改已有客户端。此版本尚未发布至 PyPI。已有部署请看[迁移与回退](docs/releases/RELEASE_NOTES_v3_9.md)。
+**v3.9.0b1 预览版**　从本地 wheel 或本分支开始，[安装并取得第一份月报](docs/guides/FIRST_USE_ZH.md)。无需手写 TOML、配置真实数据库或修改已有客户端。此版本尚未发布至 PyPI。已有部署请看[迁移与回退](docs/releases/RELEASE_NOTES_v3_9.md)。
 
 > [介绍](#介绍) | 
 > [快速开始](#快速开始) | 
@@ -512,7 +512,7 @@ Agent **既是决策者又是执行者**，安全保障依赖于：
 
 ### 安装包自带的只读月报
 
-已安装 3.9.0a1 时，在有写入权限的目录运行以下命令。请使用新的目录名。终端命令是 `sql-safety-executor`，也可以用包名 `llm-sql-safety-executor-mcp`。
+已安装 3.9.0b1 时，在有写入权限的目录运行以下命令。请使用新的目录名。终端命令是 `sql-safety-executor`，也可以用包名 `llm-sql-safety-executor-mcp`。
 
 **任一步失败就停。** 如果 `my-demo` 已存在，换个新名字并同步修改下列路径，避免把原有数据库接入客户端。PowerShell 7 以前请去掉每行末尾的 `&&`，逐条运行，确认 `$LASTEXITCODE` 为 0 才继续。
 
@@ -688,6 +688,11 @@ python3 -m venv .venv-autogen
 - 保存后重新连接，在 Host 中调用 `list_connections`。采用示例库时，可[核对 5 行订单](#vscode-stdio)来验证实际进程。
 
 ## 配置
+
+**首次配置只读连接**时，可以为 `init sqlite` 或 `init mysql` 加上 `--single-file`，直接编辑一份 TOML。也可以运行 `sql-safety-executor config wizard --output setup.html`，在本地浏览器填写表单。保存后运行 `sql-safety-executor config check --config server.toml`。[单文件、离线表单与变更审核](docs/guides/WORKSPACE_ZH.md)共用同一套配置加载和校验逻辑。
+
+已有分文件配置可继续使用。普通读者无需启动管理服务。可选的独立 stdio 管理服务能为专用工作区提交限定设置或 SELECT 报表提案，由本地维护者逐项审核批准。发布后的快照在读服务下次启动时生效。
+
 
 v3.8 将原 `.env` 配置拆为三份 TOML。旧文件保留作迁移参考，服务不再自动加载它，也不再读取 `DB_*` / `SKILLS_*` 作为配置覆盖。每份文件声明 `schema_version = 1`；未知字段、错误类型、负数限额和越界令牌配置会在启动时拒绝。
 
@@ -957,6 +962,12 @@ SQLite 初始化拒绝覆盖已有文件。公开[写入模板](config/examples/
 公共模板见 [mcp_config.json](mcp_config.json)。本地可采用 `config/*.toml`、`config/secrets/` 和 `mcp_config.local.json`，均被 Git 忽略；不要提交真实凭据。完整逐字段迁移、默认值、SDK 导入表和切换/回退步骤见 [配置指南](docs/guides/CONFIGURATION_ZH.md)。先检查 TOML、停止旧进程，再使用新依赖与入口启动；回退也须同步恢复代码、依赖和配置。
 
 ## 更新日志
+
+### v3.9.0b1 预览 · 配置与报表交付
+
+- 新连接可以使用[单文件配置或离线表单](docs/guides/WORKSPACE_ZH.md)，也可试用经独立审核的工作区。原部署无需转换。
+- 月报示例说明退款、金额缺失及空月的含义。见 [Agent 如何选择和交付报表](docs/guides/AGENT_BENCHMARK_ZH.md)。
+- 为 query 和 Query Skill 设置 `limits.read_batch_rows` 为 1–4096 可分批取数。默认值 0 保留原行为。仍读取并统计所有行，请用 SQL 限定范围，并设置有限的返回上限。
 
 ### v3.9.0a1 只读首用、显式发布控制和诊断
 

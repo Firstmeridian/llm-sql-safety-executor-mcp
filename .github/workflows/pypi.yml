@@ -1,0 +1,87 @@
+name: Prepare a Python release
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Rehearse builds and installs, or publish an approved tag
+        required: true
+        default: rehearse
+        type: choice
+        options: [rehearse, publish]
+      version:
+        description: Exact version in pyproject.toml, without v
+        required: true
+        type: string
+      commit:
+        description: Full 40-character commit SHA of the reviewed revision
+        required: true
+        type: string
+
+permissions:
+  contents: read
+concurrency:
+  group: python-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Bind the package to the reviewed commit and version
+        env:
+          EXPECTED_VERSION: ${{ inputs.version }}
+          EXPECTED_COMMIT: ${{ inputs.commit }}
+          RELEASE_MODE: ${{ inputs.mode }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -B scripts/validation/release_target.py
+      - uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4 # v10.1.0
+        with:
+          version: '0.12.19'
+          enable-cache: false
+      - name: Rehearse exactly the distributions to be shipped
+        run: |
+          uv python install --no-bin --no-registry cpython-3.12.14-linux-x86_64-gnu
+          export UV_PYTHON="$(uv python find --managed-python cpython-3.12.14-linux-x86_64-gnu)"
+          uv lock --check
+          uv build
+          "$UV_PYTHON" -B -m scripts.validation.distribution
+          uv venv --python "$UV_PYTHON" "$RUNNER_TEMP/install"
+          uv pip install --python "$RUNNER_TEMP/install/bin/python" dist/*.whl
+          "$RUNNER_TEMP/install/bin/python" -BI scripts/verify_installed.py
+          uv publish --dry-run --trusted-publishing never --no-config dist/*.whl dist/*.tar.gz
+          (cd dist && sha256sum *.whl *.tar.gz > SHA256SUMS)
+          cat dist/SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reviewed-distributions
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    if: inputs.mode == 'publish' && github.ref_type == 'tag' && github.ref_name == format('v{0}', inputs.version) && github.sha == inputs.commit
+    needs: build
+    environment: pypi
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: reviewed-distributions
+          path: dist
+      - uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4 # v10.1.0
+        with:
+          version: '0.12.19'
+          enable-cache: false
+      - name: Publish the verified pair using the pypi trusted publisher
+        run: |
+          cd dist
+          sha256sum --check --strict SHA256SUMS
+          sha256sum *.whl *.tar.gz | cmp SHA256SUMS -
+          uv publish --no-config --trusted-publishing always *.whl *.tar.gz

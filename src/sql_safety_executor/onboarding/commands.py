@@ -27,6 +27,7 @@ def register(commands, doctors) -> None:
         p.add_argument("--dir", type=Path, required=True, help="New directory under an existing parent")
         _json_option(p)
         if target != "demo":
+            p.add_argument("--single-file", action="store_true", help="Save one editable standalone server.toml")
             p.add_argument("--alias", default="reporting")
             p.add_argument("--table", action="append", required=True, help="Allowed table or view (repeatable)")
             p.add_argument("--database", type=Path if target == "sqlite" else str, required=True)
@@ -59,6 +60,8 @@ def register(commands, doctors) -> None:
                              help="Client entry name (default: %(default)s), separate from the database alias")
             sub.add_argument("--codex-required", action="store_true",
                              help="Codex only: wait up to 90s for this server and fail startup if unavailable")
+    wizard = actions.add_parser("wizard", help="Write an offline settings form. No configuration or network access.")
+    wizard.add_argument("--output", required=True, type=Path, help="New HTML file")
     schema = actions.add_parser("schema", help="Print a JSON Schema for editor completion")
     schema.add_argument("file", choices=SCHEMAS)
 
@@ -73,6 +76,17 @@ def _run(args) -> dict | None:
     if args.command == "doctor":
         from .verify import verify_demo
         return verify_demo(args.dir)
+    if args.action == "wizard":
+        from importlib.resources import files
+        source = files(__package__).joinpath("templates/wizard.html")
+        try:
+            with args.output.open("xb") as dest:
+                dest.write(source.read_bytes())
+        except FileExistsError:
+            raise ConfigError.at(args.output, "output", "destination_exists") from None
+        print("Open locally:", args.output.absolute())
+        print("Review your TOML, then run config check --config PATH.")
+        return None
     if args.action == "schema":
         print(json.dumps(SCHEMAS[args.file].model_json_schema(), indent=2))
         return None

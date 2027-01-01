@@ -1,12 +1,12 @@
 # 从安装到第一份月报
 
-[English](FIRST_USE.md) · [配置参考](CONFIGURATION_ZH.md) · [版本说明](../releases/RELEASE_NOTES_v3_9.md)
+[English](FIRST_USE.md) · [配置参考](CONFIGURATION_ZH.md) · [版本说明](../releases/RELEASE_NOTES_v3_9.md) · [首次试用记录表](../validation/v3.9/FIRST_RUN.html) · [版本与回退](WORKSPACE_ZH.md#3-升级与退回旧版本)
 
 **第一次试用只需要一个安装环境和一个新目录。** 演示使用合成订单，自动生成 TOML、数据库和月报。无需准备数据库账号、Node.js 或 Docker。约定的验收结果是一月 5 笔订单、收入 1,709.93，二月成功返回空表。
 
 ## 1. 选一种安装方式
 
-本页针对 **3.9.0a1 试用版**。请从明确的候选提交构建，或取得维护者提供的 wheel，先核对来源和 SHA-256。不要假设默认分支或 PyPI 已有这一版。示例命令在新的可写目录执行，已有部署继续保留。
+本页针对 **3.9.0b1 试用版**。请从明确的候选提交构建，或取得维护者提供的 wheel，先核对来源和 SHA-256。不要假设默认分支或 PyPI 已有这一版。示例命令在新的可写目录执行，已有部署继续保留。
 
 | 已有条件 | 选哪条路 | 自己要管理什么 |
 |---|---|---|
@@ -21,7 +21,7 @@
 ### A · 本地 wheel + uv
 
 ```sh
-uv tool install --managed-python --python 3.12.14 ./llm_sql_safety_executor_mcp-3.9.0a1-py3-none-any.whl
+uv tool install --managed-python --python 3.12.14 ./llm_sql_safety_executor_mcp-3.9.0b1-py3-none-any.whl
 uv tool dir --bin
 sql-safety-executor --version
 ```
@@ -30,12 +30,12 @@ sql-safety-executor --version
 
 ### B · 指定源码 + uv
 
-以下固定到[本次验收的产品代码](https://github.com/Firstmeridian/llm-sql-safety-executor-mcp/commit/9d98ad11365baff697afbce2c5b3211145fff579)。新建检出，逐行确认成功后再继续。若已在对应的独立检出中，可跳过前三行。保留当前文档页，后续补入的评测记录在更新的提交中。
+以下固定到[本次验收的产品代码](https://github.com/Firstmeridian/llm-sql-safety-executor-mcp/commit/64e5c92d3677574bdadb188dec98e21dee9834e8)。新建检出，逐行确认成功后再继续。若已在对应的独立检出中，可跳过前三行。保留当前文档页，后续补入的评测记录在更新的提交中。
 
 ```sh
 git clone https://github.com/Firstmeridian/llm-sql-safety-executor-mcp.git sql-mcp
 cd sql-mcp
-git switch --detach 9d98ad11365baff697afbce2c5b3211145fff579
+git switch --detach 64e5c92d3677574bdadb188dec98e21dee9834e8
 UV_PROJECT_ENVIRONMENT="$PWD/.venv-trial" uv sync --locked --managed-python --python 3.12.14 --no-dev --no-editable
 . .venv-trial/bin/activate
 ```
@@ -55,7 +55,7 @@ uv sync --locked --managed-python --python 3.12.14 --no-dev --no-editable
 ```sh
 python3 -m venv .venv-trial
 . .venv-trial/bin/activate
-python -m pip install ./llm_sql_safety_executor_mcp-3.9.0a1-py3-none-any.whl
+python -m pip install ./llm_sql_safety_executor_mcp-3.9.0b1-py3-none-any.whl
 python -m pip check
 ```
 
@@ -65,7 +65,7 @@ Windows PowerShell 可用 `py -3.12 -m venv .venv-trial` 创建，或指定已�
 
 ```sh
 python -m pip install --no-index --find-links=wheelhouse --require-hashes -r runtime.txt
-python -m pip install --no-index --no-deps wheelhouse/llm_sql_safety_executor_mcp-3.9.0a1-py3-none-any.whl
+python -m pip install --no-index --no-deps wheelhouse/llm_sql_safety_executor_mcp-3.9.0b1-py3-none-any.whl
 python -m pip check
 ```
 
@@ -86,7 +86,7 @@ Windows PowerShell 可用 `New-Item -ItemType Directory -Path "$HOME\sql-mcp-tri
 sql-safety-executor --version
 ```
 
-版本应为 `3.9.0a1`。命令名也可用 `llm-sql-safety-executor-mcp`。选择特定环境时，后续命令均可改用该环境的绝对路径，例如 `"/path to/venv/bin/python" -I -m sql_safety_executor --version`。PowerShell 示例为 `& 'C:\trial env\Scripts\python.exe' -I -m sql_safety_executor --version`。
+版本应为 `3.9.0b1`。命令名也可用 `llm-sql-safety-executor-mcp`。选择特定环境时，后续命令均可改用该环境的绝对路径，例如 `"/path to/venv/bin/python" -I -m sql_safety_executor --version`。PowerShell 示例为 `& 'C:\trial env\Scripts\python.exe' -I -m sql_safety_executor --version`。
 
 **逐条执行，失败即停。** 如果 `init` 返回 `destination_exists`，另选一个新目录。原目录可能连接另一套数据库。只使用本次创建成功后打印的路径和命令。PowerShell 7 以前不支持下文的 `&&`，请逐行去掉末尾的 `&&`，每次检查 `$LASTEXITCODE` 为 0 后再继续。
 
@@ -147,8 +147,12 @@ sql-safety-executor config host --config my-demo/server.toml --format codex --co
 
 **已有固定报表时，直接告诉 Agent 要用哪份。** 先确认报表的统计口径符合需求。例如这份月报把金额未知的订单计入笔数，但只用已知金额算均价。一次[十二月对照试验](../validation/v3.9/V3_9_0A1_ZH.md#daily-routing)发现，明确指定报表有助于一个受测模型交付正确结果。其他报表仍需核对参数、数据范围与回执。
 
+**自然提问时，可加一句提醒。** “取数前先明确每一行代表什么，时间戳需要合并还是保留，哪些日期应出现。保留指定的数据来源。回答前按这个定义再核对一遍。” 例如，同一天有三笔订单，日报应只有一行，逐笔明细则应有三行。若有指定报表，仍要遵守来源要求。[查看配对试验](../validation/v3.9/reader/pairs.html)。
+
 <a id="mysql"></a>
 ## 4. 接入自己的数据库
+
+**只想编辑一份文件？** 给下方的初始化命令加 `--single-file`，或执行 `sql-safety-executor config wizard --output setup.html` 打开离线表单。先保留旧目录，再在新配置上验证。见[七行 TOML 示例与可选维护流程](WORKSPACE_ZH.md)。
 
 每个示例都在独立新目录生成两份只读配置。将文件名、主机、账号、表名换成自己的值。多张表可重复传入 `--table`。使用 MySQL 时，先在本地通过受信任的密钥管理方式给当前进程和客户端提供 `REPORT_DB_PASS`。这里只传变量名。
 

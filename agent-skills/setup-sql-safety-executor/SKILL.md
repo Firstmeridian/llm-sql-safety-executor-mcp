@@ -26,7 +26,9 @@ If `local_signalling_restricted` is returned, the temporary server has not start
 
 ## Connect an existing database only when requested
 
-Use a separate new directory. Get the intended alias, database and allowed read tables from the user. Never broaden this list for convenience. Use `init sqlite --help` or `init mysql --help` to inspect current flags. Use an existing SQLite file or a MySQL read-only account. For MySQL have the user provide the password through a named environment variable outside chat, with the intended port and trusted CA if required. Pass only the variable name. Do not import a user's Mutation Skill or enable publishing. Run `config check --config <server.toml> --json` offline. When replacing an existing setup, review `config plan --baseline <old-server.toml> --config <new-server.toml> --json` with the user. A valid file leaves connectivity and live settings unverified.
+Use a separate new directory. With v3.9.0b1 or newer, if the user prefers manual editing, add `--single-file` to the SQLite or MySQL initializer. Alternatively, offer `config wizard --output <new-file.html>` for an offline form. Validate the actual saved TOML with the installed CLI. Do not start a maintenance server or change a live workspace as part of setup.
+
+Get the intended alias, database and allowed read tables from the user. Never broaden this list for convenience. Use `init sqlite --help` or `init mysql --help` to inspect current flags. Use an existing SQLite file or a MySQL read-only account. For MySQL have the user provide the password through a named environment variable outside chat, with the intended port and trusted CA if required. Pass only the variable name. Do not import a user's Mutation Skill or enable publishing. Run `config check --config <server.toml> --json` offline. When replacing an existing setup, review `config plan --baseline <old-server.toml> --config <new-server.toml> --json` with the user. A valid file leaves connectivity and live settings unverified.
 
 ## Hand off to a client
 

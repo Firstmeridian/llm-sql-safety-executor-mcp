@@ -7,7 +7,7 @@ from .outcomes import MetadataQueryError
 from .errors import DatabaseQueryError
 from .relations import ReadRelation, RelationReference, SQLiteJSONNameObservation, render_relation
 from .semantics import DialectContext, mysql_modes
-from .execution import operation_scope
+from .execution import ReadBatch, operation_scope
 
 logger = logging.getLogger(__name__)
 
@@ -38,10 +38,12 @@ class DatabaseAdapter(ABC):
         """Return the context enforced on actual execution connections."""
         return self.analysis_context
 
-    def execute_read(self, sql: str, timeout: int | float | None = None, params: dict | None = None, *, policy=None, analysis=None) -> list:
+    def execute_read(self, sql: str, timeout: int | float | None = None, params: dict | None = None, *, policy=None, analysis=None, _batch: ReadBatch | None = None) -> list:
         """Execution boundary for policy-approved original SQL and parameters."""
         with operation_scope("read", analysis):
             arguments = {}
+            if _batch is not None:
+                arguments["_batch"] = _batch
             if timeout is not None:
                 arguments["timeout"] = timeout
             if params is not None:

@@ -1,6 +1,12 @@
-# v3.9.0a1 TOML 配置及迁移契约
+# v3.9.0b1 TOML 配置及迁移契约
 
 初次安装或接入已有数据库，请先看[首次使用](FIRST_USE_ZH.md)。已有 TOML 部署可继续使用 `schema_version = 1`。本版新增的 [Skill 发布开关](#skill-publication)和 [MySQL 端口与证书校验](#mysql-endpoint)均可省略。
+
+## 选择布局和读取方式
+
+- 新用户可先看[单文件示例](WORKSPACE_ZH.md)。配置顶层声明 `layout = "single"`，直接填写 `[connections.别名]`，不要同时提供 `[files]`。单一别名自动作为默认连接，多个别名显式设置 `server.default_connection`。单文件内启用 Skill 时，需声明 `[skills.publication]`，即使只留空表。省略 `layout` 的连接子文件不能作为独立入口。保留原有分文件配置。
+- 离线表单只生成一份新的只读配置。保存后执行 `config check` 和 `config plan`。独立维护工作区可由受信任的客户端提案，限定设置或 Query Skill。必须在本地明确批准，读进程下次启动才采用。它与运行时的 `reload_skills` 有不同的目标和生效时机。
+- `[limits]` 的 `read_batch_rows` 默认为 0，保留原读取方式。设为 1 至 4096 的整数时，普通查询和 Query Skill 从 SQLite 游标或 MySQL 流式游标分批读取。仍扫描并检查所有行，精确统计 `total_rows`，返回内容受 `result_rows` 和 `result_chars` 约束。单个大字段、数据库端排序及服务器发送量不受批大小保证。窄行可能更慢。建议在副本上从 128 开始对照峰值内存、耗时和回执，再决定是否启用。[实测与限制](../validation/v3.9/V3_9_0B1_ZH.md#数据库与资源)
 
 ## 离线审阅配置
 
@@ -37,7 +43,7 @@ sql-safety-executor config host --config /new/server.toml --format codex
 使用 `init` 时，请在已有父目录下指定一个新目录，空目录也不能复用。
 
 - `init demo` 创建独立的 SQLite 月报示例，只允许读取 `orders`，启用一个 Query Skill，关闭两类发布和写入。`doctor demo` 会为原样示例启动临时 MCP 进程。自定义配置请另存，用 `config check` 审阅。
-- `init sqlite` 和 `init mysql` 只生成主文件和连接文件，不启用 Skills 或写入。为每个允许读取的表或视图分别传入 `--table`。前者要求已有文件但不打开它，后者要求密码变量已设置，不连接远端。
+- `init sqlite` 和 `init mysql` 默认生成主文件和连接文件。加 `--single-file` 只生成一份 `server.toml`，不启用 Skills 或写入。为每个允许读取的表或视图分别传入 `--table`。前者要求已有文件但不打开它，后者要求密码变量已设置，不连接远端。
 
 在源码目录之外创建试用和部署配置。初始化返回实际解析到的配置路径，Host 片段保留虚拟环境中的 Python 路径。管道中的管理命令输出使用 UTF-8。`doctor sqlite --json` 在缺少 sqlite3 扩展时返回 `sqlite_import_failed`。只接 MySQL 时仍可独立核对配置。
 
@@ -47,7 +53,7 @@ sql-safety-executor config host --config /new/server.toml --format codex
 
 三文件各有顶层 `schema_version = 1`，由 `tomllib` 解析、严格 Pydantic 模型校验。禁止未知字段、字符串布尔值、字符串数字、负数限额和越界令牌配置；不再静默回落。TOML 重复键/重复连接声明直接报错。别名必须符合 `[a-z][a-z0-9_]{0,63}`，不接受声明重复大小写别名。
 
-`server.toml` 必须引用 `files.connections`。可省略 `files.skills`，此时 Skills 关闭；显式引用文件缺失或无效始终报错。`server.default_connection` 必填且必须存在。请求中的未知目标不回退；省略 `connection_id` 才使用默认连接。
+分文件模式的 `server.toml` 必须引用 `files.connections`。可省略 `files.skills`，此时 Skills 关闭；显式引用文件缺失或无效始终报错。`server.default_connection` 必填且必须存在。请求中的未知目标不回退；省略 `connection_id` 才使用默认连接。
 
 每个配置内路径相对于它的声明文件解析，包括子文件、SQLite、Skill、日志、审计、密钥和 CA 文件。CLI 主文件路径先解析为绝对路径。SQLite `:memory:` 保持特殊语义。模板复制到其他位置后，应同步调整路径。配置和密钥在 `load_config()` 时形成快照。启用的 Skill 定义、SQL 模板及允许加载的 Python 类在 `create_server()` 初始化时加载。可信 Python 代码自身仍可修改进程状态，目录边界不提供沙箱。
 
@@ -55,12 +61,12 @@ sql-safety-executor config host --config /new/server.toml --format codex
 
 ## Skill 发布开关
 
-在主文件引用的 `skills.toml` 中设置。两个开关对整个实例生效，只控制手动热加载。关闭发布后，启动时照常加载已启用的定义，现有读写授权和审批要求不变。
+在主文件引用的 `skills.toml` 或单文件的 `[skills.publication]` 中设置。两个开关对整个实例生效，只控制手动热加载。关闭发布后，启动时照常加载已启用的定义，现有读写授权和审批要求不变。
 
 | 配置 | `reload_skills` 的生效行为 |
 | --- | --- |
-| 未启用 Skills，或未引用 Skills 文件 | 不注册工具 |
-| 启用 Skills，省略整个 `[skills.publication]` 节 | `legacy` 模式，默认发布 Query。工具参数保留两类选项，未开启 `skills.mutation.enabled` 时请求发布 Mutation 返回 `mutation_reload_disabled` |
+| 未启用 Skills，或分文件模式未引用 Skills 文件 | 不注册工具 |
+| 分文件模式启用 Skills，省略整个 `[skills.publication]` 节 | `legacy` 模式，默认发布 Query。工具参数保留两类选项，未开启 `skills.mutation.enabled` 时请求发布 Mutation 返回 `mutation_reload_disabled` |
 | 启用 Skills，显式声明该节 | `explicit` 模式，未填写的开关均为 `false`。只暴露允许发布的类型。Mutation 还要求 `skills.mutation.enabled=true`。没有可发布的类型时不注册工具 |
 
 例如，保留现有执行权限，只允许发布 Query 时可写入以下设置。
@@ -159,7 +165,7 @@ idle_timeout_seconds = 1200
 
 从 v3.8.3 起，SQLite 后端要求 Host 实际启动 MCP 的 Python 加载 **SQLite 3.53.1 或以上**。Python 最低版本为 3.12。系统 `sqlite3` 命令和服务进程可能使用不同的库。安装服务包前可用候选解释器运行 `python -c "import sys, sqlite3; print(sys.executable, sqlite3.sqlite_version)"`。[Python 运行库版本说明](https://docs.python.org/3/library/sqlite3.html#sqlite3.sqlite_version)
 
-检查发生在 SQLite 别名取得连接时，早于访问数据库文件。低于下限时，受影响的工具结果返回 `sqlite_runtime_unsupported` 并给出实际版本和最低要求，连接诊断按别名报告失败。离线 `config check` 校验配置，混合部署仍可启动、列举连接并查询 MySQL 别名。仅使用 MySQL 时无需满足 SQLite 版本下限，从 v3.9.0a1 起，SQLite 适配器按需加载。模拟缺少 `_sqlite3` 扩展时，纯 MySQL 配置可加载，服务运行环境可启停。仍需在实际部署中验证客户端接入和业务查询。[CI 验收约定](../../scripts/validation/README.md#sqlite-authorizer-compatibility)
+检查发生在 SQLite 别名取得连接时，早于访问数据库文件。低于下限时，受影响的工具结果返回 `sqlite_runtime_unsupported` 并给出实际版本和最低要求，连接诊断按别名报告失败。离线 `config check` 校验配置，混合部署仍可启动、列举连接并查询 MySQL 别名。仅使用 MySQL 时无需满足 SQLite 版本下限，从 v3.9.0b1 起，SQLite 适配器按需加载。模拟缺少 `_sqlite3` 扩展时，纯 MySQL 配置可加载，服务运行环境可启停。仍需在实际部署中验证客户端接入和业务查询。[CI 验收约定](../../scripts/validation/README.md#sqlite-authorizer-compatibility)
 
 ### 选用独立解释器
 
@@ -212,7 +218,7 @@ python -m pip download --only-binary=:all: --no-deps --require-hashes -r dist/of
 
 ```bash
 python -m pip install --no-index --find-links=wheelhouse --require-hashes -r runtime.txt
-python -m pip install --no-index --no-deps wheelhouse/llm_sql_safety_executor_mcp-3.9.0a1-py3-none-any.whl
+python -m pip install --no-index --no-deps wheelhouse/llm_sql_safety_executor_mcp-3.9.0b1-py3-none-any.whl
 python -m pip check
 python -m sql_safety_executor doctor sqlite
 ```
@@ -229,7 +235,7 @@ python -m sql_safety_executor doctor sqlite
 $bundle = (Resolve-Path -LiteralPath '.\offline' -ErrorAction Stop).Path
 $house = Join-Path $bundle 'wheelhouse'
 $runtime = Join-Path $bundle 'runtime.txt'
-$wheel = Join-Path $house 'llm_sql_safety_executor_mcp-3.9.0a1-py3-none-any.whl'
+$wheel = Join-Path $house 'llm_sql_safety_executor_mcp-3.9.0b1-py3-none-any.whl'
 uv venv --offline --managed-python --python 3.12.14 .venv-mcp
 if ($LASTEXITCODE -ne 0) { throw '创建环境失败' }
 $python = (Resolve-Path -LiteralPath '.\.venv-mcp\Scripts\python.exe' -ErrorAction Stop).Path

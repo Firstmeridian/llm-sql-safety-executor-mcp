@@ -1,7 +1,11 @@
 ---
 name: sample-monthly-sales-report-sqlite
 version: "1.0"
-description: Daily order counts, revenue and average order value for one calendar month in the demo database.
+description: >
+  SQLite monthly sales by order date, one row per active day in date order.
+  Order count includes refunds, zero amounts and missing amounts.
+  Revenue sums signed known amounts. Average order value excludes missing amounts
+  and rounds to two decimals. For a day with no known amounts, revenue is 0 and the average is null.
 type: query
 source: query.sql
 risk: low
@@ -9,6 +13,11 @@ idempotent: true
 databases: [sqlite]
 connection_ids: [demo]
 category: reporting
+ui:
+  title: Daily sales summary
+  metric_note: Each order counts, including refunds. The average excludes missing amounts. With no known amounts, revenue is 0 and the average is null.
+  empty_note: No orders were returned for the requested month.
+  chart: {type: line, x: date, y: revenue}
 params:
   year:
     type: int

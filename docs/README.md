@@ -6,6 +6,8 @@ Start with the project [README](../README.md) for the motivation, design, quick 
 
 ## Usage entry points
 
+- [3.9.0b1 illustrated preview](validation/v3.9/V3_9_0B1_ZH.html) · [First-run worksheet](validation/v3.9/FIRST_RUN.html) · [One-file setup and reviewed changes](guides/WORKSPACE.md) · [Evidence and limits in Chinese](validation/v3.9/V3_9_0B1_ZH.md). Open the HTML locally and keep the adjacent files and `reader/` folder together.
+
 - [Bilingual delivery study](validation/v3.9/reader/index.html) · [Research notes in Chinese](validation/v3.9/AGENT_DELIVERY_2027_01_01_ZH.md) · [Product decisions in Chinese](architecture/DELIVERY_DECISIONS_ZH.md). Download the entire `reader/` folder to browse offline.
 
 - [First-use report in Chinese](validation/v3.9/V3_9_0A1_ZH.md) · [Standalone HTML](validation/v3.9/V3_9_0A1_ZH.html) · [Explore the three-model comparison offline](guides/AGENT_BENCHMARK.md#compare-three-models-offline).

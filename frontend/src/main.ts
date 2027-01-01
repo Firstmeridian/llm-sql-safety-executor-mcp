@@ -139,6 +139,15 @@ function acceptResult(result: Row) {
     ? ['Skill ' + context.skill_name, 'Version ' + context.skill_version, 'Definition ' + context.definition_signature].join('\n')
     : '';
   get('diagnostics').hidden = context === null;
+  // Notes belong to this successful result. A local filter, zero rows that
+  // fit the wire budget and a failed requery are not evidence of no activity.
+  const empty = data.truncated === false && data.total_rows === 0 && data.row_count === 0 && rows.length === 0;
+  const metricNote = typeof ui?.metric_note === 'string' ? ui.metric_note : '';
+  const emptyNote = empty && typeof ui?.empty_note === 'string' ? ui.empty_note : '';
+  for (const [id, note] of [['metric-note', metricNote], ['empty-note', emptyNote]]) {
+    get(id).textContent = note;
+    get(id).hidden = !note;
+  }
   const summary = get('parameter-summary');
   summary.textContent = context ? 'Result parameters: ' + cellText(context.parameters) : '';
   summary.hidden = context === null;
@@ -770,9 +779,9 @@ lifecycle.addFinalCleanup(()=>{
   get('column-options').replaceChildren();
   get('fields').replaceChildren();const table=get<HTMLTableElement>('table');table.tHead!.replaceChildren();table.tBodies[0].replaceChildren();
   for(const id of ['filter-column','chart-x','chart-y'])select(id).replaceChildren();
-  for(const id of ['connection','scope','stale','counts','page','error','chart-note','parameter-summary','diagnostic-text'])get(id).textContent='';
+  for(const id of ['connection','scope','stale','counts','page','error','chart-note','metric-note','empty-note','parameter-summary','diagnostic-text'])get(id).textContent='';
   input('search').value='';input('filter').value='';
-  for (const id of ['parameters','parameter-summary','diagnostics','results','error','scope','stale']) get(id).hidden=true;
+  for (const id of ['parameters','parameter-summary','metric-note','empty-note','diagnostics','results','error','scope','stale']) get(id).hidden=true;
   get('title').textContent='SQL Result Viewer';
   app.ontoolresult=undefined;app.ontoolcancelled=undefined;
 });

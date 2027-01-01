@@ -102,6 +102,10 @@ def _deployment(args) -> dict[str, str]:
             if not args.tls_ca.is_file():
                 raise ConfigError.at(Path("init"), "tls_ca", "ca_file_required")
             connection += f'mysql.tls_ca = {_text(str(args.tls_ca.resolve()))}\n'
+    if getattr(args, "single_file", False):
+        return {"server.toml": connection.replace(
+            "schema_version = 1\n", 'schema_version = 1\nlayout = "single"\n\n'
+            '# This is a read-only list. Add one table or view name at a time.\n', 1)}
     return {"server.toml": _server(args.alias, demo=False), "connections.toml": connection}
 
 
@@ -158,7 +162,7 @@ def create(args) -> Path:
 
 
 def host_snippet(config: Path, host: str, name: str, variables: tuple[str, ...] = (),
-                 *, codex_required: bool = False) -> str:
+                 *, codex_required: bool = False, role: str = "standalone") -> str:
     """Keep the venv executable path. Resolving its symlink would select a different environment."""
     if not re.fullmatch("[a-zA-Z0-9_-]{1,64}", name):
         raise ConfigError.at(config, "name", "invalid_server_name")
@@ -167,7 +171,12 @@ def host_snippet(config: Path, host: str, name: str, variables: tuple[str, ...] 
     if codex_required and host != "codex":
         raise ConfigError.at(config, "format", "codex_format_required")
     command = str(Path(sys.executable).absolute())
-    args = ["-I", "-m", "sql_safety_executor", "serve", "--config", str(config.resolve())]
+    launch = {
+        "standalone": ["serve", "--config"],
+        "reader": ["serve", "--workspace"],
+        "maintainer": ["maintenance", "serve", "--dir"],
+    }[role]
+    args = ["-I", "-m", "sql_safety_executor", *launch, str(config.resolve())]
     if host == "codex":
         words = ", ".join(_text(item) for item in args)
         snippet = f'[mcp_servers.{name}]\ncommand = {_text(command)}\nargs = [{words}]'

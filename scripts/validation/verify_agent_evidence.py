@@ -30,6 +30,39 @@ def _inputs():
     return {p.relative_to(ROOT).as_posix(): sha256(p.read_bytes()).hexdigest() for p in paths}
 
 
+# Recorded builds used exactly this fixture. A changing product example must
+# neither invalidate these studies nor silently change *new* comparisons.
+HISTORICAL_BUILDS = frozenset({
+    "7850962057cf6b33784b9abb8dedacdaeda4c00154e9ca2d91cf471fc7fa40cd",
+    "c16175b7236038ab0cc07d73959deffec730936410c53ac5abccd71dcdd83c4c",
+    "a2f84f1f40feb2342457d6dd2e278f6d8d8e5bec7a2654da5f4f8fbbe816bf6e",
+})
+
+
+BETA_WHEEL = "8175014a4125dde0ccba6b2c27aad4f7aa11f480c5f3223f452441b66a102bca"
+
+
+def study_root(wheel):
+    if wheel in HISTORICAL_BUILDS:
+        return ROOT / "tests/fixtures/v390a1"
+    if wheel == BETA_WHEEL:
+        return ROOT / "tests/fixtures/v390b1"
+    return ROOT
+
+
+def matching_study_files(saved, expected, wheel):
+    if saved == expected:
+        return True
+    base = study_root(wheel)
+    if base == ROOT:
+        return False
+    archived = dict(expected)
+    for leaf in ("skill_def.md", "query.sql"):
+        key = f"skills/{MONTHLY}/{leaf}"
+        archived[key] = sha256((base / key).read_bytes()).hexdigest()
+    return saved == archived
+
+
 def _billing(rows, reserve):
     requests = sum(r["api_requests"] for r in rows)
     pending = sum(r["stop"] == "transport_error" for r in rows)

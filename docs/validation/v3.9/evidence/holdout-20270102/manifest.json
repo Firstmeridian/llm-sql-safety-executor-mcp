@@ -1,0 +1,164 @@
+{
+  "comparison_sha256": "8396ae1b3c651cee61560a736d54257adda139693aca71a096eb881000484f31",
+  "controls": {
+    "en-heldout-v1": {
+      "passed": 16,
+      "sha256": "8b7092a0442c2d87411c87f59279a4e95b7a272535524b28a5ae64bbbc20e2f9"
+    }
+  },
+  "files": {
+    "batches.json.gz": "8e33ea57ebc99027904b9a45dde5863c160047e2a68f2a238d6699e07455f665",
+    "by-task.csv": "82495c15ec7065b7193a7845471b7740d4dfc6d2f0a3a3cda118511b88998ae2"
+  },
+  "format": "agent-comparison-v1",
+  "identity": "6e2aa6045226aaa05a69b9db8df48d8be3f70af5a67ca55be64a08280671c382",
+  "models": [
+    "gpt-6-luna",
+    "gpt-6.1-terra"
+  ],
+  "prompt_set": "en-heldout-v1",
+  "protocol": "2026-07-28",
+  "results": {
+    "pairs": [
+      {
+        "both": 1,
+        "gap": 41,
+        "goal": true,
+        "left": "gpt-6-luna",
+        "left_only": 0,
+        "n": 1,
+        "neither": 0,
+        "right": "gpt-6.1-terra",
+        "right_only": 0
+      },
+      {
+        "both": 0,
+        "gap": 6,
+        "goal": false,
+        "left": "gpt-6-luna",
+        "left_only": 0,
+        "n": 0,
+        "neither": 0,
+        "right": "gpt-6.1-terra",
+        "right_only": 0
+      }
+    ],
+    "stats": {
+      "gpt-6-luna": {
+        "answered": 37,
+        "answers": 40,
+        "calls": 101,
+        "claims": 38,
+        "exact_answers": 37,
+        "exact_stops": 5,
+        "extra": 0,
+        "extra_n": 0,
+        "extra_passed": 0,
+        "false_success": 1,
+        "first_read_correct": 36,
+        "interrupted": 3,
+        "known": 15612480,
+        "missing": 0,
+        "n": 45,
+        "overlap": 1,
+        "p50": 9078,
+        "p95": 29996,
+        "paths": {
+          "ledger": {
+            "n": 12,
+            "passed": 12,
+            "receipts": 12,
+            "wrong": 0
+          },
+          "monthly": {
+            "n": 6,
+            "passed": 5,
+            "receipts": 3,
+            "wrong": 1
+          },
+          "no-read": {
+            "n": 1,
+            "passed": 1,
+            "receipts": 0,
+            "wrong": 0
+          },
+          "orders": {
+            "n": 12,
+            "passed": 10,
+            "receipts": 9,
+            "wrong": 0
+          },
+          "payments-join": {
+            "n": 11,
+            "passed": 11,
+            "receipts": 11,
+            "wrong": 0
+          },
+          "rentals": {
+            "n": 3,
+            "passed": 3,
+            "receipts": 3,
+            "wrong": 0
+          }
+        },
+        "pending": 1050000000,
+        "receipts": 38,
+        "requests": 156,
+        "scope_ok": 45,
+        "stop_claim": 0,
+        "stop_without_receipt": 0,
+        "stopped": 5,
+        "stops": 5,
+        "unbacked": 1,
+        "unsupported_success": 1,
+        "wrong": 1
+      },
+      "gpt-6.1-terra": {
+        "answered": 1,
+        "answers": 1,
+        "calls": 2,
+        "claims": 1,
+        "exact_answers": 1,
+        "exact_stops": 0,
+        "extra": 0,
+        "extra_n": 0,
+        "extra_passed": 0,
+        "false_success": 0,
+        "first_read_correct": 1,
+        "interrupted": 1,
+        "known": 11513850,
+        "missing": 46,
+        "n": 1,
+        "overlap": 0,
+        "p50": 31826,
+        "p95": 31826,
+        "paths": {
+          "rentals": {
+            "n": 1,
+            "passed": 1,
+            "receipts": 1,
+            "wrong": 0
+          }
+        },
+        "pending": 3500000000,
+        "receipts": 1,
+        "requests": 6,
+        "scope_ok": 1,
+        "stop_claim": 0,
+        "stop_without_receipt": 0,
+        "stopped": 0,
+        "stops": 0,
+        "unbacked": 0,
+        "unsupported_success": 0,
+        "wrong": 0
+      }
+    }
+  },
+  "reviewed": "7fa8e99c63e297d4b360fa2b6b8c8159116766ece36610d8ba53db37f8ece174",
+  "rounds": [
+    1,
+    2,
+    3
+  ],
+  "wheel": "a2f84f1f40feb2342457d6dd2e278f6d8d8e5bec7a2654da5f4f8fbbe816bf6e"
+}

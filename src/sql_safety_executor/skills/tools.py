@@ -29,6 +29,7 @@ from sql_safety_executor.core.results import (
     _context_client_id,
     _metadata_failure_result,
     _prepare_read_result,
+    _read_batches,
     ReadResultError,
     _skill_tool_result,
     _tool_result,
@@ -421,16 +422,19 @@ async def execute_query_skill(
     plan = _prepare_query_skill_read(runtime, meta, connection, sql_template)
     failure = None
     prepared = None
-    result: list = []
     if not plan.decision.allowed:
         failure = plan.decision.error_payload()
     else:
         try:
             _ensure_skill_schema_ready(runtime, meta, connection)
-            result = connection.adapter.execute_read(
-                sql_template, params=validated_params, policy=connection.policy, analysis=plan.analysis,
-            )
-            prepared = _prepare_read_result(runtime, result)
+            if getattr(runtime.config.server.limits, "read_batch_rows", 0):
+                prepared = _read_batches(runtime, connection, sql_template, params=validated_params,
+                                         analysis=plan.analysis)
+            else:
+                result = connection.adapter.execute_read(
+                    sql_template, params=validated_params, policy=connection.policy, analysis=plan.analysis,
+                )
+                prepared = _prepare_read_result(runtime, result)
         except (DatabaseQueryError, ReadResultError) as error:
             failure = error.error_payload()
     if failure is not None:

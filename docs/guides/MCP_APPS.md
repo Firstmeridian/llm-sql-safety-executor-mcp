@@ -1,4 +1,4 @@
-# Read-only MCP Apps analysis (v3.8.3)
+# Read-only MCP Apps analysis (v3.9.0b1)
 
 English | [中文](MCP_APPS_ZH.md)
 
@@ -32,6 +32,8 @@ Parameter forms additionally require the existing Skills feature to be enabled a
 Use a copy of the bundled SQLite database in VS Code Copilot Chat to verify interaction after the agent reply, the rerun count, empty results and errors, and export contents. [Real-host walkthrough (Chinese)](MCP_APPS_HOST_ACCEPTANCE_ZH.md)
 
 ## Skill metadata
+
+Since `3.9.0b1`, `ui.metric_note` and `ui.empty_note` accept up to 512 characters each of nonempty plain text. The first describes the metric. The second applies only to a successful untruncated result with zero total rows, zero returned rows and an empty data array. Client filtering, a row too large to return or a failed refresh cannot establish an empty period. Notes do not update the model context. Include decisive business rules in `description` for report discovery. See the [monthly example](../../skills/sample-monthly-sales-report-sqlite/skill_def.md).
 
 Query Skills may add optional pure-data `ui` metadata in `skill_def.md` frontmatter:
 

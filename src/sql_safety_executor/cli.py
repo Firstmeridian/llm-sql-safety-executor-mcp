@@ -11,6 +11,7 @@ from pathlib import Path
 from . import __version__
 from .config import ConfigError, load_config
 from .onboarding import commands as onboarding
+from .maintenance import commands as maintenance
 
 
 def _check_sqlite(required: list[str], as_json: bool) -> int:
@@ -71,7 +72,10 @@ def main(argv=None) -> int:
     parser.add_argument("--version", action="version", version=__version__)
     commands = parser.add_subparsers(dest="command", required=True)
     serve = commands.add_parser("serve", help="Run one stdio service process")
-    serve.add_argument("--config", required=True, type=Path)
+    entry = serve.add_mutually_exclusive_group(required=True)
+    entry.add_argument("--config", type=Path)
+    entry.add_argument("--workspace", type=Path, help="Use the published read-only deployment at startup")
+    maintenance.register(commands)
     doctor = commands.add_parser("doctor", help="Check the local runtime or verify your demo report")
     doctors = doctor.add_subparsers(dest="backend", required=True)
     check = doctors.add_parser("sqlite", help="Check the SQLite library loaded by this Python")
@@ -88,9 +92,15 @@ def main(argv=None) -> int:
     if args.command == "doctor" and args.backend == "sqlite":
         return _check_sqlite(args.require_module, args.json)
     try:
+        if args.command == "maintenance":
+            return maintenance.run(args)
         if args.command != "serve":
             return onboarding.run(args)
-        config = load_config(args.config)
+        if args.workspace:
+            from .maintenance.store import Workspace
+            config = Workspace(args.workspace).active()
+        else:
+            config = load_config(args.config)
         settings = config.server.observability.logging
         handlers: list[logging.Handler] = [logging.StreamHandler(sys.stderr)]
         if settings.path:

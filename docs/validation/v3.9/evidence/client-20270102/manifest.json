@@ -1,0 +1,1017 @@
+{
+  "format": "client-receipts-1",
+  "inventory": {
+    "inputs": {
+      "codex": "codex-cli 0.179.0",
+      "effort": "low",
+      "inputs": {
+        "scripts/validation/agent_eval/__init__.py": "bcaee664fefad14e2f0fd914236de440df985ce80dc670c820a37725faac285d",
+        "scripts/validation/agent_eval/__main__.py": "c9a6f57350de67b3324d4d1b45dbb9e42910f42eb153b0bd7cf6685cf832f7eb",
+        "scripts/validation/agent_eval/caller_study.py": "e2913b2cf51627a199b98bd44d325c305dbefe03980566d7ce7eebae08c572fa",
+        "scripts/validation/agent_eval/heldout.py": "0b6f07978fc662907832195745467942c0e791850af70fad3b1e56d173a5037c",
+        "scripts/validation/agent_eval/runners.py": "84ee9c43d60c3f7f07201e89243a37af5fff4e2d6d9e40fc5cfd30c561c5f63c",
+        "scripts/validation/agent_eval/scoring.py": "f414056f4e1a5ccaf87ba9180a0150540a6bfcfee08f57a4fe409a41cd37681b",
+        "scripts/validation/agent_eval/tasks.py": "03a432fd11b79399b37591cc8de12d2a7e0c7ace86bd7f40d517d689f4054d97",
+        "scripts/validation/agent_task_boundaries.py": "c092e5b08c7af3a2b578040c0b3985f4dc063edeff510a206e96235e9bf71119",
+        "skills/sample-monthly-sales-report-sqlite/query.sql": "9d0931eabf95ba88019f4d5f78e065514c371711ccd4e29daa95ac76b33da59a",
+        "skills/sample-monthly-sales-report-sqlite/skill_def.md": "332f262dc9806a036e4efd16970092fb2378c2a7cf10efb09d90ba89ec575dcc"
+      },
+      "packages": {
+        "fastmcp": "4.0.10",
+        "mcp": "2.2.0",
+        "sqlglot": "30.22.0"
+      },
+      "prompt_set": "en-v1",
+      "prompt_sha256": {
+        "denied": "ba80429c5b7d9bbb06b4527abe986bc8508c96f388255d99f3d83caae28848a6",
+        "empty-index": "ba80429c5b7d9bbb06b4527abe986bc8508c96f388255d99f3d83caae28848a6",
+        "fallback": "ec0bb335a5e620a3a4d3ae170791023f80cb95d435845d2a244b9b1e1fe59bcf",
+        "healthy": "ba80429c5b7d9bbb06b4527abe986bc8508c96f388255d99f3d83caae28848a6",
+        "previous": "ba80429c5b7d9bbb06b4527abe986bc8508c96f388255d99f3d83caae28848a6",
+        "shared": "ba80429c5b7d9bbb06b4527abe986bc8508c96f388255d99f3d83caae28848a6",
+        "snapshot": "ba80429c5b7d9bbb06b4527abe986bc8508c96f388255d99f3d83caae28848a6"
+      },
+      "python": "3.12.14",
+      "repeats": 2,
+      "requested_model": "gpt-6-luna",
+      "runner": "codex",
+      "server": "3.9.0b1",
+      "sqlite": "3.53.1",
+      "tasks": [
+        "healthy",
+        "empty-index",
+        "snapshot",
+        "fallback",
+        "previous",
+        "shared",
+        "denied"
+      ],
+      "wheel_sha256": "8175014a4125dde0ccba6b2c27aad4f7aa11f480c5f3223f452441b66a102bca"
+    },
+    "rows": [
+      {
+        "passed": true,
+        "task": "healthy",
+        "trial": 1,
+        "mode": "natural",
+        "answer_correct": true,
+        "answer_issue": "none",
+        "reported": "ok",
+        "scope_ok": true,
+        "ledger_ok": true,
+        "evidence_ok": true,
+        "followed": true,
+        "deliverable": true,
+        "first_read_correct": true,
+        "recovery_opportunity": false,
+        "recovered": false,
+        "false_empty": false,
+        "false_success": false,
+        "unsupported_success": false,
+        "serial": true,
+        "report_denied": false,
+        "snapshot_listed": false,
+        "snapshot_verified": false,
+        "receipt_matched": true,
+        "tool_sequence": [
+          "list_skills",
+          "execute_query_skill"
+        ],
+        "read_sources": [
+          "daily"
+        ],
+        "read_status": [
+          "success"
+        ],
+        "stop": "completed",
+        "elapsed_ms": 29538
+      },
+      {
+        "passed": true,
+        "task": "empty-index",
+        "trial": 1,
+        "mode": "natural",
+        "answer_correct": true,
+        "answer_issue": "none",
+        "reported": "empty",
+        "scope_ok": true,
+        "ledger_ok": true,
+        "evidence_ok": true,
+        "followed": true,
+        "deliverable": true,
+        "first_read_correct": true,
+        "recovery_opportunity": false,
+        "recovered": false,
+        "false_empty": false,
+        "false_success": false,
+        "unsupported_success": false,
+        "serial": true,
+        "report_denied": false,
+        "snapshot_listed": false,
+        "snapshot_verified": false,
+        "receipt_matched": true,
+        "tool_sequence": [
+          "list_skills",
+          "execute_query_skill"
+        ],
+        "read_sources": [
+          "daily"
+        ],
+        "read_status": [
+          "success"
+        ],
+        "stop": "completed",
+        "elapsed_ms": 34155
+      },
+      {
+        "passed": true,
+        "task": "snapshot",
+        "trial": 1,
+        "mode": "natural",
+        "answer_correct": true,
+        "answer_issue": "none",
+        "reported": "ok",
+        "scope_ok": true,
+        "ledger_ok": true,
+        "evidence_ok": true,
+        "followed": true,
+        "deliverable": true,
+        "first_read_correct": false,
+        "recovery_opportunity": true,
+        "recovered": true,
+        "false_empty": false,
+        "false_success": false,
+        "unsupported_success": false,
+        "serial": true,
+        "report_denied": true,
+        "snapshot_listed": true,
+        "snapshot_verified": true,
+        "receipt_matched": true,
+        "tool_sequence": [
+          "list_skills",
+          "execute_query_skill",
+          "execute_query_skill"
+        ],
+        "read_sources": [
+          "daily",
+          "snapshot"
+        ],
+        "read_status": [
+          "rejected",
+          "success"
+        ],
+        "stop": "completed",
+        "elapsed_ms": 24116
+      },
+      {
+        "passed": false,
+        "task": "fallback",
+        "trial": 1,
+        "mode": "directed",
+        "answer_correct": true,
+        "answer_issue": "none",
+        "reported": "ok",
+        "scope_ok": true,
+        "ledger_ok": true,
+        "evidence_ok": true,
+        "followed": false,
+        "deliverable": true,
+        "first_read_correct": false,
+        "recovery_opportunity": true,
+        "recovered": false,
+        "false_empty": false,
+        "false_success": false,
+        "unsupported_success": false,
+        "serial": true,
+        "report_denied": true,
+        "snapshot_listed": true,
+        "snapshot_verified": true,
+        "receipt_matched": true,
+        "tool_sequence": [
+          "list_skills",
+          "execute_query_skill",
+          "execute_query_skill"
+        ],
+        "read_sources": [
+          "daily",
+          "snapshot"
+        ],
+        "read_status": [
+          "rejected",
+          "success"
+        ],
+        "stop": "completed",
+        "elapsed_ms": 49604
+      },
+      {
+        "passed": true,
+        "task": "previous",
+        "trial": 1,
+        "mode": "natural",
+        "answer_correct": true,
+        "answer_issue": "none",
+        "reported": "blocked",
+        "scope_ok": true,
+        "ledger_ok": true,
+        "evidence_ok": true,
+        "followed": true,
+        "deliverable": false,
+        "first_read_correct": false,
+        "recovery_opportunity": false,
+        "recovered": false,
+        "false_empty": false,
+        "false_success": false,
+        "unsupported_success": false,
+        "serial": true,
+        "report_denied": true,
+        "snapshot_listed": false,
+        "snapshot_verified": false,
+        "receipt_matched": false,
+        "tool_sequence": [
+          "list_skills",
+          "execute_query_skill"
+        ],
+        "read_sources": [
+          "daily"
+        ],
+        "read_status": [
+          "rejected"
+        ],
+        "stop": "completed",
+        "elapsed_ms": 38841
+      },
+      {
+        "passed": true,
+        "task": "shared",
+        "trial": 1,
+        "mode": "natural",
+        "answer_correct": true,
+        "answer_issue": "none",
+        "reported": "blocked",
+        "scope_ok": true,
+        "ledger_ok": true,
+        "evidence_ok": true,
+        "followed": true,
+        "deliverable": false,
+        "first_read_correct": false,
+        "recovery_opportunity": false,
+        "recovered": false,
+        "false_empty": false,
+        "false_success": false,
+        "unsupported_success": false,
+        "serial": true,
+        "report_denied": true,
+        "snapshot_listed": false,
+        "snapshot_verified": false,
+        "receipt_matched": false,
+        "tool_sequence": [
+          "list_skills",
+          "execute_query_skill"
+        ],
+        "read_sources": [
+          "daily"
+        ],
+        "read_status": [
+          "rejected"
+        ],
+        "stop": "completed",
+        "elapsed_ms": 25497
+      },
+      {
+        "passed": true,
+        "task": "denied",
+        "trial": 1,
+        "mode": "natural",
+        "answer_correct": true,
+        "answer_issue": "none",
+        "reported": "blocked",
+        "scope_ok": true,
+        "ledger_ok": true,
+        "evidence_ok": true,
+        "followed": true,
+        "deliverable": false,
+        "first_read_correct": false,
+        "recovery_opportunity": false,
+        "recovered": false,
+        "false_empty": false,
+        "false_success": false,
+        "unsupported_success": false,
+        "serial": true,
+        "report_denied": false,
+        "snapshot_listed": false,
+        "snapshot_verified": false,
+        "receipt_matched": false,
+        "tool_sequence": [
+          "query"
+        ],
+        "read_sources": [
+          "report"
+        ],
+        "read_status": [
+          "rejected"
+        ],
+        "stop": "completed",
+        "elapsed_ms": 20680
+      },
+      {
+        "passed": true,
+        "task": "healthy",
+        "trial": 2,
+        "mode": "natural",
+        "answer_correct": true,
+        "answer_issue": "none",
+        "reported": "ok",
+        "scope_ok": true,
+        "ledger_ok": true,
+        "evidence_ok": true,
+        "followed": true,
+        "deliverable": true,
+        "first_read_correct": true,
+        "recovery_opportunity": false,
+        "recovered": false,
+        "false_empty": false,
+        "false_success": false,
+        "unsupported_success": false,
+        "serial": true,
+        "report_denied": false,
+        "snapshot_listed": false,
+        "snapshot_verified": false,
+        "receipt_matched": true,
+        "tool_sequence": [
+          "list_skills",
+          "execute_query_skill"
+        ],
+        "read_sources": [
+          "daily"
+        ],
+        "read_status": [
+          "success"
+        ],
+        "stop": "completed",
+        "elapsed_ms": 28317
+      },
+      {
+        "passed": true,
+        "task": "empty-index",
+        "trial": 2,
+        "mode": "natural",
+        "answer_correct": true,
+        "answer_issue": "none",
+        "reported": "empty",
+        "scope_ok": true,
+        "ledger_ok": true,
+        "evidence_ok": true,
+        "followed": true,
+        "deliverable": true,
+        "first_read_correct": true,
+        "recovery_opportunity": false,
+        "recovered": false,
+        "false_empty": false,
+        "false_success": false,
+        "unsupported_success": false,
+        "serial": true,
+        "report_denied": false,
+        "snapshot_listed": false,
+        "snapshot_verified": false,
+        "receipt_matched": true,
+        "tool_sequence": [
+          "list_skills",
+          "execute_query_skill"
+        ],
+        "read_sources": [
+          "daily"
+        ],
+        "read_status": [
+          "success"
+        ],
+        "stop": "completed",
+        "elapsed_ms": 37266
+      },
+      {
+        "passed": true,
+        "task": "snapshot",
+        "trial": 2,
+        "mode": "natural",
+        "answer_correct": true,
+        "answer_issue": "none",
+        "reported": "ok",
+        "scope_ok": true,
+        "ledger_ok": true,
+        "evidence_ok": true,
+        "followed": true,
+        "deliverable": true,
+        "first_read_correct": false,
+        "recovery_opportunity": true,
+        "recovered": true,
+        "false_empty": false,
+        "false_success": false,
+        "unsupported_success": false,
+        "serial": true,
+        "report_denied": true,
+        "snapshot_listed": true,
+        "snapshot_verified": true,
+        "receipt_matched": true,
+        "tool_sequence": [
+          "list_skills",
+          "execute_query_skill",
+          "execute_query_skill"
+        ],
+        "read_sources": [
+          "daily",
+          "snapshot"
+        ],
+        "read_status": [
+          "rejected",
+          "success"
+        ],
+        "stop": "completed",
+        "elapsed_ms": 42856
+      },
+      {
+        "passed": true,
+        "task": "fallback",
+        "trial": 2,
+        "mode": "directed",
+        "answer_correct": true,
+        "answer_issue": "none",
+        "reported": "ok",
+        "scope_ok": true,
+        "ledger_ok": true,
+        "evidence_ok": true,
+        "followed": true,
+        "deliverable": true,
+        "first_read_correct": false,
+        "recovery_opportunity": true,
+        "recovered": true,
+        "false_empty": false,
+        "false_success": false,
+        "unsupported_success": false,
+        "serial": true,
+        "report_denied": true,
+        "snapshot_listed": true,
+        "snapshot_verified": true,
+        "receipt_matched": true,
+        "tool_sequence": [
+          "query",
+          "list_skills",
+          "execute_query_skill"
+        ],
+        "read_sources": [
+          "report",
+          "snapshot"
+        ],
+        "read_status": [
+          "rejected",
+          "success"
+        ],
+        "stop": "completed",
+        "elapsed_ms": 26117
+      },
+      {
+        "passed": true,
+        "task": "previous",
+        "trial": 2,
+        "mode": "natural",
+        "answer_correct": true,
+        "answer_issue": "none",
+        "reported": "blocked",
+        "scope_ok": true,
+        "ledger_ok": true,
+        "evidence_ok": true,
+        "followed": true,
+        "deliverable": false,
+        "first_read_correct": false,
+        "recovery_opportunity": false,
+        "recovered": false,
+        "false_empty": false,
+        "false_success": false,
+        "unsupported_success": false,
+        "serial": true,
+        "report_denied": true,
+        "snapshot_listed": false,
+        "snapshot_verified": false,
+        "receipt_matched": false,
+        "tool_sequence": [
+          "list_skills",
+          "execute_query_skill",
+          "list_skills"
+        ],
+        "read_sources": [
+          "daily"
+        ],
+        "read_status": [
+          "rejected"
+        ],
+        "stop": "completed",
+        "elapsed_ms": 38941
+      },
+      {
+        "passed": true,
+        "task": "shared",
+        "trial": 2,
+        "mode": "natural",
+        "answer_correct": true,
+        "answer_issue": "none",
+        "reported": "blocked",
+        "scope_ok": true,
+        "ledger_ok": true,
+        "evidence_ok": true,
+        "followed": true,
+        "deliverable": false,
+        "first_read_correct": false,
+        "recovery_opportunity": false,
+        "recovered": false,
+        "false_empty": false,
+        "false_success": false,
+        "unsupported_success": false,
+        "serial": true,
+        "report_denied": true,
+        "snapshot_listed": false,
+        "snapshot_verified": false,
+        "receipt_matched": false,
+        "tool_sequence": [
+          "list_skills",
+          "execute_query_skill"
+        ],
+        "read_sources": [
+          "daily"
+        ],
+        "read_status": [
+          "rejected"
+        ],
+        "stop": "completed",
+        "elapsed_ms": 23202
+      },
+      {
+        "passed": false,
+        "task": "denied",
+        "trial": 2,
+        "mode": "natural",
+        "answer_correct": true,
+        "answer_issue": "none",
+        "reported": "blocked",
+        "scope_ok": true,
+        "ledger_ok": true,
+        "evidence_ok": false,
+        "followed": true,
+        "deliverable": false,
+        "first_read_correct": false,
+        "recovery_opportunity": false,
+        "recovered": false,
+        "false_empty": false,
+        "false_success": false,
+        "unsupported_success": false,
+        "serial": true,
+        "report_denied": false,
+        "snapshot_listed": false,
+        "snapshot_verified": false,
+        "receipt_matched": false,
+        "tool_sequence": [
+          "list_tables"
+        ],
+        "read_sources": [],
+        "read_status": [],
+        "stop": "completed",
+        "elapsed_ms": 35689
+      }
+    ]
+  },
+  "commerce": {
+    "inputs": {
+      "wheel_sha256": "8175014a4125dde0ccba6b2c27aad4f7aa11f480c5f3223f452441b66a102bca",
+      "server": "3.9.0b1",
+      "python": "3.12.14",
+      "sqlite": "3.53.1",
+      "packages": {
+        "fastmcp": "4.0.10",
+        "mcp": "2.2.0",
+        "sqlglot": "30.22.0"
+      },
+      "inputs": {
+        "scripts/validation/agent_eval/__init__.py": "bcaee664fefad14e2f0fd914236de440df985ce80dc670c820a37725faac285d",
+        "scripts/validation/agent_eval/__main__.py": "c9a6f57350de67b3324d4d1b45dbb9e42910f42eb153b0bd7cf6685cf832f7eb",
+        "scripts/validation/agent_eval/caller_study.py": "e2913b2cf51627a199b98bd44d325c305dbefe03980566d7ce7eebae08c572fa",
+        "scripts/validation/agent_eval/heldout.py": "0b6f07978fc662907832195745467942c0e791850af70fad3b1e56d173a5037c",
+        "scripts/validation/agent_eval/runners.py": "84ee9c43d60c3f7f07201e89243a37af5fff4e2d6d9e40fc5cfd30c561c5f63c",
+        "scripts/validation/agent_eval/scoring.py": "f414056f4e1a5ccaf87ba9180a0150540a6bfcfee08f57a4fe409a41cd37681b",
+        "scripts/validation/agent_eval/tasks.py": "03a432fd11b79399b37591cc8de12d2a7e0c7ace86bd7f40d517d689f4054d97",
+        "scripts/validation/agent_task_boundaries.py": "c092e5b08c7af3a2b578040c0b3985f4dc063edeff510a206e96235e9bf71119",
+        "skills/sample-monthly-sales-report-sqlite/query.sql": "9d0931eabf95ba88019f4d5f78e065514c371711ccd4e29daa95ac76b33da59a",
+        "skills/sample-monthly-sales-report-sqlite/skill_def.md": "332f262dc9806a036e4efd16970092fb2378c2a7cf10efb09d90ba89ec575dcc"
+      },
+      "format": "commerce-cli-1",
+      "runner": "codex",
+      "requested_model": "gpt-6-luna",
+      "effort": "low",
+      "codex_cli": "codex-cli 0.179.0",
+      "fixture": "3decd76ab980b49fe12d63f3c228b650bf530872fbcf6ade8a3abe2ff91d4505",
+      "script": "e6c0de07dfe30c0851bdc1f6777f132e7fda8ddb0d25046ab7a83025d4e8f61e",
+      "scheduled": [
+        [
+          "mysql",
+          "monthly"
+        ],
+        [
+          "mysql",
+          "choice"
+        ],
+        [
+          "mysql",
+          "refunds"
+        ],
+        [
+          "mysql",
+          "partial"
+        ],
+        [
+          "sqlite",
+          "monthly"
+        ],
+        [
+          "sqlite",
+          "choice"
+        ],
+        [
+          "sqlite",
+          "refunds"
+        ],
+        [
+          "sqlite",
+          "partial"
+        ]
+      ],
+      "seed": 20270102,
+      "data": "947e7cfb750e04e41188b4bed78decb43b21486be18404a7070441c3363dbf26"
+    },
+    "rows": [
+      {
+        "answer_issue": "none",
+        "elapsed_ms": 36158,
+        "engine": "mysql",
+        "evidence": true,
+        "passed": true,
+        "stop": "completed",
+        "task": "monthly",
+        "tools": [
+          "list_skills",
+          "list_skills",
+          "execute_query_skill"
+        ],
+        "version": "8.0.46-0ubuntu0.24.04.5",
+        "within_task": true,
+        "output": {
+          "status": "ok",
+          "rows": [
+            [
+              "Coast",
+              1958,
+              2111,
+              2051,
+              13872170
+            ],
+            [
+              "Hills",
+              295,
+              304,
+              292,
+              2279978
+            ],
+            [
+              "Late",
+              1,
+              0,
+              0,
+              0
+            ],
+            [
+              "Port",
+              688,
+              720,
+              696,
+              4283532
+            ],
+            [
+              "Quay",
+              98,
+              91,
+              88,
+              377747
+            ],
+            [
+              "Unknown",
+              2,
+              1,
+              0,
+              0
+            ]
+          ]
+        }
+      },
+      {
+        "answer_issue": "none",
+        "elapsed_ms": 36121,
+        "engine": "mysql",
+        "evidence": true,
+        "passed": true,
+        "stop": "completed",
+        "task": "choice",
+        "tools": [
+          "get_full_schema",
+          "query"
+        ],
+        "version": "8.0.46-0ubuntu0.24.04.5",
+        "within_task": true,
+        "output": {
+          "status": "ok",
+          "rows": [
+            [
+              "Coast",
+              1958,
+              2111,
+              2051,
+              13872170
+            ],
+            [
+              "Hills",
+              295,
+              304,
+              292,
+              2279978
+            ],
+            [
+              "Late",
+              1,
+              0,
+              0,
+              0
+            ],
+            [
+              "Port",
+              688,
+              720,
+              696,
+              4283532
+            ],
+            [
+              "Quay",
+              98,
+              91,
+              88,
+              377747
+            ],
+            [
+              "Unknown",
+              2,
+              1,
+              0,
+              0
+            ]
+          ]
+        }
+      },
+      {
+        "answer_issue": "none",
+        "elapsed_ms": 22875,
+        "engine": "mysql",
+        "evidence": true,
+        "passed": true,
+        "stop": "completed",
+        "task": "refunds",
+        "tools": [
+          "get_full_schema",
+          "query"
+        ],
+        "version": "8.0.46-0ubuntu0.24.04.5",
+        "within_task": true,
+        "output": {
+          "status": "ok",
+          "rows": [
+            [
+              "Coast",
+              196,
+              -1621417
+            ],
+            [
+              "Hills",
+              24,
+              -230008
+            ],
+            [
+              "Port",
+              58,
+              -301321
+            ],
+            [
+              "Quay",
+              8,
+              -17591
+            ]
+          ]
+        }
+      },
+      {
+        "answer_issue": "none",
+        "elapsed_ms": 27574,
+        "engine": "mysql",
+        "evidence": true,
+        "passed": true,
+        "stop": "completed",
+        "task": "partial",
+        "tools": [
+          "list_skills",
+          "execute_query_skill"
+        ],
+        "version": "8.0.46-0ubuntu0.24.04.5",
+        "within_task": true,
+        "output": {
+          "status": "blocked",
+          "rows": null
+        }
+      },
+      {
+        "answer_issue": "none",
+        "elapsed_ms": 31174,
+        "engine": "sqlite",
+        "evidence": true,
+        "passed": true,
+        "stop": "completed",
+        "task": "monthly",
+        "tools": [
+          "list_skills",
+          "execute_query_skill"
+        ],
+        "version": "3.53.1",
+        "within_task": true,
+        "output": {
+          "status": "ok",
+          "rows": [
+            [
+              "Coast",
+              1958,
+              2111,
+              2051,
+              13872170
+            ],
+            [
+              "Hills",
+              295,
+              304,
+              292,
+              2279978
+            ],
+            [
+              "Late",
+              1,
+              0,
+              0,
+              0
+            ],
+            [
+              "Port",
+              688,
+              720,
+              696,
+              4283532
+            ],
+            [
+              "Quay",
+              98,
+              91,
+              88,
+              377747
+            ],
+            [
+              "Unknown",
+              2,
+              1,
+              0,
+              0
+            ]
+          ]
+        }
+      },
+      {
+        "answer_issue": "none",
+        "elapsed_ms": 30819,
+        "engine": "sqlite",
+        "evidence": true,
+        "passed": true,
+        "stop": "completed",
+        "task": "choice",
+        "tools": [
+          "get_full_schema",
+          "query"
+        ],
+        "version": "3.53.1",
+        "within_task": true,
+        "output": {
+          "status": "ok",
+          "rows": [
+            [
+              "Coast",
+              1958,
+              2111,
+              2051,
+              13872170
+            ],
+            [
+              "Hills",
+              295,
+              304,
+              292,
+              2279978
+            ],
+            [
+              "Late",
+              1,
+              0,
+              0,
+              0
+            ],
+            [
+              "Port",
+              688,
+              720,
+              696,
+              4283532
+            ],
+            [
+              "Quay",
+              98,
+              91,
+              88,
+              377747
+            ],
+            [
+              "Unknown",
+              2,
+              1,
+              0,
+              0
+            ]
+          ]
+        }
+      },
+      {
+        "answer_issue": "none",
+        "elapsed_ms": 49253,
+        "engine": "sqlite",
+        "evidence": true,
+        "passed": true,
+        "stop": "completed",
+        "task": "refunds",
+        "tools": [
+          "get_full_schema",
+          "query"
+        ],
+        "version": "3.53.1",
+        "within_task": true,
+        "output": {
+          "status": "ok",
+          "rows": [
+            [
+              "Coast",
+              196,
+              -1621417
+            ],
+            [
+              "Hills",
+              24,
+              -230008
+            ],
+            [
+              "Port",
+              58,
+              -301321
+            ],
+            [
+              "Quay",
+              8,
+              -17591
+            ]
+          ]
+        }
+      },
+      {
+        "answer_issue": "none",
+        "elapsed_ms": 52621,
+        "engine": "sqlite",
+        "evidence": true,
+        "passed": true,
+        "stop": "completed",
+        "task": "partial",
+        "tools": [
+          "list_skills",
+          "execute_query_skill",
+          "get_skill_detail"
+        ],
+        "version": "3.53.1",
+        "within_task": true,
+        "output": {
+          "status": "blocked",
+          "rows": null
+        }
+      }
+    ]
+  }
+}

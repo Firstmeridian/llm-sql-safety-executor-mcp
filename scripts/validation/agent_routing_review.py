@@ -17,7 +17,7 @@ import re
 from . import agent_compare as compare
 from . import agent_routing as study
 from .agent_eval import runners, scoring
-from .verify_agent_evidence import check, _inputs
+from .verify_agent_evidence import check, _inputs, matching_study_files
 
 IDENTITY = {"wheel_sha256", "server", "python", "sqlite", "packages", "inputs"}
 HEADER = IDENTITY | {"format", "tasks", "controls", "trials", "skipped", "schedule", "budget_usd"}
@@ -45,7 +45,8 @@ def _identity(data):
     inputs = _inputs()
     inputs["scripts/validation/agent_routing.py"] = study.digest(Path(study.__file__))
     saved = {path.replace("\\", "/"): sha for path, sha in data["inputs"].items()}
-    check(len(saved) == len(data["inputs"]) and saved == inputs, "use the matching study and Skill files")
+    check(len(saved) == len(data["inputs"]) and matching_study_files(saved, inputs, data["wheel_sha256"]),
+          "use the matching study and Skill files")
 
 
 def _row(row, name, trial, model, level, *, client=False):

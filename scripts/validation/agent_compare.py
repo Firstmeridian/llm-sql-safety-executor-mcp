@@ -16,7 +16,7 @@ from .agent_dashboard import attempt, safe_id
 from .agent_eval.heldout import PROMPT_SET, TASKS
 from .agent_eval.runners import MAX_OUTPUT, PRICING, TOKEN_FIELDS, cost_nanos
 from .agent_eval.scoring import READ, SOURCES, batch_summary
-from .verify_agent_evidence import _inputs, check
+from .verify_agent_evidence import _inputs, check, matching_study_files
 
 
 TEMPLATE = Path(__file__).with_suffix(".html")
@@ -75,7 +75,7 @@ def _identity(meta, expected_files):
     for name in ("fastmcp", "mcp", "sqlglot"):
         safe_id(meta["packages"][name])
     files = {k.replace("\\", "/"): v for k, v in meta["inputs"].items()}
-    check(len(files) == len(meta["inputs"]) and files == expected_files,
+    check(len(files) == len(meta["inputs"]) and matching_study_files(files, expected_files, meta["wheel_sha256"]),
           "use the matching checkout for evaluator, fixtures, permissions, grader and Skill inputs")
     return {**{k: v for k, v in meta.items() if k not in VARIABLE}, "inputs": files}
 

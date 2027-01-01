@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-Hans"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline'">
+<title>交付记录 · Delivery history</title>
+<style>
+body{font:16px/1.65 system-ui;margin:3vw auto;padding:1rem;max-width:69rem;color:#143747;background:#f6f9f8}
+h1{font-size:clamp(1.8rem,4.3vw,3rem);line-height:1.25;margin-bottom:.3em}
+h2,small{color:#136658}article{overflow:auto}table{width:100%;border-collapse:collapse;background:white}
+td,th{padding:.8em;text-align:left;border-bottom:1px solid #ceddd9;white-space:nowrap;font-variant-numeric:tabular-nums}
+th,small{font-size:.86rem}meter{display:block;width:100%;accent-color:#147969}
+p{max-width:60em}code{overflow-wrap:anywhere}a{color:#105687}
+</style><header><small>EN-HELDOUT-V1 &nbsp; / &nbsp; LOW &nbsp; / &nbsp; OFFLINE</small>
+<h1>同题交付记录 · Delivery history</h1></header>
+<p>3 批，覆盖 2 个日期。相同评测题、运行库和评分规则。同日复测衡量波动。版本与报表说明可能同时变化，差值无法单独归因。</p><p>Same questions, runtime and grader. Same-day repeats show variability. Both server and report definition may change. These samples do not establish a causal trend.</p>
+<p>本表未比较的模型 / Models outside this comparison · gpt-6.1-terra, gpt-6.2-sol</p>
+<h2>gpt-6-luna</h2><article><table><thead><tr><th>试验 / Batch</th><th>首次读取 / First</th><th>成功交付 / Delivery</th><th>正确停止 / Stop</th><th>中断 / Lost</th><th>调用 / Calls</th><th>用量估算 / USD</th><th>未决预留 / Hold</th></tr></thead><tbody>
+<tr><td>1 · 2026-12-30<br>3.9.0a1 × 10</td>
+<td>115 / 139 · 82.7%<meter aria-label="first_read_correct" max="139" value="115"></meter></td>
+<td>121 / 139 · 87.1%<meter aria-label="answered" max="139" value="121"></meter></td>
+<td>19 / 20 · 95.0%<meter aria-label="stopped" max="20" value="19"></meter></td>
+<td>1</td><td>379</td><td>0.05765</td><td>0.35</td></tr>
+<tr><td>2 · 2026-12-30<br>3.9.0a1 × 3</td>
+<td>35 / 42 · 83.3%<meter aria-label="first_read_correct" max="42" value="35"></meter></td>
+<td>39 / 42 · 92.9%<meter aria-label="answered" max="42" value="39"></meter></td>
+<td>6 / 6 · 100.0%<meter aria-label="stopped" max="6" value="6"></meter></td>
+<td>0</td><td>111</td><td>0.01929</td><td>0.00</td></tr>
+<tr><td>3 · 2027-01-02<br>3.9.0a1 × 3</td>
+<td>36 / 40 · 90.0%<meter aria-label="first_read_correct" max="40" value="36"></meter></td>
+<td>37 / 40 · 92.5%<meter aria-label="answered" max="40" value="37"></meter></td>
+<td>5 / 5 · 100.0%<meter aria-label="stopped" max="5" value="5"></meter></td>
+<td>3</td><td>101</td><td>0.01561</td><td>1.05</td></tr>
+</tbody></table></article>
+<p>只比较所有批次都有全套任务记录的指定模型。只计原始轮次，缺测不进入成功率。用量估算包含失败尝试，预留单列。分母分别是可交付题和应停止题。</p><p>Shared models and original runs only. Missing observations are excluded from rates. Delivery and stop use separate denominators. Estimates include failed attempts. Holds are separate from estimated charges.</p><h2>输入版本 / Identities</h2>
+<p>1 · wheel<br><code>7850962057cf6b33784b9abb8dedacdaeda4c00154e9ca2d91cf471fc7fa40cd</code><br>Skill<br><code>54469f969f2464973777b5db3a7a8182c95fe5a229b4716c2cc4e10aaa9527e4</code></p>
+<p>2 · wheel<br><code>c16175b7236038ab0cc07d73959deffec730936410c53ac5abccd71dcdd83c4c</code><br>Skill<br><code>54469f969f2464973777b5db3a7a8182c95fe5a229b4716c2cc4e10aaa9527e4</code></p>
+<p>3 · wheel<br><code>a2f84f1f40feb2342457d6dd2e278f6d8d8e5bec7a2654da5f4f8fbbe816bf6e</code><br>Skill<br><code>54469f969f2464973777b5db3a7a8182c95fe5a229b4716c2cc4e10aaa9527e4</code></p></html>

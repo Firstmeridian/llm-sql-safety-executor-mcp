@@ -6,6 +6,34 @@ The entry points and portable tests below do not need `local_archive`,
 historical commits or a developer's absolute directory.
 Historical reports remain evidence for their original inputs, not current runs.
 
+<a id="delivery-b1"></a>
+## Report delivery on a reviewed wheel
+
+Start in the checkout with a newly installed, non-editable wheel and a supported Python SQLite runtime. The examples use a POSIX shell. Replace `PY` with its absolute interpreter and point `WHEEL` at exactly the installed file. Give each run a new output directory outside Git. The first block needs no model login, API key or application database.
+
+```sh
+PY=/path/to/venv/bin/python
+WHEEL=/path/to/llm_sql_safety_executor_mcp-3.9.0b1-py3-none-any.whl
+OUT="$(mktemp -d)"
+"$PY" -B -m scripts.validation.delivery --runner control --wheel "$WHEEL" --output "$OUT/decision"
+"$PY" -B -m scripts.validation.delivery.review --batch current "$OUT/decision"
+"$PY" -B -m scripts.validation.delivery.monthly --wheel "$WHEEL" --output "$OUT/monthly"
+"$PY" -B -m scripts.validation.delivery.grain --wheel "$WHEEL" --output "$OUT/rows"
+V39=docs/validation/v3.9
+"$PY" -B -m scripts.validation.delivery.pairs --check \
+  --archive "$V39/evidence/pairs-20270102/batches.json.gz" --reader "$V39/reader/pairs.html"
+"$PY" -B -m scripts.validation.delivery.commerce --wheel "$WHEEL" --output "$OUT/commerce"
+"$PY" -B -m scripts.validation.delivery.queue --plan scripts/validation/delivery/compare.toml --wheel "$WHEEL" --output "$OUT/jobs"
+```
+
+- The 18 decision controls cover two synthetic domains, report selection, stopping and alternative reads. The six monthly controls pair the shipped example with a shorter description on identical input. Eight more vary a prompt about how to group rows, with two daily reports, one itemized list and a stop condition. Four settlement tasks use signed amounts and a separate invoice oracle. To add an isolated loopback MySQL server to `delivery.commerce`, provide `--mysql-basedir` pointing to a local MySQL distribution with server binaries. The script does not use configured databases.
+- `delivery.queue` prints the plan and combined limit by default. The sample includes API jobs capped at a combined USD 14. **Only after reviewing spend** add `--run --max-usd 14` to execute that plan. A CLI job also requires `--allow-codex`. Jobs run sequentially, without a daemon. `--resume` rechecks sealed receipts and matching inputs. Pending usage or an unfinished job blocks the batch. Inspect its records before any separate experiment. Never delete receipts to trigger a retry.
+- To spend **Codex quota**, run `"$PY" -B -m scripts.validation.delivery.monthly_cli --wheel "$WHEEL" --output "$OUT/cli" --rounds 3 --allow-codex`. This opens 18 ephemeral, read-only sessions. Use `delivery.grain --rounds 3 --allow-codex` for 24 sessions, or `delivery.commerce_cli --allow-codex` for four on SQLite plus four on a disposable server if `--mysql-basedir` is set. Supply `--wheel` and a new `--output` to each. Both support `--keep-selected` for local synthetic answers. With `delivery` itself, choose `--runner codex` for the 10-case sample. Keep the API and CLI denominators separate.
+- To spend an **API budget**, supply `OPENAI_API_KEY` to the evaluation process, select `--runner api` with `delivery`, and specify `--budget-usd` and `--rounds`. The separate `monthly` and `commerce` checks opt into the API by specifying a budget. An interrupted request can have real cost. Reserve it separately. Exclude missing answers from comparisons and report the number of requests without recorded usage.
+- For local human review of synthetic finals, `delivery --keep selected` and the monthly runners' `--keep-selected` keep first-round answers, failures and recoveries up to 16 KiB each. Defaults retain no raw answers. Keep `private-answers.jsonl` private. Verify compact archives independently, omit real data and inspect each public projection.
+
+The [bilingual b1 page](../../docs/validation/v3.9/V3_9_0B1_ZH.html) links to the [a1 decision study](../../docs/validation/v3.9/reader/decisions.html), [b1 CLI replication](../../docs/validation/v3.9/reader/decisions-b1.html), [paired answers](../../docs/validation/v3.9/reader/pairs.html) and [repeat batches](../../docs/validation/v3.9/reader/history.html). The offline reader and browser checks in [CI](../../.github/workflows/ci.yml) use only reviewed files and controls. They never need model credentials.
+
 ## Current Codex Host maintenance
 
 Use the separate [development helper](../../docs/guides/CODEX_MCP_RESTART.md)
