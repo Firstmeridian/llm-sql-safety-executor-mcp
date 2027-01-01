@@ -1,5 +1,6 @@
 """
-Annotation consistency lint for all registered MCP tools.
+Annotation consistency lint for the database server. The separate maintenance
+server's wire annotations are checked in test_maintenance.py.
 
 Goal: prevent regressions where a newly added tool forgets to declare
 `openWorldHint` (or accidentally copy-pastes `openWorldHint=False` when the

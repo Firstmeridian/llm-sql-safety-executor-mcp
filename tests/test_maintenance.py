@@ -178,10 +178,27 @@ async def test_stdio_preview_approval_publish_and_restart(space):
                                                                    *args, str(space.root)], env=env,
                                      cwd=str(space.root.parent)), timeout=60)
 
+    def contents():
+        return {path.relative_to(space.root): path.read_bytes() if path.is_file() else None
+                for path in space.root.rglob("*")}
+
     async with client("maintenance", "serve", "--dir") as admin, client("serve", "--workspace") as live:
-        admin_tools = {tool.name for tool in await admin.list_tools()}
+        tools = await admin.list_tools()
+        admin_tools = {tool.name for tool in tools}
         assert admin_tools == {"inspect_workspace", "propose_change", "publish_approved_change"}
+        # Check what the client actually receives. Some clients prompt even on
+        # inspection if the read-only annotation is absent.
+        assert {
+            tool.name: (a.read_only_hint, a.destructive_hint, a.idempotent_hint, a.open_world_hint)
+            for tool in tools if (a := tool.annotations) is not None
+        } == {
+            "inspect_workspace": (True, False, True, False),
+            "propose_change": (False, False, False, False),
+            "publish_approved_change": (False, True, False, False),
+        }
+        before = contents()
         status = (await admin.call_tool("inspect_workspace", {})).structured_content
+        assert status["reports"] == [] and contents() == before
         request = {"expected": status["revision"], "change": create()}
         result = (await admin.call_tool("propose_change", request)).structured_content
         args = {"proposal_id": result["id"]}
@@ -190,6 +207,10 @@ async def test_stdio_preview_approval_publish_and_restart(space):
         space.approve(result["id"])
         published = (await admin.call_tool("publish_approved_change", args)).structured_content
         assert published["restart_required"]
+        before = contents()
+        current = (await admin.call_tool("inspect_workspace", {"report_name": "daily-count"})).structured_content
+        assert current["report"]["sql"] == create()["report"]["sql"]
+        assert contents() == before
         assert not (admin_tools | {"reload_skills"}) & {tool.name for tool in await live.list_tools()}
         execute = {"skill_name": "daily-count", "params": {"floor": -1}}
         assert (await live.call_tool("execute_query_skill", execute, raise_on_error=False)).is_error
