@@ -47,6 +47,8 @@ async function openParameters(view: FrameLocator) {
 test('bundled monthly sales Skill: month 1 → month 2 with native truth, chart and exports',async({page})=>{
  const {view,pageErrors,viewerMessages}=await mount(page,identity.monthly_result);
  expect(identity.monthly_result.structuredContent.data).toEqual(identity.monthly_truth['1']);
+ await expect(view.locator('#metric-note')).toContainText('The average excludes missing amounts');
+ await expect(view.locator('#empty-note')).toBeHidden();
  await expect(view.locator('#chart-details')).toHaveJSProperty('open',true);
  await expect(view.locator('#chart-type')).toHaveValue('line');await expect(view.locator('canvas')).toBeVisible();
  await expect(view.locator('thead th')).toHaveCount(3);
@@ -479,4 +481,29 @@ test('visibility changes retain the view; pagehide releases data as a fallback',
  await expect(view.locator('#results')).toBeVisible();await expect(view.locator('#rerun')).toBeEnabled();
  await frame.evaluate(()=>{window.dispatchEvent(new Event('pagehide'));});
  await expect(view.locator('#results')).toBeHidden();await expect(view.locator('tbody tr')).toHaveCount(0);await expect(view.locator('#connection-status')).toContainText('leaving the page');await expect(view.locator('#rerun')).toBeDisabled();
+});
+
+test('business notes stay with the accepted result and distinguish filters and clipping from no activity',async({page})=>{
+ const result=structuredClone(identity.monthly_result);
+ result._meta['sql-safety-executor/apps'].ui.metric_note='<strong>All orders</strong>';
+ const {view}=await mount(page,result);
+ await expect(view.locator('#metric-note')).toHaveText('<strong>All orders</strong>');
+ await expect(view.locator('#metric-note strong')).toHaveCount(0);
+ await view.locator('#search').fill('never-a-matching-date');
+ await expect(view.locator('tbody')).toContainText(/match/i);
+ await expect(view.locator('#empty-note')).toBeHidden();
+ const show=async(value:unknown)=>page.evaluate(params=>{
+  document.querySelector<HTMLIFrameElement>('#viewer')!.contentWindow!.postMessage(
+   {jsonrpc:'2.0',method:'ui/notifications/tool-result',params},'*');
+ },value);
+ Object.assign(result.structuredContent,{data:[],row_count:0,truncated:true,total_rows:5});
+ await show(result);
+ await expect(view.locator('tbody')).toContainText('No rows fit');
+ await expect(view.locator('#empty-note')).toBeHidden();
+ Object.assign(result.structuredContent,{truncated:false,total_rows:0});
+ await show(result);
+ await expect(view.locator('#empty-note')).toContainText('No orders');
+ await show(initial);
+ await expect(view.locator('#empty-note')).toHaveText('');
+ await expect(view.locator('#metric-note')).toHaveText('');
 });

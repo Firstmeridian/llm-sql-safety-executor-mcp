@@ -1,6 +1,6 @@
 # LLM Database Safety Gateway - MCP Service
 
-![Version](https://img.shields.io/badge/version-3.9.0a1-blue)
+![Version](https://img.shields.io/badge/version-3.9.0b1-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Python](https://img.shields.io/badge/python-3.12+-blue?logo=python)
 ![MCP](https://img.shields.io/badge/MCP-Protocol-orange)
@@ -8,7 +8,7 @@
 
 English | [中文](README_ZH.md)
 
-**v3.9.0a1 preview** · [Install and get your first report](docs/guides/FIRST_USE.md) from a local wheel or this checkout. The demo needs no hand-written TOML, real database or client changes. This preview has not been released on PyPI. [Migration and rollback](docs/releases/RELEASE_NOTES_v3_9.md).
+**v3.9.0b1 preview** · [Install and get your first report](docs/guides/FIRST_USE.md) from a local wheel or this checkout. The demo needs no hand-written TOML, real database or client changes. This preview has not been released on PyPI. [Migration and rollback](docs/releases/RELEASE_NOTES_v3_9.md).
 
 > [Introduction](#introduction) | 
 > [Quick Start](#quick-start) | 
@@ -528,7 +528,7 @@ These are caller responsibilities. The server checks the grants for each call.
 
 ### A read-only report from the installed package
 
-With 3.9.0a1 installed, run these commands in a writable location. Choose a fresh directory name. The executable is `sql-safety-executor`. The package name `llm-sql-safety-executor-mcp` also works.
+With 3.9.0b1 installed, run these commands in a writable location. Choose a fresh directory name. The executable is `sql-safety-executor`. The package name `llm-sql-safety-executor-mcp` also works.
 
 **Stop on any error.** If `my-demo` exists, pick a new name in all three paths to avoid connecting your client to an old database. Before PowerShell 7, omit the trailing `&&` and run one line at a time, checking that `$LASTEXITCODE` is zero before continuing.
 

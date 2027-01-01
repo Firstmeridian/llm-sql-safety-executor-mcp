@@ -1,6 +1,6 @@
 # 面向 AI Agent 的数据库安全访问入口 - MCP 服务
 
-![Version](https://img.shields.io/badge/version-3.9.0a1-blue)
+![Version](https://img.shields.io/badge/version-3.9.0b1-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Python](https://img.shields.io/badge/python-3.12+-blue?logo=python)
 ![MCP](https://img.shields.io/badge/MCP-Protocol-orange)
@@ -8,7 +8,7 @@
 
 [English](README.md) | 中文
 
-**v3.9.0a1 预览版**　从本地 wheel 或本分支开始，[安装并取得第一份月报](docs/guides/FIRST_USE_ZH.md)。无需手写 TOML、配置真实数据库或修改已有客户端。此版本尚未发布至 PyPI。已有部署请看[迁移与回退](docs/releases/RELEASE_NOTES_v3_9.md)。
+**v3.9.0b1 预览版**　从本地 wheel 或本分支开始，[安装并取得第一份月报](docs/guides/FIRST_USE_ZH.md)。无需手写 TOML、配置真实数据库或修改已有客户端。此版本尚未发布至 PyPI。已有部署请看[迁移与回退](docs/releases/RELEASE_NOTES_v3_9.md)。
 
 > [介绍](#介绍) | 
 > [快速开始](#快速开始) | 
@@ -512,7 +512,7 @@ Agent **既是决策者又是执行者**，安全保障依赖于：
 
 ### 安装包自带的只读月报
 
-已安装 3.9.0a1 时，在有写入权限的目录运行以下命令。请使用新的目录名。终端命令是 `sql-safety-executor`，也可以用包名 `llm-sql-safety-executor-mcp`。
+已安装 3.9.0b1 时，在有写入权限的目录运行以下命令。请使用新的目录名。终端命令是 `sql-safety-executor`，也可以用包名 `llm-sql-safety-executor-mcp`。
 
 **任一步失败就停。** 如果 `my-demo` 已存在，换个新名字并同步修改下列路径，避免把原有数据库接入客户端。PowerShell 7 以前请去掉每行末尾的 `&&`，逐条运行，确认 `$LASTEXITCODE` 为 0 才继续。
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 from decimal import Decimal
+from hashlib import sha256
 from pathlib import Path
 import re
 import socket
@@ -46,9 +47,14 @@ def _check_files(root: Path) -> None:
             if name == "README.md":
                 continue
             target = root / name
-            if (target.is_symlink() or not target.is_file() or target.stat().st_size > 16384
-                    or target.read_text(encoding="utf-8") != text):
+            if target.is_symlink() or not target.is_file() or target.stat().st_size > 16384:
                 raise ValueError
+            actual = target.read_text(encoding="utf-8")
+            if actual != text:
+                # Existing alpha demos keep their wording, SQL and deployment.
+                if (name != f"{DEMO_SKILL}/skill_def.md" or sha256(actual.encode()).hexdigest()
+                        != "909ebd06d5858469b64b57d7927aa303a426b1e369ec0d36cc21a43764a751e1"):
+                    raise ValueError
         db = root / "demo.db"
         if db.is_symlink() or not db.is_file():
             raise ValueError

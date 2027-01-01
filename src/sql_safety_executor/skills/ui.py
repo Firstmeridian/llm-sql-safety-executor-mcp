@@ -37,10 +37,16 @@ def validate_ui(raw: Any, params: dict[str, dict], path: Path) -> dict[str, Any]
     Column names are literal result labels, including dots and special JS
     names. Their presence is checked only against an actual result by a viewer.
     """
-    source = _mapping(raw, {"title", "columns", "table", "chart", "form"}, "ui", path)
+    source = _mapping(raw, {"title", "columns", "table", "chart", "form", "metric_note", "empty_note"}, "ui", path)
     result: dict[str, Any] = {}
     if "title" in source:
         result["title"] = _text(source["title"], "ui.title", path)
+    for key in ("metric_note", "empty_note"):
+        if key in source:
+            value = _text(source[key], f"ui.{key}", path)
+            if len(value) > 512:
+                raise ValueError(f"'ui.{key}' must be at most 512 characters in {path}")
+            result[key] = value
     if "columns" in source:
         if not isinstance(source["columns"], dict):
             raise ValueError(f"'ui.columns' must be a mapping in {path}")

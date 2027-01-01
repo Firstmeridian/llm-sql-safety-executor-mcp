@@ -7,7 +7,7 @@ if TYPE_CHECKING:
     from fastmcp import FastMCP
     from .config import AppConfig
 
-__version__ = "3.9.0a1"
+__version__ = "3.9.0b1"
 
 
 def create_server(config: "AppConfig") -> "FastMCP":

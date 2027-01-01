@@ -10,6 +10,12 @@ from scripts.validation import agent_routing_terms as terms
 from tests.test_agent_routing_review import simulated
 
 
+@pytest.fixture(autouse=True)
+def historical_skill(monkeypatch):
+    # This contrast substitutes exactly the alpha wording, down to its line break.
+    monkeypatch.setattr(terms.study, "ROOT", terms.study.ROOT / "tests/fixtures/v390a1")
+
+
 @pytest.mark.parametrize("name", terms.CASES)
 def test_only_the_description_is_changed(tmp_path, name):
     before = {}

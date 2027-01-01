@@ -5,8 +5,10 @@ name: sample-monthly-sales-report
 version: "1.0"
 # Short catalog description shown to Agents and operators.
 description: >
-  Generate a monthly sales summary report including daily revenue,
-  order count, and average order value for a specified month.
+  MySQL monthly sales by order date, one row per active day in date order.
+  Order count includes refunds, zero amounts and missing amounts.
+  Revenue sums signed known amounts. Average order value excludes missing amounts
+  and rounds to two decimals. For a day with no known amounts, both revenue and the average are null.
 # Natural-language discovery hints; they do not grant execution permission.
 triggers:
   - monthly sales
@@ -52,6 +54,11 @@ params:
     description: "Month (1-12)"
 # Catalog grouping only; it is not an authorization boundary.
 category: reporting
+ui:
+  title: Daily sales summary
+  metric_note: Each order counts, including refunds. The average excludes missing amounts. With no known amounts, both revenue and the average are null.
+  empty_note: No orders were returned for the requested month.
+  chart: {type: line, x: date, y: revenue}
 # Related catalog entries for navigation; this does not invoke them.
 related_skills:
   - sample-monthly-sales-report-sqlite

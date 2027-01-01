@@ -84,7 +84,8 @@ def test_reviewable_revision_and_checks_bind_the_same_files(proposal, capsys):
 
 @pytest.mark.parametrize(("old", "new", "code"), [
     ("type: query", "type: mutation", "invalid_definition"),
-    ("type: query\nsource: query.sql", "type: mutation\nsource: mutation.py", "report_contract"),
+    # The demo now has Query-only presentation metadata.
+    ("type: query\nsource: query.sql", "type: mutation\nsource: mutation.py", "invalid_definition"),
     ("source: query.sql", "source: ../query.sql", "invalid_definition"),
     ("connection_ids: [demo]", "connection_ids: [elsewhere]", "report_contract"),
     ("max: 12", "max: 13", "parameter_contract"),
@@ -96,6 +97,15 @@ def test_rejects_out_of_contract_declarations_before_discovery(proposal, capsys,
     path.write_text(path.read_text().replace(old, new))
     monkeypatch.setattr(catalog.SkillCatalog, "discover", lambda *a, **kw: pytest.fail("discovered candidate"))
     run(capsys, proposal, error=code)
+
+
+def test_structurally_valid_mutation_still_fails_the_query_only_contract(proposal, capsys):
+    path = proposal / "skill_def.md"
+    source = path.read_text()
+    source = source[:source.index("\nui:")] + source[source.index("\nparams:"):]
+    source = source.replace("type: query\nsource: query.sql", "type: mutation\nsource: mutation.py")
+    path.write_text(source)
+    run(capsys, proposal, error="report_contract")
 
 
 @pytest.mark.parametrize(("old", "new", "code", "period"), [

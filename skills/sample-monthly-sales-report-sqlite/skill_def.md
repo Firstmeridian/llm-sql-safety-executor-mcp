@@ -5,8 +5,10 @@ name: sample-monthly-sales-report-sqlite
 version: "1.0"
 # Short catalog description shown to Agents and operators.
 description: >
-  Generate a SQLite monthly sales summary report including daily revenue,
-  order count, and average order value for a specified month.
+  SQLite monthly sales by order date, one row per active day in date order.
+  Order count includes refunds, zero amounts and missing amounts.
+  Revenue sums signed known amounts. Average order value excludes missing amounts
+  and rounds to two decimals. For a day with no known amounts, revenue is 0 and the average is null.
 # Natural-language discovery hints; they do not grant execution permission.
 triggers:
   - monthly sales
@@ -54,6 +56,8 @@ params:
 # Catalog grouping only; it is not an authorization boundary.
 category: reporting
 ui:
+  metric_note: Each order counts, including refunds. The average excludes missing amounts. With no known amounts, revenue is 0 and the average is null.
+  empty_note: No orders were returned for the requested month.
   title: Daily sales summary
   columns:
     date: {label: Date, format: date}
