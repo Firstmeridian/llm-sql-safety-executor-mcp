@@ -4,6 +4,10 @@
 
 [Install](../guides/FIRST_USE.md) · [Configuration and review](../guides/WORKSPACE.md) · [Bilingual report](../validation/v3.9/V3_9_0B1_ZH.html) · [逐项验收](../validation/v3.9/V3_9_0B1_ZH.md)
 
+**Preview builds.** Use wheel `f4e46d18…` for the corrected Apps first failure state. Wheel `8175014a…` remains the baseline for the original b1 studies. [Full hashes and client observations](../validation/v3.9/V3_9_0B1_ZH.md#inspector-web).
+
+**试用包选择。** 请选择 `f4e46d18…`。首次查询失败后，卡片会说明尚未取得可用结果。两份包均未公开发行，早期评测仍归属 `8175014a…`。
+
 ### What changes
 
 - Hand-edit one TOML file or generate it with `init sqlite --single-file`, `init mysql --single-file` or `config wizard`. Use `config check`, `config explain` and `config plan` before changing a client. Existing split configurations remain valid.

@@ -77,7 +77,13 @@ try {
     assert.match(start, /llm_sql_safety_executor_mcp-3\.9\.0b1-py3-none-any\.whl/);
     assert.match(start, /sql-safety-executor doctor demo --dir my-demo/);
     assert.deepEqual(await list('#start dd'), ['5','1,709.93','0']);
-    assert.equal(await text('.hash'), '8175014a4125dde0ccba6b2c27aad4f7aa11f480c5f3223f452441b66a102bca');
+    const host = JSON.parse(read('evidence/apps-20270102/manifest.json'));
+    assert.equal(await text('.hash'), host.after.wheel_sha256);
+    assert.equal(await text('.study-digest'), host.before.wheel_sha256);
+    assert.notEqual(host.before.wheel_sha256, host.after.wheel_sha256);
+    const clientChecks = await text('#checks');
+    for (const value of [host.after.rows.join(' → '), ...host.install.new_agents.map(a => a.seconds_approx)])
+      assert(clientChecks.includes(String(value)));
     assert.match(await text('.hero'), en ? /not been uploaded to PyPI/ : /尚未上传 PyPI/);
     assert.match(await text('#workspace'), en ? /no approval tool/ : /没有批准工具/);
     assert.match(await text('#checks'), /3,506.*4,282/s);

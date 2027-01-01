@@ -58,3 +58,33 @@ def test_exact_batching_preserves_visibility_and_counts_per_entry(engine):
                       for case in ("narrow", "wide", "sort", "long") for mode in ("all", "product")}
     assert all(len(s) == 1 for s in receipts.values())
     assert cancels == ({"cancel": 2, "stream_cancel": 2} if engine == "mysql" else {"cancel": 2})
+
+
+def test_installed_client_observations():
+    """Validate archived observations independently of the browser rendering."""
+    study = json.loads((EVIDENCE / "apps-20270102/manifest.json").read_text(encoding="utf-8"))
+    setups = study["install"]["new_agents"]
+    assert [(s["seconds_approx"], s["toml_edits"]) for s in setups] == [(81, 0), (100, 0)]
+    for mode, count in [("optional", 1), ("required", 2)]:
+        assert sum("execute_query_skill" in s[mode]["tools"] for s in setups) == count
+    assert "query" in study["after_fix"]["natural"]["tools"]
+    assert "execute_query_skill" in study["after_fix"]["registered"]["tools"]
+
+    before, after = study["before"].copy(), study["after"].copy()
+    assert before.pop("wheel_sha256") == BETA
+    assert after.pop("wheel_sha256") == "f4e46d18eb777a1a3438e9c5df933feab238e7bd4060f2519e6cf02be71dae01"
+    assert before.pop("first_failure_heading") == "Waiting for a query result."
+    assert after.pop("first_failure_heading") == "No usable result received."
+    assert before == after
+    assert after["query"] == [["5", "1709.93"], "No rows returned."]
+    assert after["denial_previous_rows"] == 0 and not after["query_rerun_visible"]
+    assert after["months"] == [1, 2, 1] and after["requeries"] == ["2", "1"]
+    assert after["rows"] == [5, 0, 5]
+    assert after["downloads"] == {
+        "approved": True, "cancelled": False,
+        "text_after_cancellation": [
+            {"date": "2026-01-13", "order_count": 1, "revenue": 139.97, "avg_order_value": 139.97}
+        ],
+    }
+    assert after["demo_unchanged"] and after["frame_detached"]
+    assert after["teardown_frames_observed"] == 0

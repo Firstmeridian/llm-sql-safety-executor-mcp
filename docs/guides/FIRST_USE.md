@@ -18,6 +18,8 @@ All three use the same setup below. The server requires Python 3.12+. **SQLite c
 
 **No wheel yet?** Use B directly. To prepare a wheel for A or C on another machine, run the first three commands in B and then `uv build --wheel --managed-python --python 3.12.14 --out-dir dist/trial` in that checkout. Copy the resulting `.whl` to the installation folder. Compare its SHA-256 before and after transfer using `sha256sum`, `shasum -a 256` on macOS or `Get-FileHash` in PowerShell. For an offline installation, also prepare [platform-specific dependencies and hashes (Chinese)](CONFIGURATION_ZH.md#已有-python-或离线机器).
 
+**Already trying b1?** The [build digests](../validation/v3.9/V3_9_0B1_ZH.html#identity) distinguish two preview files with the same name. The newer Viewer clears its waiting message when the first request fails. To compare builds, keep each wheel in its own directory and use a fresh environment for each one.
+
 ### A · Local wheel with uv
 
 ```sh
@@ -30,12 +32,12 @@ If the command is missing from PATH, use the executable in the directory printed
 
 ### B · Pinned checkout with uv
 
-The commands pin the [tested server revision](https://github.com/Firstmeridian/llm-sql-safety-executor-mcp/commit/64e5c92d3677574bdadb188dec98e21dee9834e8). Use a fresh checkout and stop if a command fails. Skip the first three lines if you already have a separate checkout at that revision. Keep this guide open. The evaluation records were added in a later commit.
+The commands pin the [tested server revision](https://github.com/Firstmeridian/llm-sql-safety-executor-mcp/commit/1259395b596975972215c648e9726c11f1efa0aa). Use a fresh checkout and stop if a command fails. Skip the first three lines if you already have a separate checkout at that revision. Keep this guide open. The evaluation records were added in a later commit.
 
 ```sh
 git clone https://github.com/Firstmeridian/llm-sql-safety-executor-mcp.git sql-mcp
 cd sql-mcp
-git switch --detach 64e5c92d3677574bdadb188dec98e21dee9834e8
+git switch --detach 1259395b596975972215c648e9726c11f1efa0aa
 UV_PROJECT_ENVIRONMENT="$PWD/.venv-trial" uv sync --locked --managed-python --python 3.12.14 --no-dev --no-editable
 . .venv-trial/bin/activate
 ```
@@ -136,6 +138,8 @@ sql-safety-executor config host --config my-demo/server.toml --format codex --co
 ```
 
 This adds `required = true` and `startup_timeout_sec = 90` to that server. Codex normally waits for a live connection when a server is required. Startup failure can prevent the session from opening. Remove both lines after the trial to restore the optional setup for everyday work. Codex also has a separate initial catalog wait for optional servers. Increasing the server timeout alone does not guarantee first-turn discovery. See the [Codex configuration reference](https://developers.openai.com/codex/config-reference/).
+
+In [two setup trials](../validation/v3.9/V3_9_0B1_ZH.md#inspector-web), both temporary checks succeeded. One client session made no tool calls. If the agent cannot see the tools, check the connection first. A missing call says nothing about how many orders the month had.
 
 Reconnect and try both questions in the same client. Check the connection, data source and daily amounts.
 

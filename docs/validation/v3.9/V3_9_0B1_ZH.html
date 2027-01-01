@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-gtbpT4jOciG1TPUv6meX6vv8ong2mUp95FC9FhljQcY='; script-src 'sha256-sTVOBNGVJgONGvoKS/N1A5uSdZNjVOq4zpXK7mOJhlM='; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-kXMEsIZ2ZjP03JmK/saAjbz1Qko3i58dNkle7CJPovw='; script-src 'sha256-sTVOBNGVJgONGvoKS/N1A5uSdZNjVOq4zpXK7mOJhlM='; form-action 'none'; base-uri 'none'">
 <title data-en="Checking your first report · SQL Safety Executor MCP 3.9.0b1">第一份月报怎么验收 · SQL Safety Executor MCP 3.9.0b1</title>
 <style>
 :root{--ink:#142d37;--dim:#48616b;--line:#cddbd8;--green:#006955;--pale:#e5f4ee;--ochre:#9a421d;--paper:#fbfbf7;--mono:ui-monospace,"Cascadia Mono",Consolas,"Liberation Mono",monospace}
@@ -56,7 +56,7 @@ details{font-size:.94rem}
 summary{padding:12px 16px;line-height:1.55}
 details[open] summary{border-bottom:1px solid var(--line)}
 details>div{padding:16px}
-.hash{display:block;font-size:.88rem;margin:9px 0;word-break:break-all}
+.hash,.study-digest{display:block;font-size:.88rem;margin:9px 0;word-break:break-all}
 .receipt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:18px 0}
 .receipt div{padding:0 16px}
 .receipt div+div{border-left:1px solid var(--line)}
@@ -218,8 +218,9 @@ footer .wrap{border:0;padding-top:31px}
       <summary data-en="Verify the tested b1 wheel · SHA-256">核对受测 b1 wheel · SHA-256</summary>
       <div>
         <p data-en="Use sha256sum on Linux, shasum -a 256 on macOS or Get-FileHash in PowerShell, followed by the wheel filename.">Linux 使用 sha256sum，macOS 使用 shasum -a 256，PowerShell 使用 Get-FileHash，后接 wheel 文件名。</p>
-        <code class="hash">8175014a4125dde0ccba6b2c27aad4f7aa11f480c5f3223f452441b66a102bca</code>
-        <p class="minor" data-en="This digest identifies the exact file tested here. A separate build may have a different digest.">此摘要对应本次受测文件。另行构建的文件可能有不同摘要。</p>
+        <code class="hash">f4e46d18eb777a1a3438e9c5df933feab238e7bd4060f2519e6cf02be71dae01</code>
+        <p class="minor" data-en="This is the trial build with the corrected Viewer. The earlier b1 model and performance trials used a different file with the same name, shown below. Use a new environment for each.">上方是修正卡片提示后的试装包。下方是前期模型和性能试验使用的同名 b1 包。请用独立环境区分两份包。</p>
+        <code class="study-digest">8175014a4125dde0ccba6b2c27aad4f7aa11f480c5f3223f452441b66a102bca</code>
       </div>
     </details>
     <pre><code>python3.12 -m venv .venv-trial
@@ -316,6 +317,14 @@ result_chars = 16000</code></pre>
   </aside>
   <div class="copy">
     <dl class="checks">
+      <div>
+        <dt data-en="First setup by two agents">两次 Agent 试装</dt>
+        <dd data-en="With Python and dependencies available, two Luna sessions took about 81 and 100 seconds to generate a client entry. Neither edited TOML. The first optional connection worked in one of two trials. Both dedicated sessions with a required server got the full report. These are separate timings and too few trials to establish cause.">已备 Python 和离线依赖。两个 Luna 会话分别约 81 秒和 100 秒生成连接片段，均未手改 TOML。随后在默认配置下两次交付一次，专用必需模式下两次都成功。分阶段计时，样本不足以确定原因。</dd>
+      </div>
+      <div>
+        <dt>Inspector Web<small>2.21.0</small></dt>
+        <dd data-en="The real card returned 5 → 0 → 5 rows for January, February and January. We downloaded January 13 as JSON in one session. Cancellation left copyable text in another. A denied first read now ends the waiting message. Closing removed the frame, with no protocol teardown observed.">实际卡片从一月切到二月再切回，返回 5 → 0 → 5 行。筛选 1 月 13 日后浏览器取得一行 JSON，另一个会话取消后文本仍可复制。首次拒绝已结束等待提示。关闭时页面移除了卡片，未观察到协议回收帧。</dd>
+      </div>
       <div>
         <dt>Inspector CLI<small>2.21.0</small></dt>
         <dd data-en="The CLI obtained two successful results and retrieved the Viewer resource. Its content matched the copy in the package. Rendering inside a desktop client still needs a separate check.">命令行客户端取得两份成功结果，并读到与包内文件一致的 Viewer 资源。在桌面客户端内能否正常显示，仍需单独验证。</dd>
