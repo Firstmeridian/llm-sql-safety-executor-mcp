@@ -147,6 +147,8 @@ The first request calls for `sample-monthly-sales-report-sqlite`. An authorized 
 
 **Name the registered report when its definitions match the task.** For example, this report counts orders with missing amounts but averages only known amounts. In a [paired December experiment](../validation/v3.9/V3_9_0A1_ZH.md#daily-routing), naming the report helped one model deliver the required result. Check parameters, coverage and receipts for each new task.
 
+**When asking in your own words, try an optional reminder.** “Before reading, identify what one output row represents. Check whether timestamps need to be grouped or preserved and which dates belong. Keep any required source. Before answering, compare the result with that row definition.” Three orders on one day should produce one daily row and three entries in an itemized list. [Compare the paired trials](../validation/v3.9/reader/pairs.html).
+
 <a id="mysql"></a>
 ## 4. Connect your own database
 

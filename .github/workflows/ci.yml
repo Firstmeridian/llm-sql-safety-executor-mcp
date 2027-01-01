@@ -172,6 +172,11 @@ jobs:
             --archive "$v39/evidence/decision-20270102/batches.json.gz" --reader "$v39/reader/decisions.html"
           "$APPS_TEST_PYTHON" -B -m scripts.validation.delivery.monthly \
             --wheel dist/*.whl --output "$RUNNER_TEMP/monthly-controls"
+          "$APPS_TEST_PYTHON" -B -m scripts.validation.delivery.grain \
+            --wheel dist/*.whl --output "$RUNNER_TEMP/grain-controls"
+          "$APPS_TEST_PYTHON" -B -m scripts.validation.delivery.pairs --check \
+            --archive "$v39/evidence/pairs-20270102/batches.json.gz" --reader "$v39/reader/pairs.html"
+          node frontend/tests/paired-reports.mjs
           "$APPS_TEST_PYTHON" -B -m scripts.validation.delivery.trends --check \
             --batch 2026-12-30 "$v39/evidence/heldout-20261230" \
             --batch 2026-12-30 "$v39/evidence/confirmation-20261230" \

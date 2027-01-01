@@ -81,6 +81,7 @@ try {
     assert.match(await text('.hero'), en ? /not been uploaded to PyPI/ : /尚未上传 PyPI/);
     assert.match(await text('#workspace'), en ? /no approval tool/ : /没有批准工具/);
     assert.match(await text('#checks'), /3,506.*4,282/s);
+    assert.match(await text('#checks'), en ? /In 14 inventory tasks.*Twelve.*Three of four/ : /库存题 14 次.*12 次.*四次中，三次/);
     assert.deepEqual((await list('.ledger dd')).slice(0,2), ['4 / 4','4 / 4']);
     const bars = await page.locator('.reading').evaluateAll(lines => lines.map(line => {
       const bar = line.querySelector('progress');
@@ -97,7 +98,7 @@ try {
     const guides = ['FIRST_USE','WORKSPACE','AGENT_BENCHMARK'].map(name =>
       '../../guides/' + name + (en ? '' : '_ZH') + '.md');
     assert.deepEqual(links.filter(href => !href.startsWith('#')).sort(), [...guides,
-      'FIRST_RUN.html','V3_9_0B1_ZH.md','reader/decisions.html','reader/decisions-b1.html','reader/history.html','reader/index.html'].sort());
+      'FIRST_RUN.html','V3_9_0B1_ZH.md','reader/decisions.html','reader/decisions-b1.html','reader/history.html','reader/pairs.html','reader/index.html'].sort());
     for (const href of links) {
       if (href.startsWith('#')) assert.equal(await page.locator(href).count(), 1);
       else files.add(href);

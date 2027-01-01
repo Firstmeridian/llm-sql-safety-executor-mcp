@@ -328,6 +328,14 @@ result_chars = 16000</code></pre>
         <dt data-en="Synthetic ledger">合成账本</dt>
         <dd data-en="3,506 invoices and 4,282 payments included split payments, refunds and missing amounts. A script exercised four fixed paths per engine, covering the registered monthly report, direct SQL, refunds and stopping on a partial report. No model chose these calls.">3,506 张发票和 4,282 条付款记录，覆盖分笔、退款与金额缺失。脚本对每个数据库按固定路径检查注册月报、直接查询、退款、截断停止四项，调用由脚本指定，未让模型选工具。</dd>
       </div>
+      <div>
+        <dt data-en="Client runs">客户端另测</dt>
+        <dd data-en="In separate Codex CLI trials each engine passed four tasks. The model chose direct SQL when given a choice, used the named report when asked and stopped at a partial result. Each task ran just once per engine.">另用 Codex CLI 实测，每库四题各一次。可自选时使用直接查询，指定报表时按要求读取，截断时正确停止。两库均为 4/4，不能据此估算长期成功率。</dd>
+      </div>
+      <div>
+        <dt data-en="Recovery">受阻后的恢复</dt>
+        <dd data-en="In 14 inventory tasks all final answers matched. Twelve met the full contract. Three of four attempts with an eligible alternative recovered. One missed the required first read. Another stopped after listing tables without a read receipt.">库存题 14 次最终答案均符合预期，完整通过 12 次。有独立快照可恢复的四次中，三次按约定完成。一次漏了指定的首读，另一次只看表清单就报告受阻。</dd>
+      </div>
     </dl>
     <dl class="receipt ledger">
       <div><dt>SQLite 3.53.1</dt><dd>4 / 4</dd></div>
@@ -402,6 +410,7 @@ result_chars = 16000</code></pre>
     <div class="links">
       <div><a href="reader/decisions.html" data-en="Inspect individual trials ↗">逐次检查新任务 ↗</a><p data-en="Select a1-api and inspect trial #24. Compare the tool receipt, reported status and reference answer.">选 a1-api 第 24 次，核对取数回执、最终状态和参考答案。</p></div>
       <div><a href="reader/decisions-b1.html" data-en="Compare the b1 client ↗">检查 b1 客户端 ↗</a><p data-en="Codex CLI scored 9/10 on each build. In b1 it delivered 5 of 6 answers and stopped correctly 4 of 4 times. Inspect the missed alternative.">两版 Codex CLI 均为 9/10。b1 交付 5/6，正确停止 4/4。查看它何时漏掉了可用的查询。</p></div>
+      <div><a href="reader/pairs.html" data-en="Compare daily answers ↗">逐次对照日报答复 ↗</a><p data-en="Five timestamps can describe three sales days. Review the same request with and without a reminder about what one row means.">五个时刻可能只对应三个营业日。逐题查看原始提问和增加行定义提醒后的答复。</p></div>
       <div><a href="reader/history.html" data-en="Read repeat results ↗">查看同题复测 ↗</a><p data-en="Compare repeated runs of a separate, fixed task set and check how much they varied.">查看另一套固定任务多次运行的波动。</p></div>
       <div><a href="reader/index.html" data-en="Explore the earlier study ↗">回看早期月报研究 ↗</a><p data-en="Trace earlier choices between direct SQL and registered reports.">追踪早期月报中直接查询与注册报表的选择。</p></div>
     </div>

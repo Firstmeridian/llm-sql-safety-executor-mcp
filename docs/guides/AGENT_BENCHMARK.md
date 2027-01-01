@@ -6,6 +6,7 @@
 
 ## Pick a question
 
+- **Where did the answer go wrong?** [Daily report pairs](../validation/v3.9/reader/pairs.html) separate a description change from a reminder about what each row means. Across two questions repeated three times each, supported deliveries changed from 2/6 to 5/6 with the reminder. Check the order-level and truncation controls. This small sample helps explain particular errors.
 - **Why did the agent stop after a useful read?** In the [new tasks](../validation/v3.9/reader/decisions.html), select trial 24 in a1-api. Compare the instructions, receipt and reported status.
 - **Can the same score hide a change?** Open the [b1 client trials](../validation/v3.9/reader/decisions-b1.html). The two 9/10 scores include different numbers of answers delivered and correct stops.
 - **Is performance trending up?** The [three batches](../validation/v3.9/reader/history.html) span two dates. Check tasks, grader, client, denominators and missing observations before comparing.

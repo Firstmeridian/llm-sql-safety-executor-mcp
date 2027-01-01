@@ -39,15 +39,27 @@ HISTORICAL_BUILDS = frozenset({
 })
 
 
+BETA_WHEEL = "8175014a4125dde0ccba6b2c27aad4f7aa11f480c5f3223f452441b66a102bca"
+
+
+def study_root(wheel):
+    if wheel in HISTORICAL_BUILDS:
+        return ROOT / "tests/fixtures/v390a1"
+    if wheel == BETA_WHEEL:
+        return ROOT / "tests/fixtures/v390b1"
+    return ROOT
+
+
 def matching_study_files(saved, expected, wheel):
     if saved == expected:
         return True
-    if wheel not in HISTORICAL_BUILDS:
+    base = study_root(wheel)
+    if base == ROOT:
         return False
     archived = dict(expected)
     for leaf in ("skill_def.md", "query.sql"):
         key = f"skills/{MONTHLY}/{leaf}"
-        archived[key] = sha256((ROOT / "tests/fixtures/v390a1" / key).read_bytes()).hexdigest()
+        archived[key] = sha256((base / key).read_bytes()).hexdigest()
     return saved == archived
 
 
