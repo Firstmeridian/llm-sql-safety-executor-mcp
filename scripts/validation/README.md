@@ -34,6 +34,8 @@ V39=docs/validation/v3.9
 
 The [bilingual b1 page](../../docs/validation/v3.9/V3_9_0B1_ZH.html) links to the [a1 decision study](../../docs/validation/v3.9/reader/decisions.html), [b1 CLI replication](../../docs/validation/v3.9/reader/decisions-b1.html), [paired answers](../../docs/validation/v3.9/reader/pairs.html) and [repeat batches](../../docs/validation/v3.9/reader/history.html). The offline reader and browser checks in [CI](../../.github/workflows/ci.yml) use only reviewed files and controls. They never need model credentials.
 
+When editing the b1 report, run `node frontend/tests/beta-report.mjs` from the repository root with the [frontend dependencies](../../frontend/README.md) and Playwright Chromium available. For an existing browser set `APPS_TEST_CHROMIUM` to its executable. The check verifies the navigation in both languages, including which section links to each result. Run `python -m pytest tests/test_beta_measurements.py` to recompute the figures from the archived extracts. The local release matrix runs the Python checks. CI also runs the browser checks.
+
 ## Current Codex Host maintenance
 
 Use the separate [development helper](../../docs/guides/CODEX_MCP_RESTART.md)

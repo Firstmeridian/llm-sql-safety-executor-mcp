@@ -220,7 +220,7 @@ footer .wrap{border:0;padding-top:31px}
         <p data-en="Use sha256sum on Linux, shasum -a 256 on macOS or Get-FileHash in PowerShell, followed by the wheel filename.">Linux 使用 sha256sum，macOS 使用 shasum -a 256，PowerShell 使用 Get-FileHash，后接 wheel 文件名。</p>
         <code class="hash">a6254c9acf728cc40fa5c7d680c4ccd63ba17647b3fc6a13c9aa4a15383ff812</code>
         <p class="minor" data-en="The hash above identifies the latest preview. It includes the Viewer fix and clearer maintenance results. The original b1 trials used the file below. All b1 builds have the same filename. Check the hash before installing into a fresh environment.">上方是本次试装包，已含卡片修正和维护端试读状态改进。下方是最初模型和性能试验用包。所有 b1 包同名，请对照散列，在独立环境安装。</p>
-        <a href="V3_9_0B1_ZH.md#builds" data-en="All four builds and review checks · Chinese ↗">四份构建与维护实测 ↗</a>
+        <a href="V3_9_0B1_ZH.md#builds" data-en="Identify all four builds · Chinese ↗">核对四份构建的差异 ↗</a>
         <code class="study-digest">8175014a4125dde0ccba6b2c27aad4f7aa11f480c5f3223f452441b66a102bca</code>
       </div>
     </details>
@@ -274,6 +274,7 @@ sql-safety-executor config check --config server.toml</code></pre>
       <li><div><b data-en="Publisher · select the approved snapshot">发布者 · 选定已批准的快照</b><p data-en="Publish while approval is valid and the base revision is current. If the revision changed, inspect it and submit a fresh proposal.">在批准有效且基础修订号仍匹配时发布。若版本已变，重新检查并提交提案。</p></div></li>
       <li><div><b data-en="Reader · restart and verify">读取服务 · 重启并复核</b><p data-en="Start the reader again with serve --workspace and verify the result in the client. Publishing does not restart any process. A rollback also takes effect on the next start.">重新启动使用 serve --workspace 的读取服务，在客户端复核。发布不会重启已有进程，回退也在下次启动时生效。</p></div></li>
     </ol>
+    <a href="V3_9_0B1_ZH.md#maintenance-preview" data-en="Check the approved report and rollback · Chinese ↗">看提案、试读和回退的实际结果 ↗</a>
   </div>
 </section>
 <section id="batch" class="wrap split">
@@ -350,7 +351,7 @@ result_chars = 16000</code></pre>
         <dt data-en="Follow-up API trial">API 追加复核</dt>
         <dd data-en="The 65b22bde build passed four MySQL tasks, including a correct stop. SQLite delivered the first report. The second request failed in transit and two tasks were never run. Earlier trials remain separate.">65b22bde 包通过四项 MySQL 任务，含一次正确停止。SQLite 首题交付，第二题传输中断，余下两题未执行。此前批次单列。</dd>
       </div>
-      <div>
+      <div id="integrated-ledger">
         <dt data-en="Integrated preview">整合包复验</dt>
         <dd data-en="With a6254c9a, Codex CLI delivered three answers and stopped correctly on one partial report per engine. A separate API run lost its connection after reading the MySQL report. No final answer arrived. Seven tasks never started.">a6254c9a 的 Codex CLI 在每库交付三题，另有一题在报表截断时正确停止。单独的 API 试验在读取 MySQL 报表后传输中断，没有收到最终答复。其余七题未启动。</dd>
       </div>
