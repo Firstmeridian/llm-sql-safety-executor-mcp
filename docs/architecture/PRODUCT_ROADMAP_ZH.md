@@ -22,7 +22,7 @@
 
 **先确认用户会拿到哪一份代码。** 12 月 29 日 GitHub 对照中，主分支仍在 v2.2 的 `a3e6926`，评审基线领先 49 个提交。先复核预期发布基线及默认分支，列清入口、配置、权限、协议和数据表示的迁移。测试固定提交的干净检出，单列合并结果、发行物、驻留 Host 的实际环境。直到正式发布前，给试用者明确的候选提交或带摘要的 wheel。不能让用户从默认分支照抄新命令。[分支对照](https://github.com/Firstmeridian/llm-sql-safety-executor-mcp/compare/a3e6926...125997c)
 
-**集成顺序。** [首次使用 #11](https://github.com/Firstmeridian/llm-sql-safety-executor-mcp/pull/11)、[报表交付 #12](https://github.com/Firstmeridian/llm-sql-safety-executor-mcp/pull/12)和[试用版 #13](https://github.com/Firstmeridian/llm-sql-safety-executor-mcp/pull/13)已合入 `feature/v3.0-skills-extension`。后续补修仍先进入该分支。之后再独立审查整合分支到 `main` 的迁移与回退。上线驻留客户端和公开发行均需另作决定。
+**集成顺序。** [首次使用 #11](https://github.com/Firstmeridian/llm-sql-safety-executor-mcp/pull/11)、[报表交付 #12](https://github.com/Firstmeridian/llm-sql-safety-executor-mcp/pull/12)、[试用版 #13](https://github.com/Firstmeridian/llm-sql-safety-executor-mcp/pull/13)、[Viewer #14](https://github.com/Firstmeridian/llm-sql-safety-executor-mcp/pull/14)、[报表核对 #15](https://github.com/Firstmeridian/llm-sql-safety-executor-mcp/pull/15)和[维护端 #16](https://github.com/Firstmeridian/llm-sql-safety-executor-mcp/pull/16)已合入 `feature/v3.0-skills-extension`。已演练[v2.2 的升级与回退](../validation/v3.9/V3_9_0B1_ZH.md#from-v22)。合入 `main`、切换驻留客户端和公开发行分别评审。
 
 ## 2. 第一批实现与试点要求
 
@@ -54,7 +54,7 @@ PyPI 是包来源。pip 安装到选定环境，uv 还可管理 Python、工具�
 
 ### C. 配置体验同时服务于人和 Agent
 
-v3.9.0a1 已提供 `init demo/sqlite/mysql`、`config schema/check/plan/host` 及[可选安装 Skill](../../agent-skills/setup-sql-safety-executor/SKILL.md)。配置仍为可审查的 TOML。首用只需选择模板和显式范围。命令输出片段、离线检查与差异。审核和实际切换由维护者承担。下表后两行是后续管理流程的验收目标。
+v3.9.0a1 已提供 `init demo/sqlite/mysql`、`config schema/check/plan/host` 及[可选安装 Skill](../../agent-skills/setup-sql-safety-executor/SKILL.md)。配置仍为可审查的 TOML。首用只需选择模板和显式范围。命令输出片段、离线检查与差异。审核和实际切换由维护者承担。b1 在[独立工作区](../guides/WORKSPACE_ZH.md)内实现了下表的审核和生效流程，范围限于受支持的单文件设置和只读报表。保留任意手写注释、编辑已有多文件配置和切换外部客户端仍是后续目标。
 
 | 层次 | 接口与流程 | 最小验收 |
 |---|---|---|

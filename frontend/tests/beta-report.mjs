@@ -83,6 +83,22 @@ try {
     assert.notEqual(review.preview.wheel, host.after.wheel_sha256);
     assert.equal(review.preview.previous, review.commerce.wheel);
     assert.equal(review.denominator.wheel, host.after.wheel_sha256);
+    const transition = JSON.parse(read('evidence/transition-20270102/manifest.json'));
+    assert.equal(transition.wheel_sha256, review.preview.wheel);
+    const ledger = await text('#integrated-ledger');
+    assert(ledger.includes(transition.wheel_sha256.slice(0,8)));
+    const {trials, api_unstarted: unstarted} = transition.commerce;
+    assert.equal(unstarted.length, 7);
+    assert.equal(trials.mysql.api.length, 1);
+    assert.equal(trials.sqlite.api.length, 0);
+    assert(trials.mysql.api[0].evidence && trials.mysql.api[0].stop === 'transport_error');
+    assert.match(ledger, en ? /No final answer arrived.*Seven tasks never started/ : /没有收到最终答复.*七题未启动/);
+    for (const [area, anchor] of [
+      ['#identity','builds'], ['#workspace','maintenance-preview'], ['#checks','from-v22'],
+    ]) {
+      const target = 'V3_9_0B1_ZH.md#' + anchor;
+      assert.equal(await page.locator(area + ' a[href="' + target + '"]').count(), 1, target);
+    }
     const sessions = review.denominator.sessions;
     const correct = sessions.filter(s => s.correct);
     const direct = correct.filter(s => s.evidence === 'direct');
@@ -133,6 +149,7 @@ try {
       '../../guides/' + name + (en ? '' : '_ZH') + '.md');
     assert.deepEqual(links.filter(href => !href.startsWith('#')).sort(), [...guides,
       'FIRST_RUN.html','V3_9_0B1_ZH.md','V3_9_0B1_ZH.md#maintenance-preview','V3_9_0B1_ZH.md#denominator-review',
+      'V3_9_0B1_ZH.md#builds','V3_9_0B1_ZH.md#from-v22',
       'reader/decisions.html','reader/decisions-b1.html','reader/history.html','reader/pairs.html','reader/index.html'].sort());
     for (const href of links) {
       if (href.startsWith('#')) assert.equal(await page.locator(href).count(), 1);
