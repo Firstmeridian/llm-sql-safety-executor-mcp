@@ -218,8 +218,9 @@ footer .wrap{border:0;padding-top:31px}
       <summary data-en="Verify the tested b1 wheel · SHA-256">核对受测 b1 wheel · SHA-256</summary>
       <div>
         <p data-en="Use sha256sum on Linux, shasum -a 256 on macOS or Get-FileHash in PowerShell, followed by the wheel filename.">Linux 使用 sha256sum，macOS 使用 shasum -a 256，PowerShell 使用 Get-FileHash，后接 wheel 文件名。</p>
-        <code class="hash">f4e46d18eb777a1a3438e9c5df933feab238e7bd4060f2519e6cf02be71dae01</code>
-        <p class="minor" data-en="This is the trial build with the corrected Viewer. The earlier b1 model and performance trials used a different file with the same name, shown below. Use a new environment for each.">上方是修正卡片提示后的试装包。下方是前期模型和性能试验使用的同名 b1 包。请用独立环境区分两份包。</p>
+        <code class="hash">a6254c9acf728cc40fa5c7d680c4ccd63ba17647b3fc6a13c9aa4a15383ff812</code>
+        <p class="minor" data-en="The hash above identifies the latest preview. It includes the Viewer fix and clearer maintenance results. The original b1 trials used the file below. All b1 builds have the same filename. Check the hash before installing into a fresh environment.">上方是本次试装包，已含卡片修正和维护端试读状态改进。下方是最初模型和性能试验用包。所有 b1 包同名，请对照散列，在独立环境安装。</p>
+        <a href="V3_9_0B1_ZH.md#maintenance-preview" data-en="Build history and review checks · Chinese ↗">历次构建与维护实测 ↗</a>
         <code class="study-digest">8175014a4125dde0ccba6b2c27aad4f7aa11f480c5f3223f452441b66a102bca</code>
       </div>
     </details>
@@ -269,7 +270,7 @@ sql-safety-executor config check --config server.toml</code></pre>
     </div>
     <ol class="workflow">
       <li><div><b data-en="Maintenance MCP · propose">管理服务 · 提案</b><p data-en="Inspect the current revision and propose a supported setting or one SELECT report. The proposal stays pending.">读取当前修订号，提交允许调整的设置或一份 SELECT 报表。提案进入待审状态。</p></div></li>
-      <li><div><b data-en="Local operator · review and approve">本地维护者 · 核对并批准</b><p data-en="Use review to inspect the exact diff. An optional test runs the SELECT on the configured database. Approve the matching proposal ID locally. The MCP service has no approval tool.">用 review 查看实际差异。可选的 test 会在配置的数据库上执行报表。确认后在本地对同一提案 ID 执行 approve。管理服务没有批准工具。</p></div></li>
+      <li><div><b data-en="Local operator · review and approve">本地维护者 · 核对并批准</b><p data-en="Inspect the diff. The optional test reads the configured database. A failed or partial read returns status 2. Verify the numbers before approving this ID locally. The MCP service cannot approve changes.">先看差异。可选的 test 会读取配置的数据库，失败或截断返回退出码 2。核对数字后在本地批准对应提案。管理服务没有批准工具。</p></div></li>
       <li><div><b data-en="Publisher · select the approved snapshot">发布者 · 选定已批准的快照</b><p data-en="Publish while approval is valid and the base revision is current. If the revision changed, inspect it and submit a fresh proposal.">在批准有效且基础修订号仍匹配时发布。若版本已变，重新检查并提交提案。</p></div></li>
       <li><div><b data-en="Reader · restart and verify">读取服务 · 重启并复核</b><p data-en="Start the reader again with serve --workspace and verify the result in the client. Publishing does not restart any process. A rollback also takes effect on the next start.">重新启动使用 serve --workspace 的读取服务，在客户端复核。发布不会重启已有进程，回退也在下次启动时生效。</p></div></li>
     </ol>
@@ -318,6 +319,10 @@ result_chars = 16000</code></pre>
   <div class="copy">
     <dl class="checks">
       <div>
+        <dt data-en="Approved changes">受审变更</dt>
+        <dd data-en="The same report counted 2 orders above 100 and 3 at or above 100. Readers saw the approved version only after reconnecting. In a separate limit test they returned 36 → 25 → 36 rows after each restart.">同一份报表从“大于 100”改为“大于等于 100”，得到 2 笔和 3 笔，读取端在重连后看到变更。另测上限和回退，三次启动分别返回 36 → 25 → 36 行。</dd>
+      </div>
+      <div>
         <dt data-en="First setup by two agents">两次 Agent 试装</dt>
         <dd data-en="With Python and dependencies available, two Luna sessions took about 81 and 100 seconds to generate a client entry. Neither edited TOML. The first optional connection worked in one of two trials. Both dedicated sessions with a required server got the full report. These are separate timings and too few trials to establish cause.">已备 Python 和离线依赖。两个 Luna 会话分别约 81 秒和 100 秒生成连接片段，均未手改 TOML。随后在默认配置下两次交付一次，专用必需模式下两次都成功。分阶段计时，样本不足以确定原因。</dd>
       </div>
@@ -340,6 +345,10 @@ result_chars = 16000</code></pre>
       <div>
         <dt data-en="Client runs">客户端另测</dt>
         <dd data-en="In separate Codex CLI trials each engine passed four tasks. The model chose direct SQL when given a choice, used the named report when asked and stopped at a partial result. Each task ran just once per engine.">另用 Codex CLI 实测，每库四题各一次。可自选时使用直接查询，指定报表时按要求读取，截断时正确停止。两库均为 4/4，不能据此估算长期成功率。</dd>
+      </div>
+      <div>
+        <dt data-en="Follow-up API trial">API 追加复核</dt>
+        <dd data-en="The 65b22bde build passed four MySQL tasks, including a correct stop. SQLite delivered the first report. The second request failed in transit and two tasks were never run. Earlier trials remain separate.">65b22bde 包通过四项 MySQL 任务，含一次正确停止。SQLite 首题交付，第二题传输中断，余下两题未执行。此前批次单列。</dd>
       </div>
       <div>
         <dt data-en="Recovery">受阻后的恢复</dt>
@@ -366,6 +375,8 @@ result_chars = 16000</code></pre>
       </table>
       <p data-en="In B, the more detailed prompt helped on the sampled daily questions. Three correct answers still required recalculation. On one order list, the agent got all nine rows right but added a summary that missed an order.">B 组增加提示后，六份日报全答对，仍有三份需要另算才能核对。另有一次九笔明细全对，附加的日报却少算一笔。</p>
       <p data-en="A separate control gave the same two rows by time. The morning had two orders, total zero and mean zero. The evening had one order of 60. If one morning amount is unknown, the daily mean is 30. With two genuine zeros, it is 20. Keep the known count or compute the mean by day. This control used no model.">另做了一对不调用模型的对照。上午两笔，净额和均值都是零。晚上仅一笔 60。若上午有一笔金额未知，全天均价是 30。若上午两笔都为零，全天均价是 20。分时回执相同，需另取已知笔数或直接按天求均值。</p>
+      <p class="paired-observations" data-en="In a separate study, 12 pairs switched only one amount from missing to zero. All 24 sessions used tools. In 10 pairs both answers were correct. Of 22 correct answers, 20 could be checked directly. The final day’s mean was 9. Two answers gave 12. Only one of those two had enough data to recalculate it.">另测 12 对任务，只把一笔金额从未知改为零。24 场都调用了工具，10 对全部答对。22 个正确答案中有 20 个可直接核对。两次把月底均价 9 答成 12，其中只有一次拿到了足以重算的数据。</p>
+      <a href="V3_9_0B1_ZH.md#denominator-review" data-en="View the paired test · Chinese ↗">查看均价配对实验 ↗</a>
       <p class="minor" data-en="A and B used different orders. Six B sessions ended without a tool call. C also recorded discovery. In all 15 sessions the service returned the tools and the client made calls. Fourteen delivered or stopped with evidence. C cannot explain B’s missing calls. Small repeated samples, reviewed by Codex.">A 和 B 使用不同订单。B 有六次未调用。C 另记工具发现，15 次均返回了工具清单并发生调用，14 次交付或有据停止。C 不能解释 B 的零调用。样本为少量重复题，由 Codex 复核。</p>
     </figure>
   </div>

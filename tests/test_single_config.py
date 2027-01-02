@@ -3,6 +3,8 @@ from base64 import b64encode
 from hashlib import sha256
 import json
 from pathlib import Path
+import shlex
+import tomllib
 
 import pytest
 
@@ -105,6 +107,34 @@ def test_sqlite_cli_and_config_host_use_one_path(tmp_path, capsys, monkeypatch):
     assert main(["config", "host", "--config", result["config"], "--format", "json"]) == 0
     args = json.loads(capsys.readouterr().out)["mcpServers"]["sql-safety"]["args"]
     assert args[-1] == result["config"] and not (db.parent / "docs/connections.toml").exists()
+
+
+@pytest.mark.parametrize("language", ["", "_ZH"])
+def test_documented_codex_entries_can_coexist(tmp_path, monkeypatch, capsys, language):
+    """Pasting the examples together must not replace a previous database."""
+    docs = Path(__file__).resolve().parents[1] / "docs" / "guides"
+    monkeypatch.chdir(tmp_path)
+    snippets = []
+    for guide in ("FIRST_USE", "WORKSPACE"):
+        source = (docs / f"{guide}{language}.md").read_text(encoding="utf-8")
+        for line in source.splitlines():
+            if not line.startswith("sql-safety-executor config host "):
+                continue
+            if "--format codex" not in line or "--codex-required" in line:
+                continue
+            args = shlex.split(line)[1:]
+            config = Path(args[args.index("--config") + 1])
+            assert config.name == "server.toml" and config.parent in [
+                Path(name) for name in ("my-demo", "reports-sqlite", "reports-mysql", "local")]
+            config.parent.mkdir()
+            config.write_text(INTRO + SQLITE, encoding="utf-8")
+            assert main(args) == 0
+            snippets.append(capsys.readouterr().out)
+    servers = tomllib.loads("\n".join(snippets))["mcp_servers"]
+    assert {name: Path(server["args"][-1]) for name, server in servers.items()} == {
+        name: tmp_path.resolve() / folder / "server.toml" for name, folder in (
+            ("sql-safety", "my-demo"), ("reports-sqlite", "reports-sqlite"),
+            ("reports-mysql", "reports-mysql"), ("local-west", "local"))}
 
 
 def test_error_exposes_position_only(tmp_path, capsys):

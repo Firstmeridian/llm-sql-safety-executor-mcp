@@ -14,12 +14,15 @@ from sql_safety_executor.maintenance.bundle import Change, Rejected
 from sql_safety_executor.maintenance.store import Workspace
 from tests.test_single_config import INTRO, SQLITE, MYSQL
 
+# Include equality at two thresholds, a real zero, an unknown and a refund.
+AMOUNTS = (100, 101, 0, None, 130, -25)
+
 
 @pytest.fixture
 def source(tmp_path):
     with closing(sqlite3.connect(tmp_path / "reports.db")) as db, db:
-        db.execute("create table orders(amount int)")
-        db.executemany("insert into orders values(?)", [(None,), (0,), (-3,), (17,)])
+        db.execute("create table orders(order_id integer primary key, amount int)")
+        db.executemany("insert into orders(amount) values(?)", [(v,) for v in AMOUNTS])
     source = tmp_path / "original.toml"
     source.write_text(INTRO + SQLITE)
     return source
@@ -131,9 +134,9 @@ def test_operator_preview_and_edit_only_use_candidate(space, capsys, tmp_path):
         assert main(["maintenance", *args, "--dir", space.root.as_posix()]) == 0
         return json.loads(capsys.readouterr().out)
 
-    for action, sql, expected in [
-        ("create", create()["report"]["sql"], 1),
-        ("edit", "SELECT COUNT(*) AS orders FROM orders WHERE amount >= :floor", 2),
+    for action, sql, checks in [
+        ("create", create()["report"]["sql"], {100: 2, 130: 0, 0: 3}),
+        ("edit", "SELECT COUNT(*) AS orders FROM orders WHERE amount >= :floor", {100: 3, 130: 1, 0: 4}),
     ]:
         item = create(sql=sql, description="报表 --- 说明")
         item["operation"] = action
@@ -142,13 +145,47 @@ def test_operator_preview_and_edit_only_use_candidate(space, capsys, tmp_path):
         revision = invoke("status")["revision"]
         identifier = invoke("propose", "--input", str(path), "--expected", revision)["id"]
         params = tmp_path / "params.json"
-        params.write_text('{"floor":0}')
-        trial = invoke("test", "--id", identifier, "--params", str(params))
-        assert trial["result"]["data"] == [{"orders": expected}] and not trial["published"]
+        for floor, expected in checks.items():
+            known = (v for v in AMOUNTS if v is not None)
+            assert sum(v > floor if action == "create" else v >= floor for v in known) == expected
+            params.write_text(json.dumps({"floor": floor}))
+            trial = invoke("test", "--id", identifier, "--params", str(params))
+            assert trial["result"]["data"] == [{"orders": expected}] and not trial["published"]
         assert invoke("status")["revision"] == revision
         invoke("approve", "--id", identifier)
         invoke("publish", "--id", identifier)
         assert invoke("status")["revision"] != revision
+
+
+@pytest.mark.parametrize("sql,code,expected", [
+    ("SELECT cost FROM orders", 2, {"success": False, "error_code": "unknown_column"}),
+    ("SELECT amount FROM orders ORDER BY order_id", 2,
+     {"success": True, "truncated": True, "total_rows": 6, "row_count": 2,
+      "data": [{"amount": 100}, {"amount": 101}]}),
+    ("SELECT amount FROM orders WHERE amount > 130", 0,
+     {"success": True, "truncated": False, "row_count": 0, "data": []}),
+    ("SELECT COUNT(*) AS n FROM orders WHERE amount > 130", 0,
+     {"success": True, "truncated": False, "row_count": 1, "data": [{"n": 0}]}),
+    ("SELECT amount FROM orders WHERE amount > 100 ORDER BY amount", 0,
+     {"success": True, "truncated": False, "row_count": 2, "data": [{"amount": 101}, {"amount": 130}]}),
+])
+def test_preview_exit_status_requires_complete_receipt(space, capsys, sql, code, expected):
+    settings = Change(operation="configure", settings={"result_rows": 2})
+    key = space.propose(space.status()["revision"], settings)["id"]
+    space.approve(key)
+    space.publish(key)
+    before = space.status()
+    report = Change.model_validate(create(sql=sql, params={}))
+    draft = space.propose(before["revision"], report)["id"]
+
+    actual = main(["maintenance", "test", "--dir", str(space.root), "--id", draft])
+    receipt = json.loads(capsys.readouterr().out)
+    assert receipt["id"] == draft and receipt["published"] is False
+    assert {k: receipt["result"][k] for k in expected} == expected
+    assert actual == code
+    assert space.status() == before
+    with pytest.raises(Rejected, match="approval_required"):
+        space.publish(draft)
 
 
 def test_profile_settings_and_serialization_guard(space):
@@ -166,7 +203,8 @@ def test_profile_settings_and_serialization_guard(space):
     assert not space.active().skills.publication_enabled("query")
 
 
-async def test_stdio_preview_approval_publish_and_restart(space):
+@pytest.fixture
+def client(space):
     from sql_safety_executor.mcp.bootstrap import prepare_framework
     prepare_framework()
     from fastmcp import Client
@@ -178,26 +216,77 @@ async def test_stdio_preview_approval_publish_and_restart(space):
                                                                    *args, str(space.root)], env=env,
                                      cwd=str(space.root.parent)), timeout=60)
 
+    return client
+
+
+async def test_stdio_preview_approval_publish_and_restart(space, client):
+    def contents():
+        return {path.relative_to(space.root): path.read_bytes() if path.is_file() else None
+                for path in space.root.rglob("*")}
+
     async with client("maintenance", "serve", "--dir") as admin, client("serve", "--workspace") as live:
-        admin_tools = {tool.name for tool in await admin.list_tools()}
+        tools = await admin.list_tools()
+        admin_tools = {tool.name for tool in tools}
         assert admin_tools == {"inspect_workspace", "propose_change", "publish_approved_change"}
+        # Check what the client actually receives. Some clients prompt even on
+        # inspection if the read-only annotation is absent.
+        assert {
+            tool.name: (a.read_only_hint, a.destructive_hint, a.idempotent_hint, a.open_world_hint)
+            for tool in tools if (a := tool.annotations) is not None
+        } == {
+            "inspect_workspace": (True, False, True, False),
+            "propose_change": (False, False, False, False),
+            "publish_approved_change": (False, True, False, False),
+        }
+        before = contents()
         status = (await admin.call_tool("inspect_workspace", {})).structured_content
+        assert status["reports"] == [] and contents() == before
         request = {"expected": status["revision"], "change": create()}
         result = (await admin.call_tool("propose_change", request)).structured_content
         args = {"proposal_id": result["id"]}
         assert (await admin.call_tool("publish_approved_change", args, raise_on_error=False)).is_error
-        assert (await space.preview(result["id"], {"floor": 0}))["result"]["data"] == [{"orders": 1}]
+        assert (await space.preview(result["id"], {"floor": 0}))["result"]["data"] == [{"orders": 3}]
         space.approve(result["id"])
         published = (await admin.call_tool("publish_approved_change", args)).structured_content
         assert published["restart_required"]
+        before = contents()
+        current = (await admin.call_tool("inspect_workspace", {"report_name": "daily-count"})).structured_content
+        assert current["report"]["sql"] == create()["report"]["sql"]
+        assert contents() == before
         assert not (admin_tools | {"reload_skills"}) & {tool.name for tool in await live.list_tools()}
-        execute = {"skill_name": "daily-count", "params": {"floor": -1}}
+        execute = {"skill_name": "daily-count", "params": {"floor": 100}}
         assert (await live.call_tool("execute_query_skill", execute, raise_on_error=False)).is_error
         async with client("serve", "--workspace") as updated:
             response = await updated.call_tool("execute_query_skill", execute)
             assert response.structured_content["data"] == [{"orders": 2}]
         space.rollback(published["revision"])
         assert space.status()["reports"] == []
+
+
+async def test_row_limit_publication_and_rollback_only_affect_new_readers(space, client):
+    pairs = [{"a": a, "b": b} for a in range(1, 7) for b in range(1, 7)]
+
+    async def check(reader, rows):
+        sql = ("SELECT a.order_id AS a, b.order_id AS b FROM orders a "
+               "CROSS JOIN orders b ORDER BY a.order_id, b.order_id")
+        reply = (await reader.call_tool("query", {"connection_id": "west", "sql": sql})).structured_content
+        assert reply["data"] == pairs[:rows]
+        assert reply["row_count"] == rows and reply["total_rows"] == 36
+        assert reply["truncated"] == (rows < 36)
+
+    async with client("serve", "--workspace") as initial:
+        await check(initial, 36)
+        change = Change(operation="configure", settings={"result_rows": 25})
+        key = space.propose(space.status()["revision"], change)["id"]
+        space.approve(key)
+        published = space.publish(key)
+        await check(initial, 36)
+    async with client("serve", "--workspace") as limited:
+        await check(limited, 25)
+        space.rollback(published["revision"])
+        await check(limited, 25)
+    async with client("serve", "--workspace") as restored:
+        await check(restored, 36)
 
 
 def test_display_sql_edits_as_separate_lines_without_a_final_line_break(space):

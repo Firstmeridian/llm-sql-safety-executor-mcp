@@ -78,7 +78,18 @@ try {
     assert.match(start, /sql-safety-executor doctor demo --dir my-demo/);
     assert.deepEqual(await list('#start dd'), ['5','1,709.93','0']);
     const host = JSON.parse(read('evidence/apps-20270102/manifest.json'));
-    assert.equal(await text('.hash'), host.after.wheel_sha256);
+    const review = JSON.parse(read('evidence/review-20270102/manifest.json'));
+    assert.equal(await text('.hash'), review.preview.wheel);
+    assert.notEqual(review.preview.wheel, host.after.wheel_sha256);
+    assert.equal(review.preview.previous, review.commerce.wheel);
+    assert.equal(review.denominator.wheel, host.after.wheel_sha256);
+    const sessions = review.denominator.sessions;
+    const correct = sessions.filter(s => s.correct);
+    const direct = correct.filter(s => s.evidence === 'direct');
+    const paired = sessions.filter((s, i) => !(i % 2) && s.correct && sessions[i + 1].correct);
+    const summary = await text('#calendar-review .paired-observations');
+    assert.deepEqual(summary.match(/\d+/g).map(Number),
+      [sessions.length / 2, sessions.length, paired.length, correct.length, direct.length, 9, 12]);
     assert.equal(await text('.study-digest'), host.before.wheel_sha256);
     assert.notEqual(host.before.wheel_sha256, host.after.wheel_sha256);
     const observations = JSON.parse(read('evidence/observations-20270102/manifest.json'));
@@ -101,7 +112,8 @@ try {
     for (const value of [host.after.rows.join(' → '), ...host.install.new_agents.map(a => a.seconds_approx)])
       assert(clientChecks.includes(String(value)));
     assert.match(await text('.hero'), en ? /not been uploaded to PyPI/ : /尚未上传 PyPI/);
-    assert.match(await text('#workspace'), en ? /no approval tool/ : /没有批准工具/);
+    assert.match(await text('#workspace'), en ? /cannot approve changes/ : /没有批准工具/);
+    assert.match(await text('#workspace'), en ? /returns status 2/ : /退出码 2/);
     assert.match(await text('#checks'), /3,506.*4,282/s);
     assert.match(await text('#checks'), en ? /In 14 inventory tasks.*Twelve.*Three of four/ : /库存题 14 次.*12 次.*四次中，三次/);
     assert.deepEqual((await list('.ledger dd')).slice(0,2), ['4 / 4','4 / 4']);
@@ -120,7 +132,8 @@ try {
     const guides = ['FIRST_USE','WORKSPACE','AGENT_BENCHMARK'].map(name =>
       '../../guides/' + name + (en ? '' : '_ZH') + '.md');
     assert.deepEqual(links.filter(href => !href.startsWith('#')).sort(), [...guides,
-      'FIRST_RUN.html','V3_9_0B1_ZH.md','reader/decisions.html','reader/decisions-b1.html','reader/history.html','reader/pairs.html','reader/index.html'].sort());
+      'FIRST_RUN.html','V3_9_0B1_ZH.md','V3_9_0B1_ZH.md#maintenance-preview','V3_9_0B1_ZH.md#denominator-review',
+      'reader/decisions.html','reader/decisions-b1.html','reader/history.html','reader/pairs.html','reader/index.html'].sort());
     for (const href of links) {
       if (href.startsWith('#')) assert.equal(await page.locator(href).count(), 1);
       else files.add(href);
@@ -182,8 +195,13 @@ try {
   assert(await fallback.isHidden('#modes'));
   assert.equal(await fallback.locator('#selected').innerText(), score(primary));
   assert.deepEqual(failures, []);
-  for (const file of files) assert(read(file).length, 'Empty document ' + file);
-  console.log('Verified the offline bilingual b1 report, links, 77 b1 sessions and 72 primary a1 trials.');
+  for (const file of files) {
+    const [filename, anchor] = file.split('#');
+    const doc = read(filename);
+    assert(doc.length, 'Empty document ' + filename);
+    if (anchor) assert(doc.includes('id="' + anchor + '"'), 'Missing anchor ' + file);
+  }
+  console.log('Verified bilingual b1 report, links, 77 observations, 24 paired sessions and 72 primary a1 trials.');
 } finally {
   await browser.close();
 }

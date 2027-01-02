@@ -22,7 +22,7 @@ sql-safety-executor config host --config /new/server.toml --format codex
 
 | 命令 | 审阅要点 |
 | --- | --- |
-| `schema` | 指定 `server`、`connections` 或 `skills`，输出单个文件的 JSON Schema，供编辑器补全。无需读取部署配置。跨文件引用和语义约束请用 `check` 核实。 |
+| `schema` | 单文件指定 `single`，分文件指定 `server`、`connections` 或 `skills`，输出单个文件的 JSON Schema，供编辑器补全。无需读取部署配置。跨文件引用和语义约束请用 `check` 核实。 |
 | `check` | 核对默认别名、各连接的读写范围、UNION、`skills.publication` 和是否要求验证 MySQL 服务端证书。写入配置条件齐全仍需匹配具体 Skill 及执行检查。 |
 | `explain` | 查看生效值、配置来源、路径、超时继承及权限条件。密码脱敏，输出包含主机、用户名和本地路径，请留在可信环境中。 |
 | `plan` | 将 `--baseline` 和 `--config` 指向的两套磁盘配置按当前环境加载，比较新增、删除、变更的别名与字段。`--json` 还提供 `before` 和 `after` 的策略摘要。解析后的路径或密码来源、值有变化时可标出字段，不输出密码。 |

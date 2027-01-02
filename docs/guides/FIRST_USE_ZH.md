@@ -32,12 +32,12 @@ sql-safety-executor --version
 
 ### B · 指定源码 + uv
 
-以下固定到[本次验收的产品代码](https://github.com/Firstmeridian/llm-sql-safety-executor-mcp/commit/1259395b596975972215c648e9726c11f1efa0aa)。新建检出，逐行确认成功后再继续。若已在对应的独立检出中，可跳过前三行。保留当前文档页，后续补入的评测记录在更新的提交中。
+以下固定到[本次验收的产品代码](https://github.com/Firstmeridian/llm-sql-safety-executor-mcp/commit/acdb7da5cb60d50b618b69247c65500d6cc387b6)。新建检出，逐行确认成功后再继续。若已在对应的独立检出中，可跳过前三行。保留当前文档页，后续补入的评测记录在更新的提交中。
 
 ```sh
 git clone https://github.com/Firstmeridian/llm-sql-safety-executor-mcp.git sql-mcp
 cd sql-mcp
-git switch --detach 1259395b596975972215c648e9726c11f1efa0aa
+git switch --detach acdb7da5cb60d50b618b69247c65500d6cc387b6
 UV_PROJECT_ENVIRONMENT="$PWD/.venv-trial" uv sync --locked --managed-python --python 3.12.14 --no-dev --no-editable
 . .venv-trial/bin/activate
 ```
@@ -141,13 +141,15 @@ sql-safety-executor config host --config my-demo/server.toml --format codex --co
 
 [两次独立试装](../validation/v3.9/V3_9_0B1_ZH.md#inspector-web)均通过了临时服务检查，其中一个客户端会话没有发出工具调用。如果 Agent 报告没看到工具，应当先核实连接，不能把它当作“当月没有订单”。
 
-重新连接后在同一会话中试两次，核对实际来源和每天的结果。
+重新连接后，在同一客户端分别试两次。建议用两个新会话，避免第二次直接复述第一次的结果。
 
 > 请使用 demo 连接上的已注册 SQLite 月报，列出 2026 年 1 月有订单的每一天的订单数和收入，并给出整月合计。再查 2 月，说明是否成功取得结果。
 
 > demo 中 2026 年 1 月每天的销售情况如何？
 
-前者应调用 `sample-monthly-sales-report-sqlite`。后者也可用获准的直接查询。拒绝、超时、截断均不能证明当月没有订单。若没有足够回执，请报告尚未取得完整结果。
+第一问核对 `demo` 的 `sample-monthly-sales-report-sqlite` 和两组年月参数。两次回执都应有 `success=true`、`truncated=false`。一月 `row_count=total_rows=5` 表示五个有订单的日子。把每天的 `order_count` 加起来才是订单总数，恰好也是 5。二月两项行数均为 0，`data=[]`。
+
+第二问也可用获准的直接查询。拒绝、超时、截断均不能证明当月没有订单。若没有足够回执，请报告尚未取得完整结果。
 
 **已有固定报表时，直接告诉 Agent 要用哪份。** 先确认报表的统计口径符合需求。例如这份月报把金额未知的订单计入笔数，但只用已知金额算均价。一次[十二月对照试验](../validation/v3.9/V3_9_0A1_ZH.md#daily-routing)发现，明确指定报表有助于一个受测模型交付正确结果。其他报表仍需核对参数、数据范围与回执。
 
@@ -164,18 +166,18 @@ sql-safety-executor config host --config my-demo/server.toml --format codex --co
 <a id="mysql"></a>
 ## 4. 接入自己的数据库
 
-**只想编辑一份文件？** 给下方的初始化命令加 `--single-file`，或执行 `sql-safety-executor config wizard --output setup.html` 打开离线表单。先保留旧目录，再在新配置上验证。见[七行 TOML 示例与可选维护流程](WORKSPACE_ZH.md)。
+**只想编辑一份文件？** 给下方的初始化命令加 `--single-file`，或执行 `sql-safety-executor config wizard --output setup.html` 生成离线表单，再用浏览器打开 `setup.html`。先保留旧目录，再在新配置上验证。见[七行 TOML 示例与可选维护流程](WORKSPACE_ZH.md)。
 
-每个示例都在独立新目录生成两份只读配置。将文件名、主机、账号、表名换成自己的值。多张表可重复传入 `--table`。使用 MySQL 时，先在本地通过受信任的密钥管理方式给当前进程和客户端提供 `REPORT_DB_PASS`。这里只传变量名。
+每个示例默认在新目录生成两份只读配置，加 `--single-file` 时只生成一份。将文件名、主机、账号、表名换成自己的值。多张表可重复传入 `--table`。使用 MySQL 时，先在本地通过受信任的密钥管理方式给当前进程和客户端提供 `REPORT_DB_PASS`。这里只传变量名。
 
-以下两条路径任选一条。默认别名都是 `reporting`，均不安装月报 Skill。若客户端已配置同名服务，请给 `config host` 增加 `--name` 指定新名称。
+以下两条路径任选一条。默认别名都是 `reporting`，均不安装月报 Skill。客户端条目名称由 `--name` 单独指定。示例保留 `sql-safety` 演示条目。若新名称也已占用，请另取名称。
 
 **已有 SQLite 文件**
 
 ```sh
 sql-safety-executor init sqlite --dir reports-sqlite --database ./reports.db --table orders &&
 sql-safety-executor config check --config reports-sqlite/server.toml &&
-sql-safety-executor config host --config reports-sqlite/server.toml --format codex
+sql-safety-executor config host --config reports-sqlite/server.toml --format codex --name reports-sqlite
 ```
 
 **已有 MySQL 账号**
@@ -183,7 +185,7 @@ sql-safety-executor config host --config reports-sqlite/server.toml --format cod
 ```sh
 sql-safety-executor init mysql --dir reports-mysql --host reports.example.org --port 13306 --database reports --user reader --password-env REPORT_DB_PASS --tls-ca ./reporting-ca.pem --table orders &&
 sql-safety-executor config check --config reports-mysql/server.toml &&
-sql-safety-executor config host --config reports-mysql/server.toml --format codex
+sql-safety-executor config host --config reports-mysql/server.toml --format codex --name reports-mysql
 ```
 
 SQLite 路径必须指向已有文件。MySQL 请使用只读账号。`--tls-ca` 用指定 CA 校验证书链和主机名，要求 PyMySQL ≥ 1.2。省略时沿用驱动默认行为，不能据此声称已校验。[端口与证书](../validation/v3.9/MYSQL_ENDPOINT_ZH.md)
@@ -201,7 +203,7 @@ SQLite 路径必须指向已有文件。MySQL 请使用只读账号。`--tls-ca`
 [可选安装 Skill](../../agent-skills/setup-sql-safety-executor/SKILL.md) 位于同版本源码，单独安装 wheel 不会安装它。可让编程 Agent 阅读该文件后按需执行。已装到支持它的客户端时，显式点名 `$setup-sql-safety-executor`。它与服务里的 Query Skill 分开管理。先使用新目录并审查差异，无需授予 Agent 发布或写入能力。
 
 - 给 `init`、`doctor`、`config check`、`config plan` 添加 `--json`，读取 `format_version`、`ok`，按错误字段定位下一步。初始化成功后有 `next_args`。`doctor sqlite` 失败时返回 `error` 与 `hint`，其他结构化诊断用 `errors` 列表。命令行用法错误请读取退出码和 stderr。
-- `config schema server`、`config schema connections`、`config schema skills` 输出编辑器可用的 JSON Schema。跨文件约束仍由 `config check` 核对。
+- 单文件用 `config schema single`。分文件用 `config schema server`、`config schema connections`、`config schema skills` 输出编辑器可用的 JSON Schema。跨文件约束仍由 `config check` 核对。
 - `config plan --baseline old/server.toml --config new/server.toml --json` 比较两份磁盘配置和解析后的路径，包括 `[files]` 引用的文件。即使连接设置相同，指向不同副本也会列出文件字段的变化。它不会应用变更，也不会比较证书、Skill、数据库内容或驻留进程。切换后仍要在客户端复查。
 - `config explain --config my-demo/server.toml` 可查看本地路径与来源。配置摘要和启动参数可能含内部名称，分享前先检查。
 

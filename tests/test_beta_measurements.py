@@ -88,3 +88,90 @@ def test_installed_client_observations():
     }
     assert after["demo_unchanged"] and after["frame_detached"]
     assert after["teardown_frames_observed"] == 0
+
+def test_commerce_followup_keeps_the_missing_request_separate():
+    study = json.loads((EVIDENCE / "review-20270102/manifest.json").read_text(encoding="utf-8"))
+    book = study["commerce"]
+    initial = json.loads((EVIDENCE / "commerce-20270102/result.json").read_text(encoding="utf-8"))
+    assert book["wheel"] == "65b22bde3fb599f6bc1d0334ca52f32604f039177de6e6b6e26a03255eb227c8"
+    for key in ("script", "seed", "data", "count", "expected", "model"):
+        assert book[key] == initial[key]
+    engines = book["trials"]
+    for name in ("mysql", "sqlite"):
+        assert engines[name]["control"] == initial["trials"][name]["control"]
+    mysql = engines["mysql"]["api"]
+    assert [r["task"] for r in mysql] == ["monthly", "choice", "refunds", "partial"]
+    sqlite = engines["sqlite"]["api"]
+    assert [r["task"] for r in sqlite] == ["monthly", "choice"]
+    assert all(r["passed"] and r["evidence"] and r["within_task"] and r["stop"] == "completed"
+               for r in mysql + sqlite[:1])
+    missing = sqlite[-1]
+    assert missing["stop"] == "transport_error" and not missing["tools"] and not missing["passed"]
+    prices = _charges(dict(requested_model=book["model"], pending_per_request_nanos=350_000_000,
+                           budget_usd="1"), study["charges"])
+    assert sum(x[0] for x in prices) == book["cost_nanos"] == 2_925_190
+    assert sum(x[1] for x in prices) == book["pending_nanos"] == 350_000_000
+
+
+def test_null_or_zero_changes_the_right_denominator():
+    import random
+    from statistics import median
+
+    doc = json.loads((EVIDENCE / "review-20270102/manifest.json").read_text(encoding="utf-8"))
+    study = doc["denominator"]
+    assert study["wheel"] == "f4e46d18eb777a1a3438e9c5df933feab238e7bd4060f2519e6cf02be71dae01"
+    a, b = (study["rows"][key] for key in "AB")
+    assert [(x, y) for x, y in zip(a, b, strict=True) if x != y] == [
+        ([1202, "2026-03-01 09:00:00", None], [1202, "2026-03-01 09:00:00", 0])]
+
+    def summarize(orders, precision):
+        groups = defaultdict(list)
+        for _, date, amount in orders:
+            if date.startswith("2026-03-"):
+                groups[date[:precision]].append(amount)
+        counts, report = [], []
+        for key, amounts in sorted(groups.items()):
+            values = [v for v in amounts if v is not None]
+            counts.append(len(values))
+            report.append([key, len(amounts), sum(values), sum(values) / len(values) if values else None])
+        return counts, report
+
+    assert summarize(a, 19)[1] == summarize(b, 19)[1]
+    for key in "AB":
+        counts, report = summarize(study["rows"][key], 10)
+        assert counts == study["known"][key]
+        assert report == study["truth"][key]
+        assert [r[-1] for r in report] == [30 if key == "A" else 20, None, 9]
+
+    rng = random.Random(study["seed"])
+    rows = study["sessions"]
+    assert [(r["rep"], r["arm"], r["case"]) for r in rows] == [
+        (rep, arm, key) for rep in range(1, 4)
+        for arm in rng.sample(list(study["arms"]), 4) for key in rng.sample(list("AB"), 2)]
+    assert all(r["listed"] and r["tools"] for r in rows)
+    assert [r["id"] for r in rows if not r["correct"]] == ["D06", "D13"]
+    assert round(median(r["ms"] for r in rows) / 1000, 2) == 31.06
+    for arm, expected in {
+        "plain": (3, 6, 5, 15), "hint": (3, 6, 5, 13),
+        "effort": (1, 4, 4, 18), "terra": (3, 6, 6, 12),
+    }.items():
+        group = [r for r in rows if r["arm"] == arm]
+        correct = [r for r in group if r["correct"]]
+        pairs = Counter(r["rep"] for r in correct)
+        direct = sum(r["evidence"] == "direct" for r in correct)
+        assert (sum(n == 2 for n in pairs.values()), len(correct), direct,
+                sum(len(r["tools"]) for r in group)) == expected
+
+def test_maintenance_comparison_preserves_result_even_when_exit_status_changes():
+    observation = json.loads((EVIDENCE / "review-20270102/manifest.json").read_text(encoding="utf-8"))
+    preview = observation["preview"]
+    assert preview["previous"] == observation["commerce"]["wheel"]
+    assert preview["wheel"] == "a6254c9acf728cc40fa5c7d680c4ccd63ba17647b3fc6a13c9aa4a15383ff812"
+    results = preview["checks"]
+    assert [(row["task"], row["previous"], row["current"]) for row in results] == [
+        ("unknown", 0, 2), ("clipped", 0, 2), ("empty", 0, 0),
+        ("zero", 0, 0), ("exact", 0, 0), ("required", 2, 2)]
+    assert results[0]["error_code"] == "unknown_column"
+    assert [(row["row_count"], row["total_rows"], row["truncated"]) for row in results[1:5]] == [
+        (2, 4, True), (0, 0, False), (1, 1, False), (2, 2, False)]
+    assert results[2]["data"] == [] and results[3]["data"] == [{"n": 0}]

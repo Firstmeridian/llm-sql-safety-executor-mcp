@@ -32,12 +32,12 @@ If the command is missing from PATH, use the executable in the directory printed
 
 ### B · Pinned checkout with uv
 
-The commands pin the [tested server revision](https://github.com/Firstmeridian/llm-sql-safety-executor-mcp/commit/1259395b596975972215c648e9726c11f1efa0aa). Use a fresh checkout and stop if a command fails. Skip the first three lines if you already have a separate checkout at that revision. Keep this guide open. The evaluation records were added in a later commit.
+The commands pin the [tested server revision](https://github.com/Firstmeridian/llm-sql-safety-executor-mcp/commit/acdb7da5cb60d50b618b69247c65500d6cc387b6). Use a fresh checkout and stop if a command fails. Skip the first three lines if you already have a separate checkout at that revision. Keep this guide open. The evaluation records were added in a later commit.
 
 ```sh
 git clone https://github.com/Firstmeridian/llm-sql-safety-executor-mcp.git sql-mcp
 cd sql-mcp
-git switch --detach 1259395b596975972215c648e9726c11f1efa0aa
+git switch --detach acdb7da5cb60d50b618b69247c65500d6cc387b6
 UV_PROJECT_ENVIRONMENT="$PWD/.venv-trial" uv sync --locked --managed-python --python 3.12.14 --no-dev --no-editable
 . .venv-trial/bin/activate
 ```
@@ -141,13 +141,15 @@ This adds `required = true` and `startup_timeout_sec = 90` to that server. Codex
 
 In [two setup trials](../validation/v3.9/V3_9_0B1_ZH.md#inspector-web), both temporary checks succeeded. One client session made no tool calls. If the agent cannot see the tools, check the connection first. A missing call says nothing about how many orders the month had.
 
-Reconnect and try both questions in the same client. Check the connection, data source and daily amounts.
+Reconnect and try the two questions in separate new conversations in the same client. This lets you check that the second answer used a fresh result.
 
 > On demo, use the registered SQLite monthly report for January 2026. Give me order counts and revenue for each day with orders, plus the monthly totals. Check February too and say whether the request succeeded.
 
 > How did daily sales look on demo in January 2026?
 
-The first request calls for `sample-monthly-sales-report-sqlite`. An authorized direct query also works for the second. A refusal, timeout or truncated result cannot establish an empty month. Report incomplete evidence as such.
+For the first question, check `demo`, `sample-monthly-sales-report-sqlite` and both sets of year and month parameters. Expect `success=true` and `truncated=false` on both calls. January has `row_count=total_rows=5`, one row per active day. Sum the daily `order_count` values to get the order total, which also happens to be five. February has both row counts at zero and `data=[]`.
+
+An authorized direct query also works for the second. A refusal, timeout or truncated result cannot establish an empty month. Report incomplete evidence as such.
 
 **Name the registered report when its definitions match the task.** For example, this report counts orders with missing amounts but averages only known amounts. In a [paired December experiment](../validation/v3.9/V3_9_0A1_ZH.md#daily-routing), naming the report helped one model deliver the required result. Check parameters, coverage and receipts for each new task.
 
@@ -166,16 +168,16 @@ In one [Chinese-language trial](../validation/v3.9/V3_9_0B1_ZH.md#calendar-revie
 
 **Prefer one editable file?** Add `--single-file` to the initialization commands below or generate an offline form with `sql-safety-executor config wizard --output setup.html`. Keep the prior directory until you have verified the new entry. See the [seven-line example and optional workspace](WORKSPACE.md).
 
-Each example generates two read-only configuration files in a separate directory. Substitute real identifiers and paths. Repeat `--table` as needed. For MySQL, make `REPORT_DB_PASS` available securely to your local process and to the Host before starting. Supply only the variable name here.
+Each example creates two read-only configuration files in a new directory by default. Add `--single-file` for one file. Substitute real identifiers and paths. Repeat `--table` as needed. For MySQL, make `REPORT_DB_PASS` available securely to your local process and to the Host before starting. Supply only the variable name here.
 
-Pick one path. Both default to alias `reporting` with no monthly Skill. Use `config host --name` with a new name if the client already has an entry for this service.
+Pick one path. Both default to alias `reporting` with no monthly Skill. The `--name` flag names the client entry independently of the alias. These examples preserve the `sql-safety` demo. Choose another name if the suggested one is taken.
 
 **Existing SQLite file**
 
 ```sh
 sql-safety-executor init sqlite --dir reports-sqlite --database ./reports.db --table orders &&
 sql-safety-executor config check --config reports-sqlite/server.toml &&
-sql-safety-executor config host --config reports-sqlite/server.toml --format codex
+sql-safety-executor config host --config reports-sqlite/server.toml --format codex --name reports-sqlite
 ```
 
 **Existing MySQL account**
@@ -183,7 +185,7 @@ sql-safety-executor config host --config reports-sqlite/server.toml --format cod
 ```sh
 sql-safety-executor init mysql --dir reports-mysql --host reports.example.org --port 13306 --database reports --user reader --password-env REPORT_DB_PASS --tls-ca ./reporting-ca.pem --table orders &&
 sql-safety-executor config check --config reports-mysql/server.toml &&
-sql-safety-executor config host --config reports-mysql/server.toml --format codex
+sql-safety-executor config host --config reports-mysql/server.toml --format codex --name reports-mysql
 ```
 
 The SQLite file must already exist. Use a read-only MySQL account. With PyMySQL ≥ 1.2, `--tls-ca` checks the server chain and hostname using a trusted CA. Omitting it retains driver defaults and makes no such assurance. [Endpoint checks (Chinese)](../validation/v3.9/MYSQL_ENDPOINT_ZH.md)
@@ -201,7 +203,7 @@ Use the separate working directory from [the installation checks](#ready). Revie
 The [optional setup Skill](../../agent-skills/setup-sql-safety-executor/SKILL.md) lives in the matching checkout and ships separately from the wheel. Ask a local coding agent to read that file, or invoke `$setup-sql-safety-executor` explicitly if installed in a compatible client. It is separate from server-side Query Skills. Work in a new directory and review changes without granting publication or mutation capabilities.
 
 - Use `--json` with `init`, `doctor`, `config check` or `config plan`. Read `format_version`, `ok` and any error fields. Successful initialization includes `next_args`. A failed `doctor sqlite` returns `error` and `hint`. Other structured diagnostics use an `errors` list. For command syntax errors check the exit code and stderr.
-- `config schema server`, `config schema connections` and `config schema skills` print editor schemas. Use `config check` for cross-file constraints.
+- Use `config schema single` for one file. For split files, `config schema server`, `config schema connections` and `config schema skills` print editor schemas. Use `config check` for cross-file constraints.
 - `config plan --baseline old/server.toml --config new/server.toml --json` compares loaded settings and resolved paths, including the files referenced by `[files]`. When two deployments point to different copies of the same settings, the file fields change even if the connection settings match. The command applies nothing and excludes certificate, Skill and database contents and the running process. Verify the client after switching.
 - `config explain --config my-demo/server.toml` includes local paths and origins. Review internal names and launch arguments before sharing.
 

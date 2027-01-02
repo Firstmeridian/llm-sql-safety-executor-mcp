@@ -35,6 +35,10 @@ def register(commands):
         if command == "approve":
             cmd.add_argument("--minutes", type=int, default=60, help="Approval lifetime in minutes (1 to 1440)")
         if command == "test":
+            cmd.description = (
+                "Run the draft locally. Exit 0 requires a successful, untruncated result. "
+                "Check the returned values before approving."
+            )
             cmd.add_argument("--params", type=Path, help="JSON object file for report parameters")
     undo = action("rollback", "Select the previous snapshot for the next start")
     undo.add_argument("--expected", required=True, help="Current revision shown by status")
@@ -96,6 +100,12 @@ def run(args):
                 print("".join(c if c.isprintable() else ascii(c)[1:-1] for c in line))
         else:
             print(json.dumps(result, ensure_ascii=True, allow_nan=False, indent=2))
+        if action == "test":
+            # Preserve the full receipt even if the query returned a structured
+            # error, or ran successfully but only a prefix is available to review.
+            receipt = result["result"]
+            if receipt.get("success") is not True or receipt.get("truncated") is not False:
+                return 2
         return 0
     except Rejected:
         raise
