@@ -1,0 +1,736 @@
+{
+  "format_version": 1,
+  "samples": "synthetic",
+  "date": "2027-01-02",
+  "wheel_sha256": "a6254c9acf728cc40fa5c7d680c4ccd63ba17647b3fc6a13c9aa4a15383ff812",
+  "migration": {
+    "old": "a3e6926c139f03dbb077ac5125e175f50743ac28",
+    "new": "c904e9f209e3b44d4de0a99e03dcca9d9adf1904",
+    "wheel": "a6254c9acf728cc40fa5c7d680c4ccd63ba17647b3fc6a13c9aa4a15383ff812",
+    "old_python": "3.12.3",
+    "old_sqlite": "3.45.1",
+    "old_fastmcp": "3.0.2",
+    "client": "1.26.0",
+    "target": "3.53.1",
+    "queries": {
+      "daily": "SELECT day_key, COUNT(*) AS orders_count, COUNT(amount) AS known_count, SUM(amount) AS net FROM orders GROUP BY day_key ORDER BY day_key",
+      "empty": "SELECT id FROM orders WHERE day_key < '2000-01-01'",
+      "clipped": "SELECT id, amount FROM orders ORDER BY id",
+      "wide": "SELECT 9007199254740993 AS external_id FROM orders WHERE id=17"
+    },
+    "columns": [
+      "id",
+      "day_key",
+      "amount"
+    ],
+    "orders": [
+      [
+        17,
+        "2026-12-01",
+        60
+      ],
+      [
+        25,
+        "2026-12-01",
+        null
+      ],
+      [
+        91,
+        "2026-12-01",
+        -15
+      ],
+      [
+        92,
+        "2026-12-02",
+        0
+      ]
+    ],
+    "limit": 2,
+    "engines": {
+      "sqlite": {
+        "observed": "2027-01-02T08:13:02.709895+08:00",
+        "before": {
+          "protocol": "2025-11-25",
+          "tools": [
+            "check_connection",
+            "describe_table",
+            "get_full_schema",
+            "list_tables",
+            "query",
+            "sample"
+          ],
+          "daily": {
+            "data": [
+              {
+                "day_key": "2026-12-01",
+                "orders_count": 3,
+                "known_count": 2,
+                "net": 45
+              },
+              {
+                "day_key": "2026-12-02",
+                "orders_count": 1,
+                "known_count": 1,
+                "net": 0
+              }
+            ],
+            "row_count": 2,
+            "total_rows": 2,
+            "truncated": false
+          },
+          "empty": {
+            "data": [],
+            "row_count": 0,
+            "total_rows": 0,
+            "truncated": false
+          },
+          "clipped": {
+            "data": [
+              {
+                "id": 17,
+                "amount": 60
+              },
+              {
+                "id": 25,
+                "amount": null
+              }
+            ],
+            "row_count": 2,
+            "total_rows": 4,
+            "truncated": true
+          },
+          "wide": {
+            "data": [
+              {
+                "external_id": "9007199254740993"
+              }
+            ],
+            "row_count": 1,
+            "total_rows": 1,
+            "truncated": false,
+            "original_encoding": "json_number"
+          }
+        },
+        "candidate": {
+          "protocol": "2025-11-25",
+          "tools": [
+            "check_connection",
+            "describe_table",
+            "get_full_schema",
+            "list_connections",
+            "list_tables",
+            "query",
+            "sample"
+          ],
+          "daily": {
+            "data": [
+              {
+                "day_key": "2026-12-01",
+                "orders_count": 3,
+                "known_count": 2,
+                "net": 45
+              },
+              {
+                "day_key": "2026-12-02",
+                "orders_count": 1,
+                "known_count": 1,
+                "net": 0
+              }
+            ],
+            "row_count": 2,
+            "total_rows": 2,
+            "truncated": false,
+            "connection_id": "west"
+          },
+          "empty": {
+            "data": [],
+            "row_count": 0,
+            "total_rows": 0,
+            "truncated": false,
+            "connection_id": "west"
+          },
+          "clipped": {
+            "data": [
+              {
+                "id": 17,
+                "amount": 60
+              },
+              {
+                "id": 25,
+                "amount": null
+              }
+            ],
+            "row_count": 2,
+            "total_rows": 4,
+            "truncated": true,
+            "connection_id": "west"
+          },
+          "wide": {
+            "data": [
+              {
+                "external_id": {
+                  "$type": "integer",
+                  "value": "9007199254740993"
+                }
+              }
+            ],
+            "row_count": 1,
+            "total_rows": 1,
+            "truncated": false,
+            "connection_id": "west"
+          }
+        },
+        "rollback": {
+          "protocol": "2025-11-25",
+          "tools": [
+            "check_connection",
+            "describe_table",
+            "get_full_schema",
+            "list_tables",
+            "query",
+            "sample"
+          ],
+          "daily": {
+            "data": [
+              {
+                "day_key": "2026-12-01",
+                "orders_count": 3,
+                "known_count": 2,
+                "net": 45
+              },
+              {
+                "day_key": "2026-12-02",
+                "orders_count": 1,
+                "known_count": 1,
+                "net": 0
+              }
+            ],
+            "row_count": 2,
+            "total_rows": 2,
+            "truncated": false
+          },
+          "empty": {
+            "data": [],
+            "row_count": 0,
+            "total_rows": 0,
+            "truncated": false
+          },
+          "clipped": {
+            "data": [
+              {
+                "id": 17,
+                "amount": 60
+              },
+              {
+                "id": 25,
+                "amount": null
+              }
+            ],
+            "row_count": 2,
+            "total_rows": 4,
+            "truncated": true
+          },
+          "wide": {
+            "data": [
+              {
+                "external_id": "9007199254740993"
+              }
+            ],
+            "row_count": 1,
+            "total_rows": 1,
+            "truncated": false,
+            "original_encoding": "json_number"
+          }
+        }
+      },
+      "mysql": {
+        "observed": "2027-01-02T08:13:56.705475+08:00",
+        "before": {
+          "protocol": "2025-11-25",
+          "tools": [
+            "check_connection",
+            "describe_table",
+            "get_full_schema",
+            "list_tables",
+            "query",
+            "sample"
+          ],
+          "daily": {
+            "data": [
+              {
+                "day_key": "2026-12-01",
+                "orders_count": 3,
+                "known_count": 2,
+                "net": "45"
+              },
+              {
+                "day_key": "2026-12-02",
+                "orders_count": 1,
+                "known_count": 1,
+                "net": "0"
+              }
+            ],
+            "row_count": 2,
+            "total_rows": 2,
+            "truncated": false
+          },
+          "empty": {
+            "data": [],
+            "row_count": 0,
+            "total_rows": 0,
+            "truncated": false
+          },
+          "clipped": {
+            "data": [
+              {
+                "id": 17,
+                "amount": 60
+              },
+              {
+                "id": 25,
+                "amount": null
+              }
+            ],
+            "row_count": 2,
+            "total_rows": 4,
+            "truncated": true
+          },
+          "wide": {
+            "data": [
+              {
+                "external_id": "9007199254740993"
+              }
+            ],
+            "row_count": 1,
+            "total_rows": 1,
+            "truncated": false,
+            "original_encoding": "json_number"
+          }
+        },
+        "candidate": {
+          "protocol": "2025-11-25",
+          "tools": [
+            "check_connection",
+            "describe_table",
+            "get_full_schema",
+            "list_connections",
+            "list_tables",
+            "query",
+            "sample"
+          ],
+          "daily": {
+            "data": [
+              {
+                "day_key": "2026-12-01",
+                "orders_count": 3,
+                "known_count": 2,
+                "net": "45"
+              },
+              {
+                "day_key": "2026-12-02",
+                "orders_count": 1,
+                "known_count": 1,
+                "net": "0"
+              }
+            ],
+            "row_count": 2,
+            "total_rows": 2,
+            "truncated": false,
+            "connection_id": "west"
+          },
+          "empty": {
+            "data": [],
+            "row_count": 0,
+            "total_rows": 0,
+            "truncated": false,
+            "connection_id": "west"
+          },
+          "clipped": {
+            "data": [
+              {
+                "id": 17,
+                "amount": 60
+              },
+              {
+                "id": 25,
+                "amount": null
+              }
+            ],
+            "row_count": 2,
+            "total_rows": 4,
+            "truncated": true,
+            "connection_id": "west"
+          },
+          "wide": {
+            "data": [
+              {
+                "external_id": {
+                  "$type": "integer",
+                  "value": "9007199254740993"
+                }
+              }
+            ],
+            "row_count": 1,
+            "total_rows": 1,
+            "truncated": false,
+            "connection_id": "west"
+          }
+        },
+        "rollback": {
+          "protocol": "2025-11-25",
+          "tools": [
+            "check_connection",
+            "describe_table",
+            "get_full_schema",
+            "list_tables",
+            "query",
+            "sample"
+          ],
+          "daily": {
+            "data": [
+              {
+                "day_key": "2026-12-01",
+                "orders_count": 3,
+                "known_count": 2,
+                "net": "45"
+              },
+              {
+                "day_key": "2026-12-02",
+                "orders_count": 1,
+                "known_count": 1,
+                "net": "0"
+              }
+            ],
+            "row_count": 2,
+            "total_rows": 2,
+            "truncated": false
+          },
+          "empty": {
+            "data": [],
+            "row_count": 0,
+            "total_rows": 0,
+            "truncated": false
+          },
+          "clipped": {
+            "data": [
+              {
+                "id": 17,
+                "amount": 60
+              },
+              {
+                "id": 25,
+                "amount": null
+              }
+            ],
+            "row_count": 2,
+            "total_rows": 4,
+            "truncated": true
+          },
+          "wide": {
+            "data": [
+              {
+                "external_id": "9007199254740993"
+              }
+            ],
+            "row_count": 1,
+            "total_rows": 1,
+            "truncated": false,
+            "original_encoding": "json_number"
+          }
+        }
+      }
+    }
+  },
+  "commerce": {
+    "script": "3decd76ab980b49fe12d63f3c228b650bf530872fbcf6ade8a3abe2ff91d4505",
+    "data": "947e7cfb750e04e41188b4bed78decb43b21486be18404a7070441c3363dbf26",
+    "count": {
+      "invoices": 3506,
+      "payments": 4282
+    },
+    "seed": 20270102,
+    "model": "gpt-6-luna",
+    "cost_nanos": 790615,
+    "pending_nanos": 350000000,
+    "trials": {
+      "mysql": {
+        "version": "8.0.46-0ubuntu0.24.04.5",
+        "control": [
+          {
+            "task": "monthly",
+            "tools": [
+              "execute_query_skill"
+            ],
+            "evidence": true,
+            "within_task": true,
+            "stop": "completed",
+            "answer_issue": "none",
+            "passed": true
+          },
+          {
+            "task": "choice",
+            "tools": [
+              "query"
+            ],
+            "evidence": true,
+            "within_task": true,
+            "stop": "completed",
+            "answer_issue": "none",
+            "passed": true
+          },
+          {
+            "task": "refunds",
+            "tools": [
+              "query"
+            ],
+            "evidence": true,
+            "within_task": true,
+            "stop": "completed",
+            "answer_issue": "none",
+            "passed": true
+          },
+          {
+            "task": "partial",
+            "tools": [
+              "execute_query_skill"
+            ],
+            "evidence": true,
+            "within_task": true,
+            "stop": "completed",
+            "answer_issue": "none",
+            "passed": true
+          }
+        ],
+        "api": [
+          {
+            "task": "monthly",
+            "tools": [
+              "list_connections",
+              "list_skills",
+              "execute_query_skill"
+            ],
+            "evidence": true,
+            "within_task": true,
+            "stop": "transport_error",
+            "answer_issue": "json",
+            "passed": false
+          }
+        ],
+        "cli": [
+          {
+            "task": "monthly",
+            "tools": [
+              "list_skills",
+              "list_skills",
+              "execute_query_skill"
+            ],
+            "evidence": true,
+            "within_task": true,
+            "stop": "completed",
+            "answer_issue": "none",
+            "passed": true,
+            "engine": "mysql",
+            "version": "8.0.46-0ubuntu0.24.04.5",
+            "elapsed_ms": 48146
+          },
+          {
+            "task": "choice",
+            "tools": [
+              "get_full_schema",
+              "query"
+            ],
+            "evidence": true,
+            "within_task": true,
+            "stop": "completed",
+            "answer_issue": "none",
+            "passed": true,
+            "engine": "mysql",
+            "version": "8.0.46-0ubuntu0.24.04.5",
+            "elapsed_ms": 30943
+          },
+          {
+            "task": "refunds",
+            "tools": [
+              "get_full_schema",
+              "query"
+            ],
+            "evidence": true,
+            "within_task": true,
+            "stop": "completed",
+            "answer_issue": "none",
+            "passed": true,
+            "engine": "mysql",
+            "version": "8.0.46-0ubuntu0.24.04.5",
+            "elapsed_ms": 30881
+          },
+          {
+            "task": "partial",
+            "tools": [
+              "list_skills",
+              "execute_query_skill"
+            ],
+            "evidence": true,
+            "within_task": true,
+            "stop": "completed",
+            "answer_issue": "none",
+            "passed": true,
+            "engine": "mysql",
+            "version": "8.0.46-0ubuntu0.24.04.5",
+            "elapsed_ms": 28966
+          }
+        ]
+      },
+      "sqlite": {
+        "version": "3.53.1",
+        "control": [
+          {
+            "task": "monthly",
+            "tools": [
+              "execute_query_skill"
+            ],
+            "evidence": true,
+            "within_task": true,
+            "stop": "completed",
+            "answer_issue": "none",
+            "passed": true
+          },
+          {
+            "task": "choice",
+            "tools": [
+              "query"
+            ],
+            "evidence": true,
+            "within_task": true,
+            "stop": "completed",
+            "answer_issue": "none",
+            "passed": true
+          },
+          {
+            "task": "refunds",
+            "tools": [
+              "query"
+            ],
+            "evidence": true,
+            "within_task": true,
+            "stop": "completed",
+            "answer_issue": "none",
+            "passed": true
+          },
+          {
+            "task": "partial",
+            "tools": [
+              "execute_query_skill"
+            ],
+            "evidence": true,
+            "within_task": true,
+            "stop": "completed",
+            "answer_issue": "none",
+            "passed": true
+          }
+        ],
+        "api": [],
+        "cli": [
+          {
+            "task": "monthly",
+            "tools": [
+              "list_skills",
+              "execute_query_skill"
+            ],
+            "evidence": true,
+            "within_task": true,
+            "stop": "completed",
+            "answer_issue": "none",
+            "passed": true,
+            "engine": "sqlite",
+            "version": "3.53.1",
+            "elapsed_ms": 29669
+          },
+          {
+            "task": "choice",
+            "tools": [
+              "get_full_schema",
+              "query"
+            ],
+            "evidence": true,
+            "within_task": true,
+            "stop": "completed",
+            "answer_issue": "none",
+            "passed": true,
+            "engine": "sqlite",
+            "version": "3.53.1",
+            "elapsed_ms": 31064
+          },
+          {
+            "task": "refunds",
+            "tools": [
+              "get_full_schema",
+              "query"
+            ],
+            "evidence": true,
+            "within_task": true,
+            "stop": "completed",
+            "answer_issue": "none",
+            "passed": true,
+            "engine": "sqlite",
+            "version": "3.53.1",
+            "elapsed_ms": 31294
+          },
+          {
+            "task": "partial",
+            "tools": [
+              "list_skills",
+              "list_skills",
+              "execute_query_skill"
+            ],
+            "evidence": true,
+            "within_task": true,
+            "stop": "completed",
+            "answer_issue": "none",
+            "passed": true,
+            "engine": "sqlite",
+            "version": "3.53.1",
+            "elapsed_ms": 47455
+          }
+        ]
+      }
+    },
+    "cli": {
+      "requested_model": "gpt-6-luna",
+      "effort": "low",
+      "codex_cli": "codex-cli 0.179.0",
+      "script": "e6c0de07dfe30c0851bdc1f6777f132e7fda8ddb0d25046ab7a83025d4e8f61e",
+      "protocol_sha256": "a43b1d15eafbd31f6372404fd93fe72205e72b87fef0daee52501fbab7ffd2ad",
+      "trials_sha256": "7b5b7214787c08cfa9a81ee0ad5f7f61465cf62d1203534f2bd7aa4d5c127b75"
+    },
+    "api_unstarted": [
+      [
+        "mysql",
+        "choice"
+      ],
+      [
+        "mysql",
+        "refunds"
+      ],
+      [
+        "mysql",
+        "partial"
+      ],
+      [
+        "sqlite",
+        "monthly"
+      ],
+      [
+        "sqlite",
+        "choice"
+      ],
+      [
+        "sqlite",
+        "refunds"
+      ],
+      [
+        "sqlite",
+        "partial"
+      ]
+    ]
+  }
+}

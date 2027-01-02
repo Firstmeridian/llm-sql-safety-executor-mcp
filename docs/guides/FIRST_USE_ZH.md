@@ -18,7 +18,7 @@
 
 **还没有 wheel？** 直接走 B 即可。若要给另一台机器准备 A 或 C 的安装包，先执行 B 的前三行，在该检出中运行 `uv build --wheel --managed-python --python 3.12.14 --out-dir dist/trial`。将生成的 `.whl` 复制到试装目录。用 `sha256sum 文件名`、macOS 的 `shasum -a 256 文件名` 或 PowerShell 的 `Get-FileHash 文件名` 核对传输前后的文件。离线交付还要准备[匹配平台的依赖与散列](CONFIGURATION_ZH.md#已有-python-或离线机器)。
 
-**手上已有 b1？** [试装包摘要](../validation/v3.9/V3_9_0B1_ZH.html#identity)列出两次预览构建。同一个文件名可能对应不同内容。新包修正了卡片首次请求失败后仍显示等待的问题。若要比较两次构建，分别新建环境并保留原文件。
+**手上已有 b1？** [四份预览构建](../validation/v3.9/V3_9_0B1_ZH.md#builds)的文件名相同。先核对[当前试装包的完整 SHA-256](../validation/v3.9/V3_9_0B1_ZH.html#identity)，再放进独立目录、用新环境安装。从 v2.2 升级时，先[保留旧入口和配置，准备回退](WORKSPACE_ZH.md#from-v22)。
 
 ### A · 本地 wheel + uv
 

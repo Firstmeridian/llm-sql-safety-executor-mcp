@@ -220,7 +220,7 @@ footer .wrap{border:0;padding-top:31px}
         <p data-en="Use sha256sum on Linux, shasum -a 256 on macOS or Get-FileHash in PowerShell, followed by the wheel filename.">Linux 使用 sha256sum，macOS 使用 shasum -a 256，PowerShell 使用 Get-FileHash，后接 wheel 文件名。</p>
         <code class="hash">a6254c9acf728cc40fa5c7d680c4ccd63ba17647b3fc6a13c9aa4a15383ff812</code>
         <p class="minor" data-en="The hash above identifies the latest preview. It includes the Viewer fix and clearer maintenance results. The original b1 trials used the file below. All b1 builds have the same filename. Check the hash before installing into a fresh environment.">上方是本次试装包，已含卡片修正和维护端试读状态改进。下方是最初模型和性能试验用包。所有 b1 包同名，请对照散列，在独立环境安装。</p>
-        <a href="V3_9_0B1_ZH.md#maintenance-preview" data-en="Build history and review checks · Chinese ↗">历次构建与维护实测 ↗</a>
+        <a href="V3_9_0B1_ZH.md#builds" data-en="All four builds and review checks · Chinese ↗">四份构建与维护实测 ↗</a>
         <code class="study-digest">8175014a4125dde0ccba6b2c27aad4f7aa11f480c5f3223f452441b66a102bca</code>
       </div>
     </details>
@@ -343,12 +343,20 @@ result_chars = 16000</code></pre>
         <dd data-en="3,506 invoices and 4,282 payments included split payments, refunds and missing amounts. A script exercised four fixed paths per engine, covering the registered monthly report, direct SQL, refunds and stopping on a partial report. No model chose these calls.">3,506 张发票和 4,282 条付款记录，覆盖分笔、退款与金额缺失。脚本对每个数据库按固定路径检查注册月报、直接查询、退款、截断停止四项，调用由脚本指定，未让模型选工具。</dd>
       </div>
       <div>
-        <dt data-en="Client runs">客户端另测</dt>
+        <dt data-en="Original CLI trial">原试验包客户端</dt>
         <dd data-en="In separate Codex CLI trials each engine passed four tasks. The model chose direct SQL when given a choice, used the named report when asked and stopped at a partial result. Each task ran just once per engine.">另用 Codex CLI 实测，每库四题各一次。可自选时使用直接查询，指定报表时按要求读取，截断时正确停止。两库均为 4/4，不能据此估算长期成功率。</dd>
       </div>
       <div>
         <dt data-en="Follow-up API trial">API 追加复核</dt>
         <dd data-en="The 65b22bde build passed four MySQL tasks, including a correct stop. SQLite delivered the first report. The second request failed in transit and two tasks were never run. Earlier trials remain separate.">65b22bde 包通过四项 MySQL 任务，含一次正确停止。SQLite 首题交付，第二题传输中断，余下两题未执行。此前批次单列。</dd>
+      </div>
+      <div>
+        <dt data-en="Integrated preview">整合包复验</dt>
+        <dd data-en="With a6254c9a, Codex CLI delivered three answers and stopped correctly on one partial report per engine. A separate API run lost its connection after reading the MySQL report. No final answer arrived. Seven tasks never started.">a6254c9a 的 Codex CLI 在每库交付三题，另有一题在报表截断时正确停止。单独的 API 试验在读取 MySQL 报表后传输中断，没有收到最终答复。其余七题未启动。</dd>
+      </div>
+      <div>
+        <dt data-en="From v2.2 and back">v2.2 升级与回退</dt>
+        <dd><span data-en="Each engine passed four checks in each of three sessions. Reopening the old client restored the previous results. In b1, read large IDs from the integer tag to keep every digit.">两库各启动旧版、新版、回退后的旧版，每次四项检查均通过。客户端使用 b1 时，请从整数对象读取超大编号，保留全部数字。</span> <a href="V3_9_0B1_ZH.md#from-v22" data-en="See 24 checks · Chinese ↗">查看 24 项核对 ↗</a></dd>
       </div>
       <div>
         <dt data-en="Recovery">受阻后的恢复</dt>

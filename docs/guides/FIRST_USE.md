@@ -18,7 +18,7 @@ All three use the same setup below. The server requires Python 3.12+. **SQLite c
 
 **No wheel yet?** Use B directly. To prepare a wheel for A or C on another machine, run the first three commands in B and then `uv build --wheel --managed-python --python 3.12.14 --out-dir dist/trial` in that checkout. Copy the resulting `.whl` to the installation folder. Compare its SHA-256 before and after transfer using `sha256sum`, `shasum -a 256` on macOS or `Get-FileHash` in PowerShell. For an offline installation, also prepare [platform-specific dependencies and hashes (Chinese)](CONFIGURATION_ZH.md#已有-python-或离线机器).
 
-**Already trying b1?** The [build digests](../validation/v3.9/V3_9_0B1_ZH.html#identity) distinguish two preview files with the same name. The newer Viewer clears its waiting message when the first request fails. To compare builds, keep each wheel in its own directory and use a fresh environment for each one.
+**Already trying b1?** The [four preview builds](../validation/v3.9/V3_9_0B1_ZH.md#builds) share one filename. Compare the full SHA-256 with the [current trial digest](../validation/v3.9/V3_9_0B1_ZH.html#identity) before installing. Use a separate folder and environment for each build. Coming from v2.2? [Keep the old client entry and configuration for rollback](WORKSPACE.md#from-v22).
 
 ### A · Local wheel with uv
 

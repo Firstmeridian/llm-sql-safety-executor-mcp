@@ -95,3 +95,12 @@ For example, reconnect the `reader` after publishing `orders-above` and call it 
 ## 3. Upgrade and fall back
 
 Keep the previous interpreter, configuration files, reports and client entry. Test a new install separately. Version 3.9.0b1 recognizes the original a1 demo. To return to a1, use its original split files and demo directory. The older demo verifier reports `demo_changed` on the new demo and the older package does not understand standalone files or workspaces. Verify the old demo, then check the actual client. [Migration observations in Chinese](../validation/v3.9/V3_9_0B1_ZH.md)
+
+<a id="from-v22"></a>
+
+### Upgrading a v2.2 client
+
+1. Save the original launch command, interpreter, working directory and `.env` together. Record the permitted tables, limits and one known answer. Keep this installation usable.
+2. Install b1 in a new environment. Use [the database setup steps](FIRST_USE.md#mysql) to create a separate TOML file for the same tables. Check the effective scope, default connection and limits with `config check` and `config explain`. Compare them to the old settings before updating a client. Never paste the contents of `.env` into a prompt.
+3. Open a separate client session. Check a known total, an empty period, a truncated query and an identifier beyond JavaScript’s safe integer range. The new result includes `connection_id`. Read `{"$type":"integer","value":"9007199254740993"}` as exact decimal text or an arbitrary-precision integer. Conversion to a floating-point number can change the identifier.
+4. To roll back, finish pending calls, restore the old client entry with its original environment, reopen the session and verify the same report. Reconnecting cannot undo database writes. See the [two-database rehearsal](../validation/v3.9/V3_9_0B1_ZH.md#from-v22).

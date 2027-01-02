@@ -175,3 +175,56 @@ def test_maintenance_comparison_preserves_result_even_when_exit_status_changes()
     assert [(row["row_count"], row["total_rows"], row["truncated"]) for row in results[1:5]] == [
         (2, 4, True), (0, 0, False), (1, 1, False), (2, 2, False)]
     assert results[2]["data"] == [] and results[3]["data"] == [{"n": 0}]
+
+
+def test_upgrade_rehearsal_preserves_business_values_and_restores_receipts():
+    record = json.loads((EVIDENCE / "transition-20270102/manifest.json").read_text(encoding="utf-8"))
+    old = json.loads((EVIDENCE / "review-20270102/manifest.json").read_text(encoding="utf-8"))
+    migration = record["migration"]
+    assert record["wheel_sha256"] == migration["wheel"] == old["preview"]["wheel"]
+    assert migration["orders"] == [[17, "2026-12-01", 60], [25, "2026-12-01", None],
+                                   [91, "2026-12-01", -15], [92, "2026-12-02", 0]]
+    assert set(migration["engines"]) == {"mysql", "sqlite"}
+    for engine, run in migration["engines"].items():
+        assert run["before"] == run["rollback"]
+        for name in ("before", "candidate", "rollback"):
+            phase = run[name]
+            beta = name == "candidate"
+            assert ("list_connections" in phase["tools"]) == beta
+            for task, rows, total in (("daily", 2, 2), ("empty", 0, 0), ("clipped", 2, 4), ("wide", 1, 1)):
+                r = phase[task]
+                assert len(r["data"]) == r["row_count"] == rows
+                assert r["total_rows"] == total and r["truncated"] is (total > rows)
+                assert r.get("connection_id") == ("west" if beta else None)
+            assert phase["daily"]["data"] == [
+                dict(day_key="2026-12-01", orders_count=3, known_count=2, net="45" if engine == "mysql" else 45),
+                dict(day_key="2026-12-02", orders_count=1, known_count=1, net="0" if engine == "mysql" else 0),
+            ]
+            assert phase["clipped"]["data"] == [dict(id=17, amount=60), dict(id=25, amount=None)]
+            wide = phase["wide"]
+            digits = "9007199254740993"
+            if beta:
+                assert wide["data"] == [{"external_id": {"$type": "integer", "value": digits}}]
+            else:
+                # The extract keeps the original digits even in binary64 JSON readers.
+                assert wide["original_encoding"] == "json_number" and wide["data"] == [{"external_id": digits}]
+
+
+def test_final_ledger_keeps_cli_delivery_separate_from_an_interrupted_api_run():
+    document = json.loads((EVIDENCE / "transition-20270102/manifest.json").read_text(encoding="utf-8"))
+    previous = json.loads((EVIDENCE / "commerce-20270102/result.json").read_text(encoding="utf-8"))
+    book = document["commerce"]
+    for key in ("script", "seed", "data", "count", "model"):
+        assert book[key] == previous[key]
+    tasks = ["monthly", "choice", "refunds", "partial"]
+    for engine in ("mysql", "sqlite"):
+        for channel in ("control", "cli"):
+            rows = book["trials"][engine][channel]
+            assert [r["task"] for r in rows] == tasks
+            assert all(r["passed"] and r["stop"] == "completed" and r["within_task"] and r["evidence"] for r in rows)
+            assert ["execute_query_skill" in r["tools"] for r in rows] == [True, False, False, True]
+    interrupted, = book["trials"]["mysql"]["api"]
+    assert interrupted["task"] == "monthly" and interrupted["stop"] == "transport_error"
+    assert interrupted["evidence"] and not interrupted["passed"]
+    assert book["trials"]["sqlite"]["api"] == []
+    assert book["api_unstarted"] == [[e, t] for e in ("mysql", "sqlite") for t in tasks][1:]
